@@ -33,39 +33,6 @@
       }
     },
     {
-      "id": "file-landing",
-      "name": "File landing areas",
-      "summary": "Placeholder. Written from the agreed fact card.",
-      "tags": [
-        "files"
-      ],
-      "snowflake": {
-        "products": [
-          "Stages"
-        ],
-        "summary": "Placeholder. Product names are drafts to verify.",
-        "links": [
-          {
-            "label": "Documentation",
-            "url": "https://docs.snowflake.com/"
-          }
-        ]
-      },
-      "databricks": {
-        "products": [
-          "Unity Catalog volumes",
-          "External locations"
-        ],
-        "summary": "Placeholder. Product names are drafts to verify.",
-        "links": [
-          {
-            "label": "Documentation",
-            "url": "https://docs.databricks.com/"
-          }
-        ]
-      }
-    },
-    {
       "id": "streaming-ingestion",
       "name": "Streaming ingestion",
       "summary": "Placeholder. Written from the agreed fact card.",

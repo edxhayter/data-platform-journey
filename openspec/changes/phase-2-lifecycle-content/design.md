@@ -42,7 +42,7 @@ Each stage has one question (Prepare it and Protect it have two). The brainstorm
 
 | # | Stage | Question (draft) | Mode | Answers -> capabilities |
 |---|---|---|---|---|
-| 1 | Get it in | How does your data arrive? | multi | Files through the day -> file loading, file landing areas; Records within seconds -> streaming ingestion; In tools someone else runs -> managed connectors |
+| 1 | Get it in | How does your data arrive? | multi | Files through the day -> file loading (landing areas as a platform note); Records within seconds -> streaming ingestion; In tools someone else runs -> managed connectors |
 | 2 | Store it | Will other tools need the same tables? | single | Yes, keep it open -> catalog, open table formats; No, just this platform -> catalog |
 | 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; On a schedule or trigger -> orchestration |
 | 4 | Prepare it | What matters when preparing data? | multi | Only what changed -> change tracking; Stop bad rows -> data quality rules; We write Python -> Python on the platform |
@@ -59,8 +59,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 
 | Capability | Snowflake (draft) | Databricks (draft) | Note use |
 |---|---|---|---|
-| File loading | Snowpipe | Auto Loader | |
-| File landing areas | Stages | Unity Catalog volumes, external locations | |
+| File loading | Snowpipe | Auto Loader | Notes: where files land first (stages; volumes and external locations) |
 | Streaming ingestion | Snowpipe Streaming | Zerobus Ingest | |
 | Managed connectors | Openflow | Lakeflow Connect | |
 | Catalog | Horizon Catalog | Unity Catalog | |
@@ -85,7 +84,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 | Cost management | Budgets, resource monitors | Budgets, billing system tables | |
 | Pipeline monitoring | Snowflake Trail | System tables, job monitoring | |
 
-That is 25 capabilities. Each name in this table is a claim to check (Decision 9), not a fact yet.
+That is 24 capabilities. File landing areas were merged into file loading after the first fact cards, because the two always appear together. Each name in this table is a claim to check (Decision 9), not a fact yet.
 
 ### 5. The catalog sits in the Store it stage
 
@@ -147,7 +146,7 @@ Whether a team may use AI tools on its data is a policy decision, not a technica
 
 ## Risks / Trade-offs
 
-- **Graph size.** A reader who ticks everything gets 10 questions and 25 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
+- **Graph size.** A reader who ticks everything gets 10 questions and 24 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
 - **Product names change.** Several names are recent (Openflow, Zerobus Ingest, Lakebase, Snowflake Postgres, Adaptive Compute, metric views). → Each fact card records what was checked and when. The site already says "As of end of 2026".
 - **Fairness.** A side-by-side panel invites comparison. → Write-ups follow the same structure for both platforms, and differences go in notes, without judgement.
 - **Forced answers.** A multi-select question with no answer that fits makes the reader pick something false. → Add "None of these" where needed (Decision 3).

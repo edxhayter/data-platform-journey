@@ -18,13 +18,13 @@
 ## 4. Questions
 
 - [x] 4.1 Write the 10 questions in `content/questions.json` in lifecycle order (design Decision 3): prompt, mode, hint where a term needs explaining, and answers with a label (at most 30 characters), a description and tags. Use the shared tags `stored` and `queried` (Decision 6) and the `semantic` tag on both Use it answers (Decision 7). Decide where "None of these" is needed.
-- [x] 4.2 Replace `content/capabilities.json` with the 25 capabilities from Decision 4: id, name, one-line summary and tags, with placeholder summaries and platform entries. Done when: `npm run check` passes and every capability can appear.
+- [x] 4.2 Replace `content/capabilities.json` with the capabilities from Decision 4: id, name, one-line summary and tags, with placeholder summaries and platform entries. Done when: `npm run check` passes and every capability can appear.
 
 ## 5. Fact cards (one stage at a time)
 
 For each stage: Claude researches current vendor documentation and writes the stage's fact cards in `research/fact-cards/` (design Decision 9). Then the project owner and Claude go through them and agree which points go in. A stage is done when its points are agreed.
 
-- [ ] 5.1 Fact cards for Get it in and Store it (6 capabilities). Points agreed.
+- [ ] 5.1 Fact cards for Get it in and Store it (5 capabilities; file landing areas merged into file loading). Points agreed.
 - [ ] 5.2 Fact cards for Keep it fresh and Prepare it (6 capabilities, including AI-assisted development). Points agreed.
 - [ ] 5.3 Fact cards for Query it and Protect it (5 capabilities, including Fail-safe for the time travel note). Points agreed.
 - [ ] 5.4 Fact cards for Use it and Watch it (8 capabilities, including AI for business users for the natural-language questions note). Points agreed.

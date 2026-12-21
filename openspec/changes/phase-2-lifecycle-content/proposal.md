@@ -6,7 +6,7 @@ Phase 1 proved the graph experience on dummy content. The tool is only useful on
 
 ## What Changes
 
-- Replace the dummy content with 10 questions that follow the data lifecycle, and 25 capabilities:
+- Replace the dummy content with 10 questions that follow the data lifecycle, and 24 capabilities:
   - **Get it in:** how data arrives (files through the day, records within seconds, data in tools someone else runs).
   - **Store it:** whether other tools need the same tables. Every answer unlocks the catalog; "keep it open" also unlocks open table formats.
   - **Keep it fresh:** tables that update themselves, or jobs that run on a schedule or a trigger.

@@ -48,7 +48,7 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 ---
 
-## 2. File landing areas
+## 2. File landing areas (merged into file loading)
 
 | | Snowflake | Databricks |
 |---|---|---|
@@ -78,7 +78,7 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [Loading data overview (stages)](https://docs.snowflake.com/en/user-guide/data-load-overview) · [What are Unity Catalog volumes?](https://docs.databricks.com/aws/en/volumes/)
 
-**Decision:**
+**Decision (2026-12-21):** Merged into file loading. The points here become the platform notes on the file loading card.
 
 ---
 
