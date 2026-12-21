@@ -24,13 +24,14 @@ function renderPlatform({ key, name }, entry) {
     column.append(el('p', { class: 'dd-none' }, 'No direct equivalent'));
     return column;
   }
-  column.append(
+  column.append(...[
     el('p', { class: 'dd-products' }, entry.products.join(', ')),
     el('p', { class: 'dd-summary' }, entry.summary),
+    entry.note ? el('p', { class: 'dd-note' }, el('strong', {}, 'Note: '), entry.note) : null,
     el('ul', { class: 'dd-links' },
       ...entry.links.map((link) =>
         el('li', {}, el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, link.label)))),
-  );
+  ].filter(Boolean));
   return column;
 }
 

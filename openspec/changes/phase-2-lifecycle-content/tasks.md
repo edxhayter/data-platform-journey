@@ -12,8 +12,8 @@
 
 ## 3. Deep dive
 
-- [ ] 3.1 Show the capability summary as a paragraph in `src/deep-dive.js`. Done when: a 60-word summary reads cleanly at the panel's width.
-- [ ] 3.2 Show a platform entry's note after the write-up in that column of `src/deep-dive.js`, marked as a note. Done when: a browser check shows a note in one column and none in the other.
+- [x] 3.1 Show the capability summary as a paragraph in `src/deep-dive.js`. Done when: a 60-word summary reads cleanly at the panel's width.
+- [x] 3.2 Show a platform entry's note after the write-up in that column of `src/deep-dive.js`, marked as a note. Done when: a browser check shows a note in one column and none in the other.
 
 ## 4. Questions
 
