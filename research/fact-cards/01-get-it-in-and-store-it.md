@@ -14,6 +14,7 @@ How to read the markers:
 - Content doesn't say "GA". Release status is on the cards only, so we know what's safe to include.
 - Cards decide *what* goes in. Wording is settled at the drafting stage.
 - Name products the way the vendor does (for example "Snowpipe", not "pipe"). Say "API call", not "app call".
+- Use current product names only. Never mention old names ("formerly ..."). (Added 2026-12-21.)
 - Platform differences are stated as facts, never as one platform being better. Where both platforms have an equivalent, call it out on both. The columns don't have to match point for point: showing that a platform works a bit differently is useful. (Refined 2026-12-21.)
 
 Each card has candidate points for the shared summary (at most 60 words, written once for both platforms) and for each platform column (at most 40 words), plus the proposed links. **Decision** lines are filled in when we agree.

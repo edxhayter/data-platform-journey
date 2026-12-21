@@ -260,4 +260,10 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Snowflake CoCo](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code) · [Genie Code](https://docs.databricks.com/aws/en/genie-code/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (writes, explains and fixes SQL and Python; can work as an agent) and S2 (works within existing permissions; approval before actions).
+- Snowflake: SF1 (Snowsight, desktop app, command line) and SF2 (approval and role-based access).
+- Databricks: DB1 (built into the editors) and DB2 (uses catalog context; only data the user can see).
+- **Modern names only.** No "formerly ..." anywhere in the content.
+- Out: MCP, required roles, the Excel and Sheets versions, AI classifier approval.
