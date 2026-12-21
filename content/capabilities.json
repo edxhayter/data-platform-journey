@@ -388,38 +388,6 @@
       }
     },
     {
-      "id": "serverless-compute",
-      "name": "Serverless compute",
-      "summary": "Placeholder. Written from the agreed fact card.",
-      "tags": [
-        "serverless"
-      ],
-      "snowflake": {
-        "products": [
-          "Adaptive Compute"
-        ],
-        "summary": "Placeholder. Product names are drafts to verify.",
-        "links": [
-          {
-            "label": "Documentation",
-            "url": "https://docs.snowflake.com/"
-          }
-        ]
-      },
-      "databricks": {
-        "products": [
-          "Serverless compute"
-        ],
-        "summary": "Placeholder. Product names are drafts to verify.",
-        "links": [
-          {
-            "label": "Documentation",
-            "url": "https://docs.databricks.com/"
-          }
-        ]
-      }
-    },
-    {
       "id": "time-travel",
       "name": "Time travel",
       "summary": "Placeholder. Written from the agreed fact card.",

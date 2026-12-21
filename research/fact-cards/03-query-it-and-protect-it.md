@@ -39,11 +39,16 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Virtual warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) · [SQL warehouses](https://docs.databricks.com/aws/en/compute/sql-warehouse/)
 
-**Decision:**
+**Decision:** Agreed, with serverless merged in (2026-12-21).
+
+- Summary: S1, S2 and S3.
+- Snowflake: SF1 (sizes, resize at any time) and SF2 (multi-cluster). Note: Adaptive warehouses size and scale each query for you; you can still cap performance and spend.
+- Databricks: DB1 (serverless, pro, classic; serverless recommended) and DB2 (sizes, scaling). Note: serverless SQL warehouses size and scale for you; serverless compute also runs notebooks, jobs and pipelines.
+- Out: Gen2 and Snowpark-optimized, caching, performance modes, per-query billing, versionless runtime.
 
 ---
 
-## 2. "Serverless compute": the name needs deciding
+## 2. Serverless compute (merged into the warehouse, 2026-12-21)
 
 | | Snowflake | Databricks |
 |---|---|---|

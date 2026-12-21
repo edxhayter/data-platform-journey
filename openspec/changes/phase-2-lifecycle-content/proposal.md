@@ -6,12 +6,12 @@ Phase 1 proved the graph experience on dummy content. The tool is only useful on
 
 ## What Changes
 
-- Replace the dummy content with 10 questions that follow the data lifecycle, and 24 capabilities:
+- Replace the dummy content with 10 questions that follow the data lifecycle, and 23 capabilities:
   - **Get it in:** how data arrives (files through the day, records within seconds, data in tools someone else runs).
   - **Store it:** whether other tools need the same tables. Every answer unlocks the catalog; "keep it open" also unlocks open table formats.
   - **Keep it fresh:** tables that update themselves, or jobs that run on a schedule or a trigger.
   - **Prepare it** (2 questions): only what changed, stopping bad rows, writing Python; and whether the team has approval to use AI tools to help build.
-  - **Query it:** how many people query and how fast. Every answer unlocks the warehouse; one answer also unlocks serverless compute.
+  - **Query it:** how many people query and how fast. Every answer unlocks the warehouse. Automatic sizing (serverless) is a call-out in the warehouse deep dive.
   - **Protect it** (2 questions): safety nets (going back in time, testing on a copy), and data not everyone should see.
   - **Use it:** dashboards, plain-English questions, simple apps, apps that save records, sharing outside the team. Dashboards and plain-English questions both unlock the semantic layer. The dashboards write-up is kept brief.
   - **Watch it:** spending, and jobs that fail or run slow.

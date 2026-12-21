@@ -26,7 +26,7 @@ For each stage: Claude researches current vendor documentation and writes the st
 
 - [x] 5.1 Fact cards for Get it in and Store it (5 capabilities; file landing areas merged into file loading). Points agreed.
 - [x] 5.2 Fact cards for Keep it fresh and Prepare it (6 capabilities, including AI-assisted development). Points agreed.
-- [ ] 5.3 Fact cards for Query it and Protect it (5 capabilities, including Fail-safe for the time travel note). Points agreed.
+- [ ] 5.3 Fact cards for Query it and Protect it (4 capabilities; serverless merged into the warehouse; including Fail-safe for the time travel note). Points agreed.
 - [ ] 5.4 Fact cards for Use it and Watch it (8 capabilities, including AI for business users for the natural-language questions note). Points agreed.
 
 ## 6. Drafts in the project owner's voice
@@ -41,7 +41,7 @@ Drafts are written with the `ed-writing-style` skill from the agreed points only
 
 ## 7. Review
 
-- [ ] 7.1 The project owner reviews all question wording, answer labels, descriptions and hints. Apply their edits.
+- [ ] 7.1 The project owner reviews all question wording (including reworking Query it, whose answers now all unlock only the warehouse), answer labels, descriptions and hints. Apply their edits.
 - [ ] 7.2 The project owner reads every deep dive in the browser, start to finish, for overload and fairness. Apply their edits.
 
 ## 8. Verify

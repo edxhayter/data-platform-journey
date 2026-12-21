@@ -60,7 +60,7 @@
       "answers": [
         {"id": "few", "label": "A few people, can wait", "description": "A small team runs queries now and then. Waiting a few seconds for the first answer is fine.", "tags": ["queried"]},
         {"id": "many", "label": "Many people at once", "description": "Lots of people or dashboards query at the same time and expect quick answers.", "tags": ["queried"]},
-        {"id": "hands-off", "label": "Don't want to size machines", "description": "You'd rather the platform picks and scales the machines, so you never think about sizes.", "tags": ["queried", "serverless"]}
+        {"id": "hands-off", "label": "Don't want to size machines", "description": "You'd rather the platform picks and scales the machines, so you never think about sizes.", "tags": ["queried"]}
       ]
     },
     {

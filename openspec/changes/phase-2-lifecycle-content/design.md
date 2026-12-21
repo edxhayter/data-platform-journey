@@ -47,7 +47,7 @@ Each stage has one question (Prepare it and Protect it have two). The brainstorm
 | 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; On a schedule or trigger -> orchestration |
 | 4 | Prepare it | What matters when preparing data? | multi | Only what changed -> change tracking; Stop bad rows -> data quality rules; We write Python -> Python on the platform |
 | 5 | Prepare it | Do you have approval to use AI tools on your data? | single | Yes -> AI-assisted development; Not yet -> (straight on) |
-| 6 | Query it | How many people query, and how fast? | single | Every answer -> warehouse; "Never think about machine sizes" also -> serverless compute |
+| 6 | Query it | How many people query, and how fast? | single | Every answer -> warehouse (automatic sizing is a platform note in its deep dive) |
 | 7 | Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> zero-copy cloning |
 | 8 | Protect it | Is there data not everyone should see? | single | Yes -> masking and row filters; No -> (straight on) |
 | 9 | Use it | What do people do with the data? | multi | Dashboards -> dashboards, semantic layer; Ask in plain English -> natural-language questions, semantic layer; Simple apps -> data apps; Apps that save records -> operational database; Share outside the team -> data sharing |
@@ -70,8 +70,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 | Data quality rules | Data metric functions | Pipeline expectations | |
 | Python on the platform | Snowpark | PySpark | |
 | AI-assisted development | Cortex Code | Genie Code (Databricks Assistant) | |
-| Warehouse | Virtual warehouses | SQL warehouses | |
-| Serverless compute | Adaptive Compute | Serverless compute | |
+| Warehouse | Virtual warehouses | SQL warehouses | Notes: automatic sizing (Adaptive warehouses; serverless) |
 | Time travel | Time Travel | Table history (time travel) | Snowflake note: Fail-safe |
 | Zero-copy cloning | Zero-copy clone | Shallow and deep clone | |
 | Masking and row filters | Masking and row access policies | Column masks and row filters | Both notes: these rules live in the catalog |
@@ -84,7 +83,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 | Cost management | Budgets, resource monitors | Budgets, billing system tables | |
 | Pipeline monitoring | Snowflake Trail | System tables, job monitoring | |
 
-That is 24 capabilities. File landing areas were merged into file loading after the first fact cards, because the two always appear together. Each name in this table is a claim to check (Decision 9), not a fact yet.
+That is 23 capabilities. File landing areas were merged into file loading after the first fact cards, because the two always appear together. Serverless compute was merged into the warehouse as platform notes: Snowflake doesn't call Adaptive Compute "serverless", and the two cards overlapped. Each name in this table is a claim to check (Decision 9), not a fact yet.
 
 ### 5. The catalog sits in the Store it stage
 
@@ -146,7 +145,7 @@ Whether a team may use AI tools on its data is a policy decision, not a technica
 
 ## Risks / Trade-offs
 
-- **Graph size.** A reader who ticks everything gets 10 questions and 24 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
+- **Graph size.** A reader who ticks everything gets 10 questions and 23 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
 - **Product names change.** Several names are recent (Openflow, Zerobus Ingest, Lakebase, Snowflake Postgres, Adaptive Compute, metric views). → Each fact card records what was checked and when. The site already says "As of end of 2026".
 - **Fairness.** A side-by-side panel invites comparison. → Write-ups follow the same structure for both platforms, and differences go in notes, without judgement.
 - **Forced answers.** A multi-select question with no answer that fits makes the reader pick something false. → Add "None of these" where needed (Decision 3).
