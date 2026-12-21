@@ -5,7 +5,7 @@
   "description": "Answer branching questions and watch a journey graph of relevant Snowflake and Databricks capabilities grow.",
   "type": "module",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.js\"",
     "check": "node scripts/check-content.mjs",
     "serve": "python3 -m http.server 8000"
   }

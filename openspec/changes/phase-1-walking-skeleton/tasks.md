@@ -8,9 +8,9 @@
 
 ## 2. Content model and check
 
-- [ ] 2.1 Write the dummy content in `content/questions.json` and `content/capabilities.json`: 3-4 questions (at least one multi-select and one with a `showIf` rule) and about 6 capabilities (at least one with a single platform, at least one brought in by two different answers). Verify both files parse as JSON.
-- [ ] 2.2 Implement the content check module in `src/content-check.js`, covering every journey-content rule, plus `scripts/check-content.mjs` to run it. Verify `npm run check` passes on the dummy content.
-- [ ] 2.3 Add `test/content-check.test.js` with one failing fixture per rule (duplicate ids, too few answers, no platform entry, non-https link, unknown tag, capability that can never appear) and a test that several problems are all reported. Verify `npm test` passes.
+- [x] 2.1 Write the dummy content in `content/questions.json` and `content/capabilities.json`: 3-4 questions (at least one multi-select and one with a `showIf` rule) and about 6 capabilities (at least one with a single platform, at least one brought in by two different answers). Verify both files parse as JSON.
+- [x] 2.2 Implement the content check module in `src/content-check.js`, covering every journey-content rule, plus `scripts/check-content.mjs` to run it. Verify `npm run check` passes on the dummy content.
+- [x] 2.3 Add `test/content-check.test.js` with one failing fixture per rule (duplicate ids, too few answers, no platform entry, non-https link, unknown tag, capability that can never appear) and a test that several problems are all reported. Verify `npm test` passes.
 
 ## 3. Journey engine
 
