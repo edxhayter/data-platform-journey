@@ -46,13 +46,14 @@ Decided after reviewing the skeleton (design Decision 9). This replaces the answ
 - [x] 7.2 Update `src/graph-view.js`: compound set nodes, edge labels, `minLen: 2` for edges that skip the set column, End node styling, clicks on sets, edges and End doing nothing, and new nodes growing out of their question. Verify in the browser using the updated graph check.
 - [x] 7.3 Re-run the browser checks for the question panel, the graph and the deep dive, then review the layout on the widest dummy journey and in the fixed-height iframe. Record the outcome in design.md under Risks, and update the README's capability section for the first-occurrence rule. Verify that all checks pass with no console errors.
 
-## 8. Deploy and end-to-end check
+## 8. Documentation
+
+Publishing (tasks 8.2 and 8.3, deploy to GitHub Pages and check the live site) moved to the `deploy-to-github-pages` change, so this change could be archived while publishing waits.
 
 - [x] 8.1 Add a short `README.md` covering how to run it locally, how to run the tests and content check, how to edit content, and the content file format. Verify by following the README from a fresh clone.
-- [ ] 8.2 Turn on GitHub Pages from `main` (root) and push. Verify the live github.io URL loads and the dummy journey works there.
-- [ ] 8.3 End-to-end check on the live site and inside a test iframe with a fixed height: run the full journey, multi-select fan-out and rejoin, re-answer, restart, deep dive and fit to view. Verify there are no console errors and every journey-graph scenario holds.
 
 ## Workflow follow-up
 
 - Archive the change (`openspec archive phase-1-walking-skeleton`) once phase 1 is reviewed, so its specs become the baseline in `openspec/specs/`.
 - Start phase 2 (content) as a new change.
+- Publish through the `deploy-to-github-pages` change when ready.

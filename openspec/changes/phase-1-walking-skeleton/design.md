@@ -93,4 +93,4 @@ Reviewing the skeleton showed that answer nodes were confusing. Each answer node
 
 ## Migration Plan
 
-This is the first deploy, so there's nothing to migrate. Turn on GitHub Pages from the `main` branch root. To roll back, revert the commit, and Pages redeploys.
+There's nothing to migrate. Publishing is handled by the `deploy-to-github-pages` change: turn on GitHub Pages from the `main` branch root. To roll back, revert the commit, and Pages redeploys.
