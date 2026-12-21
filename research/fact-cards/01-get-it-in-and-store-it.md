@@ -179,7 +179,15 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [About Openflow](https://docs.snowflake.com/en/user-guide/data-integration/openflow/about) · [Lakeflow Connect](https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (ready-made connectors for apps and databases; examples Salesforce, Workday, PostgreSQL and SQL Server, which both platforms have) and S2 (only changes after the first full copy).
+- Summary also, kept short because it's a minor point: **both platforms let you build your own connectors or flows.**
+  - Openflow: "build completely new pipelines using Openflow processors and controller services", Python processors (with limits), and custom flows kept in Git. ([about](https://docs.snowflake.com/en/user-guide/data-integration/openflow/about), [Python processors](https://docs.snowflake.com/en/user-guide/data-integration/openflow/processors-python-ext-guide), [version control](https://docs.snowflake.com/en/user-guide/data-integration/openflow/version-control-custom-flows))
+  - Lakeflow Connect: custom and community connectors. (overview source)
+- Snowflake: SF1 (batch and streaming; databases, apps, file stores, streams) and SF2 (runs in your own cloud or inside Snowflake). Note: replaces the older connectors.
+- Databricks: DB1 (connector pipelines governed by Unity Catalog, serverless). DB2 without "custom", which is now in the summary.
+- Out: SF3 (NiFi, jargon), DB3 (Lakeflow Job auto-created), the ingestion gateway, trial accounts.
 
 ---
 
