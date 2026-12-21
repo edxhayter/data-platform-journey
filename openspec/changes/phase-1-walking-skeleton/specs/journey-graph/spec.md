@@ -56,12 +56,12 @@ Each capability node SHALL show a Snowflake badge if the capability has a Snowfl
 - **WHEN** a capability has a Databricks entry and no Snowflake entry
 - **THEN** its node shows a Databricks badge and no Snowflake badge
 
-### Requirement: Graph grows live, top to bottom
-When the user goes on from a question, the graph SHALL add the new nodes and links straight away and lay the graph out top to bottom, keeping the newest nodes in view.
+### Requirement: Graph grows live, left to right
+When the user goes on from a question, the graph SHALL add the new nodes and links straight away and lay the graph out left to right, keeping the newest nodes in view.
 
 #### Scenario: New nodes appear
 - **WHEN** the user goes on from a question
-- **THEN** the new answer, capability and question nodes appear without a page reload, below the nodes before them, and are visible on screen
+- **THEN** the new answer, capability and question nodes appear without a page reload, to the right of the nodes before them, and are visible on screen
 
 ### Requirement: Graph can be panned, zoomed and fitted
 The user SHALL be able to pan and zoom the graph, and SHALL have a control that fits the whole graph in view.

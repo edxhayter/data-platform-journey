@@ -31,6 +31,7 @@
 - [x] 5.4 Add pan, zoom and a fit-to-view control. Verify that after zooming in, fit to view shows the whole graph.
 - [x] 5.5 Wire up node clicks: question node opens re-answering, capability node opens the deep dive, answer node does nothing. Verify each in the browser.
 - [x] 5.6 Check the layout with the dummy data, looking at fan-out and rejoin, crossings, and how much existing nodes move. Tune dagre spacing, and try cytoscape-elk only if that isn't enough. Record the outcome in design.md under Risks.
+- [x] 5.7 Switch the graph to run left to right (`rankDir: LR`), following the review of the skeleton, and update the journey-graph spec. Verify in the browser that answers sit to the right of their question, the next question to the right of the answers, and that the newest nodes stay in view.
 
 ## 6. Deep-dive panel
 

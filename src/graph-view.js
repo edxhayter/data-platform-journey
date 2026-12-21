@@ -45,9 +45,9 @@ function badgeStyle(images, xs) {
 
 const LAYOUT = {
   name: 'dagre',
-  rankDir: 'TB',
-  nodeSep: 30,
-  rankSep: 45,
+  rankDir: 'LR',
+  nodeSep: 18,
+  rankSep: 60,
   edgeSep: 12,
   animate: true,
   animationDuration: 350,
