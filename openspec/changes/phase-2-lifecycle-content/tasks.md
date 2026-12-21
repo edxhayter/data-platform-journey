@@ -7,8 +7,8 @@
 
 ## 2. Question panel
 
-- [ ] 2.1 Show each answer's description under its option in `src/question-panel.js`, and style it in `styles.css`. Done when: an answer with a description shows it, and one without shows only the label.
-- [ ] 2.2 Add the hint (i) button next to the prompt: a `<button>` with `aria-expanded` and `aria-describedby`; hover and focus show the hint; click or tap toggles it; no button when there is no hint. Done when: a browser check covers hover, focus, tap twice, and a question without a hint.
+- [x] 2.1 Show each answer's description under its option in `src/question-panel.js`, and style it in `styles.css`. Done when: an answer with a description shows it, and one without shows only the label.
+- [x] 2.2 Add the hint (i) button next to the prompt: a `<button>` with `aria-expanded` and `aria-describedby`; hover and focus show the hint; click or tap toggles it; no button when there is no hint. Done when: a browser check covers hover, focus, tap twice, and a question without a hint.
 
 ## 3. Deep dive
 

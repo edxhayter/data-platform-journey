@@ -55,12 +55,21 @@ export function mountQuestionPanel(root, store) {
     const options = question.answers.map((a) =>
       el('label', { class: 'qp-option' },
         el('input', { type: inputType, name, value: a.id, checked: preselected.includes(a.id) }),
-        el('span', {}, a.label),
+        el('span', { class: 'qp-option-text' },
+          el('span', { class: 'qp-option-label' }, a.label),
+          a.description ? el('span', { class: 'qp-option-desc' }, a.description) : null,
+        ),
       ));
+
+    const info = question.hint ? renderInfo(question) : null;
 
     const form = el('form', { class: 'qp-form' },
       el('fieldset', {},
-        el('legend', { class: 'qp-title', tabindex: '-1' }, question.prompt),
+        el('legend', { class: 'qp-title', tabindex: '-1' },
+          el('span', {}, question.prompt),
+          info?.button,
+        ),
+        info?.text,
         el('p', { class: 'qp-hint' }, multi ? 'Choose all that apply.' : 'Choose one.'),
         ...options,
       ),
@@ -87,6 +96,44 @@ export function mountQuestionPanel(root, store) {
       : el('p', { class: 'qp-step' }, `Question ${askedCount + 1}`);
 
     return el('div', { class: 'qp-question' }, heading, form);
+  }
+
+  // The hint sits behind an (i) button. Pointer hover and keyboard focus show it
+  // for as long as they last; a click or tap pins it open until a second one (or Escape) closes it.
+  function renderInfo(question) {
+    const id = `qp-info-${question.id}`;
+    const text = el('p', { class: 'qp-info-text', id, hidden: true }, question.hint);
+    const button = el('button', {
+      type: 'button',
+      class: 'qp-info-button',
+      'aria-label': 'What does this question mean?',
+      'aria-expanded': 'false',
+      'aria-controls': id,
+      'aria-describedby': id,
+    }, 'i');
+
+    let pinned = false;
+    let hovered = false;
+    let focused = false;
+    const update = () => {
+      const open = pinned || hovered || focused;
+      text.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    };
+    button.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = true; update(); } });
+    button.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovered = false; update(); } });
+    button.addEventListener('focus', () => { focused = button.matches(':focus-visible'); update(); });
+    // Blur does not unpin: closing the hint here would move the options while the user is clicking one.
+    button.addEventListener('blur', () => { focused = false; update(); });
+    button.addEventListener('click', () => {
+      pinned = !pinned;
+      if (!pinned) { hovered = false; focused = false; }
+      update();
+    });
+    button.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { pinned = false; hovered = false; focused = false; update(); }
+    });
+    return { button, text };
   }
 
   store.subscribe((state, prev) => {
