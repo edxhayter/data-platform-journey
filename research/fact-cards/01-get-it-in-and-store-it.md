@@ -71,6 +71,7 @@ Each card has candidate points for the shared summary (at most 60 words, written
 - Notes: Snowflake on stages; Databricks on volumes.
 - Out: load order, light transforms only, DB3 (Lakeflow pipelines), external locations.
 - Stated as facts, with no "better". This is tight against 40 words a column, so it gets checked when drafting.
+- **Correction (2026-12-21):** don't put the 14-day figure in the content. Read alone, it suggests a file gets reloaded once it's more than 14 days old. In fact, Snowpipe is triggered by *new* files arriving, and a repeat load only happens if the same file is staged again after its record expires. Content says only that Snowpipe keeps a record of the files it has loaded and skips repeats.
 
 ---
 
@@ -138,7 +139,14 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [Snowpipe Streaming overview](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-streaming-overview) · [Zerobus Ingest overview](https://docs.databricks.com/aws/en/ingestion/zerobus-overview)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (records straight into tables, queryable in seconds, nothing staged) and S2 (managed service).
+- Snowflake: SF1 (into Snowflake or Snowflake-managed Iceberg tables) and SF2 (SDKs and REST API).
+- Databricks: DB1 (into Unity Catalog Delta tables) and DB2 (SDKs, REST, OpenTelemetry, MQTT, Kafka-compatible APIs).
+- Notes: Kafka on both platforms.
+- Out: the classic and high-performance versions, channels, per-record checks.
+- **Jargon:** don't use "message bus" or "queue". Say there's no extra system in the middle to set up and run.
 
 ---
 
