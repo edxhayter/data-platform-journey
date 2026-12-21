@@ -225,12 +225,12 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Decision:** Agreed (2026-12-21).
 
-- Summary: S1 (record of what exists, who can use it, lineage) and S2 (rules set once, applied everywhere).
+- Summary: S1, broadened to cover definitions as well as tables ("every table, file, model and definition"), (record of what exists, who can use it, lineage) and S2 (rules set once, applied everywhere).
 - Snowflake: SF1. Note: Horizon's Iceberg catalog is built on the open-source Apache Polaris.
 - Databricks: DB1. Note: there is also an open-source Unity Catalog.
 - **Moved to open table formats:** S3, SF2 and DB2 (the Iceberg REST catalogs).
 - Out: Open Catalog, three-part names, recent additions, automatic sensitive-data tagging (not important).
-- **Open question:** should the summary say the catalog holds more than tables, for example stage definitions and semantic views on Snowflake, or volumes, functions and metric views on Databricks? See the reply in chat.
+- **Open question resolved:** the catalog holds definitions as well as tables on both platforms, so S1 is broadened. The specific "these definitions live in the catalog" link goes on the semantic layer card. Check those facts when researching Use it.
 
 ---
 
@@ -264,7 +264,14 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [Apache Iceberg tables](https://docs.snowflake.com/en/user-guide/tables-iceberg) · [Iceberg on Databricks](https://docs.databricks.com/aws/en/iceberg/)
 
-**Decision:**
+**Decision:** Agreed with a change of framing (2026-12-21).
+
+- **Less prescriptive.** The summary presents an open format as something the data *can* be stored in, not as how tables are stored. For example: "Data can be stored in an open table format (Apache Iceberg or Delta Lake), so other tools can use the same tables without copying them."
+- Summary: that S1, plus S2 (moved from the catalog card: the catalog tells other tools where the tables are and who may use them).
+- Columns say which open formats each platform supports and how other tools reach them. They don't contrast "open by default" with "open as an option".
+  - Snowflake: Iceberg tables, Snowflake-managed or managed by another catalog; other tools read and write the Snowflake-managed ones through Horizon's Iceberg catalog. Note: reads Delta Lake tables but doesn't write them.
+  - Databricks: Delta Lake tables, readable by Iceberg tools through UniForm; managed Iceberg tables that other tools read and write through Unity Catalog's Iceberg catalog. Note: reads Iceberg tables from other catalogs but doesn't write them.
+- Out: Fail-safe on your own storage, managed Iceberg limits.
 
 ---
 
