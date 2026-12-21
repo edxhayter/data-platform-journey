@@ -91,7 +91,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Introduction to tasks](https://docs.snowflake.com/en/user-guide/tasks-intro) · [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/)
 
-**Decision:**
+**Decision:** Agreed, without the serverless points (2026-12-21).
+
+- Summary: S1 (schedule, after another step, or on an event) and S2 (series or parallel, forming a graph).
+- Snowflake: SF1 (tasks and task graphs) and SF2 (triggered tasks).
+- Databricks: DB1 (jobs made of tasks) and DB2 (what starts a job).
+- Out: serverless (it has its own card in Query it), retries, the visual editor, bundles.
 
 ---
 
