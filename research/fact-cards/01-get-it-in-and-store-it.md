@@ -223,7 +223,14 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [Snowflake Horizon Catalog](https://docs.snowflake.com/en/user-guide/snowflake-horizon) · [What is Unity Catalog?](https://docs.databricks.com/aws/en/data-governance/unity-catalog/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (record of what exists, who can use it, lineage) and S2 (rules set once, applied everywhere).
+- Snowflake: SF1. Note: Horizon's Iceberg catalog is built on the open-source Apache Polaris.
+- Databricks: DB1. Note: there is also an open-source Unity Catalog.
+- **Moved to open table formats:** S3, SF2 and DB2 (the Iceberg REST catalogs).
+- Out: Open Catalog, three-part names, recent additions, automatic sensitive-data tagging (not important).
+- **Open question:** should the summary say the catalog holds more than tables, for example stage definitions and semantic views on Snowflake, or volumes, functions and metric views on Databricks? See the reply in chat.
 
 ---
 
