@@ -1,0 +1,225 @@
+# Fact cards: Get it in, Store it
+
+Checked 2026-12-21 against vendor documentation. This is a working record, not published content: the site does not load `research/`.
+
+How to read the markers:
+
+- `[pick]` Claude's recommendation for the deep dive
+- `[note?]` might work as a platform note
+- `[drop]` detail; recommend leaving out
+- `UNCONFIRMED` the pages read did not state this; it must not go in as fact
+
+Each card has candidate points for the shared summary (at most 60 words, written once for both platforms) and for each platform column (at most 40 words), plus the proposed links. **Decision** lines are filled in when we agree.
+
+---
+
+## 1. File loading
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Snowpipe | Auto Loader |
+| Status | GA. Auto-ingest from *internal* stages (AWS only) is in preview. | Core feature with no status label. Ingesting files as the `FILE` type is Beta. |
+
+**Summary candidates (both platforms)**
+
+- [pick] Loads new files into tables soon after they land in cloud storage, without someone running a load by hand.
+- [pick] Keeps track of which files it has already loaded, so it doesn't load the same file twice.
+- [drop] Neither guarantees the order files are loaded in.
+
+**Snowflake points**
+
+- [pick] A "pipe" runs a saved `COPY INTO` statement each time files arrive. It is triggered by cloud storage events or by an app calling a REST endpoint. ([source](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro))
+- [pick] Serverless: Snowflake provides and scales the compute, so there is no warehouse to size. (same source)
+- [drop] Load history is kept for 14 days, and a file with the same name is skipped even if its contents changed. (same source)
+- [drop] Only light transformations are allowed during the load: no joins, `WHERE` or `GROUP BY`. (same source)
+
+**Databricks points**
+
+- [pick] Processes new files incrementally and can also backfill files that are already there. A checkpoint gives exactly-once processing and lets a failed job resume where it stopped. ([source](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/))
+- [pick] Infers the schema, detects when it drifts, and "rescues" data that doesn't fit instead of dropping it. (same source)
+- [note?] Recommended inside Lakeflow pipelines, which manage the checkpoint and schema settings for you. (same source)
+- [drop] File formats and sources (JSON, CSV, Parquet and others; S3, ADLS, GCS and volumes). (same source)
+
+**Difference worth showing:** Snowpipe is its own serverless loading service. Auto Loader is a way of reading files that runs inside a pipeline or a streaming job. Its schema-drift handling is the distinctive part. *Check before using: whether Auto Loader runs on serverless compute depends on where it runs. This wasn't confirmed on the pages read.*
+
+**Links:** [Snowpipe introduction](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) · [What is Auto Loader?](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/)
+
+**Decision:**
+
+---
+
+## 2. File landing areas
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Stages (internal and external) | Unity Catalog volumes; external locations |
+| Status | GA | No status label on the core pages. The per-user "My Files" volume is Beta. |
+
+**Summary candidates (both platforms)**
+
+- [pick] A named, governed place where files sit before they are loaded, so access is controlled by the platform, not by handing out storage keys.
+- [pick] Files can live in storage the platform manages, or in your own cloud bucket.
+
+**Snowflake points**
+
+- [pick] Internal stages use Snowflake-managed storage. External stages point at your own S3, GCS or Azure storage. ([source](https://docs.snowflake.com/en/user-guide/data-load-overview))
+- [pick] External stages connect through a *storage integration*, which uses a cloud identity instead of stored keys, and only admins can create one. ([source](https://docs.snowflake.com/en/user-guide/data-load-s3-config-storage-integration))
+- [drop] Every user has a personal user stage, and every table has its own table stage. (overview source)
+- [drop] Archive storage tiers (Glacier and similar) can't be read. (overview source)
+
+**Databricks points**
+
+- [pick] Volumes are governed storage for files that aren't tables, and Databricks names "landing areas for raw data" as a main use. They are managed (Unity Catalog owns the storage) or external (an existing cloud path). ([source](https://docs.databricks.com/aws/en/volumes/))
+- [pick] External locations pair a cloud path with a credential. They are mainly an admin tool, and most users should work with volumes. ([source](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations))
+- [note?] Unity Catalog doesn't govern tools that read the cloud storage directly, so you need separate controls for those. (volumes source)
+- UNCONFIRMED: the exact privilege names (READ VOLUME and so on).
+
+**Overlap to consider:** this capability always appears alongside file loading, in the same "Files through the day" set. The two could be merged into one capability, "File loading", with landing areas as a platform note. That would mean less to read and one node fewer.
+
+**Links:** [Loading data overview (stages)](https://docs.snowflake.com/en/user-guide/data-load-overview) · [What are Unity Catalog volumes?](https://docs.databricks.com/aws/en/volumes/)
+
+**Decision:**
+
+---
+
+## 3. Streaming ingestion
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Snowpipe Streaming (high-performance architecture) | Zerobus Ingest (part of Lakeflow Connect) |
+| Status | GA on AWS, Azure and GCP ([release note](https://docs.snowflake.com/en/release-notes/2025/other/2025-09-23-snowpipe-streaming-high-performance-architecture)) | GA on AWS for all interfaces; Avro is Beta ([release stages](https://docs.databricks.com/aws/en/ingestion/zerobus-release-stages)). Other clouds may differ: UNCONFIRMED. |
+
+**Summary candidates (both platforms)**
+
+- [pick] Apps and devices send records straight into tables, one at a time, and they're queryable within seconds. No files are staged in between.
+- [pick] It's a managed service, so there's no message queue or cluster for you to run.
+
+**Snowflake points**
+
+- [pick] Rows go straight into Snowflake tables or Snowflake-managed Iceberg tables. ([source](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-streaming-overview))
+- [pick] Use the high-performance architecture for new work; the classic version is planned for deprecation. ([source](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-classic-overview))
+- [drop] SDKs for Java, Python, Node.js and C++, plus a REST API. (overview source)
+- [drop] Two kinds of "channel": in-order exactly-once, or elastic at-least-once. (overview source)
+- [note?] Kafka topics are loaded through the Snowflake Connector for Kafka. (overview source)
+- UNCONFIRMED: whether the classic deprecation has been formally announced.
+
+**Databricks points**
+
+- [pick] A push API: records are written straight into Unity Catalog Delta tables, with no message bus to run, and land within seconds. ([source](https://docs.databricks.com/aws/en/ingestion/zerobus-overview))
+- [pick] Producers can use SDKs, REST, OpenTelemetry, MQTT or Kafka-compatible APIs, so existing device and app protocols work. (same source)
+- [drop] Each record is checked against the table schema and acknowledged once it's stored. (same source)
+- [note?] For data already in Kafka, Structured Streaming in a Lakeflow pipeline is the alternative. ([source](https://docs.databricks.com/aws/en/connect/streaming/kafka))
+
+**Links:** [Snowpipe Streaming overview](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-streaming-overview) · [Zerobus Ingest overview](https://docs.databricks.com/aws/en/ingestion/zerobus-overview)
+
+**Decision:**
+
+---
+
+## 4. Managed connectors
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Snowflake Openflow | Lakeflow Connect |
+| Status | GA. Built on Apache NiFi. "Gen 2" configuration is in preview. ([source](https://docs.snowflake.com/en/user-guide/data-integration/openflow/about)) | GA. Individual connectors vary: Salesforce, Workday Reports, SQL Server, HubSpot and query-based connectors are GA; Google Drive, GitHub and others are Beta. |
+
+**Summary candidates (both platforms)**
+
+- [pick] Ready-made connectors that copy data from apps (like Salesforce or Workday) and databases (like PostgreSQL or SQL Server) into the platform, with no custom code.
+- [pick] After the first full copy, they bring across only what changed.
+
+**Snowflake points**
+
+- [pick] A managed integration service for batch and streaming, structured and unstructured data. Connectors cover databases with change capture, SaaS apps, files (SharePoint, Google Drive) and streams. (about source)
+- [pick] It runs either in your own cloud account or inside Snowflake. (about source)
+- [note?] Openflow replaces the older native-app connectors, which stay in preview and point users to Openflow. ([source](https://docs.snowflake.com/en/connectors/postgres6/reinstall))
+- [drop] It isn't switched on automatically in trial accounts. (about source)
+- UNCONFIRMED: the Salesforce connector's status.
+
+**Databricks points**
+
+- [pick] A managed ingestion service whose connectors create pipelines governed by Unity Catalog and run on serverless compute. ([source](https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/))
+- [pick] Connectors for SaaS apps, databases with change capture, file sources and Kafka, plus community and custom connectors. (same source)
+- [drop] Database connectors add an "ingestion gateway" and staging storage. (same source)
+- [drop] Scheduling a connector creates a Lakeflow Job automatically. (same source)
+
+**Links:** [About Openflow](https://docs.snowflake.com/en/user-guide/data-integration/openflow/about) · [Lakeflow Connect](https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/)
+
+**Decision:**
+
+---
+
+## 5. Catalog
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Snowflake Horizon Catalog | Unity Catalog |
+| Status | No overall status label. "Business Ontology" is in preview. | No status label. Turned on automatically for new workspaces. |
+
+**Summary candidates (both platforms)**
+
+- [pick] The platform's record of every table, file and model: what exists, who can use it, and where it came from (lineage).
+- [pick] Access rules are set once in the catalog and enforced everywhere the data is queried.
+- [pick] It also lets other tools read and write the platform's Iceberg tables (an Iceberg REST catalog). This links to open table formats.
+
+**Snowflake points**
+
+- [pick] Built-in catalog for finding, describing and governing data inside and outside Snowflake. Masking and row-access policies are enforced in the query engine. ([source](https://docs.snowflake.com/en/user-guide/snowflake-horizon))
+- [pick] Its Iceberg REST Catalog API (based on Apache Polaris) lets Spark, Trino, DuckDB and others read and write Snowflake-managed Iceberg tables: GA. ([source](https://docs.snowflake.com/en/user-guide/tables-iceberg-query-using-external-query-engine-snowflake-horizon))
+- [note?] Automatically finds and tags sensitive columns, and tracks column-level lineage. (Horizon source)
+- [drop] Snowflake Open Catalog (managed Polaris) still exists, but new customers are pointed to Horizon. ([source](https://docs.snowflake.com/user-guide/opencatalog/overview))
+- UNCONFIRMED: reads of *externally managed* Iceberg tables through Horizon (one release note; the docs disagree).
+
+**Databricks points**
+
+- [pick] One governance layer for data and AI: access control (including row and column filters), lineage, auditing and discovery. Every object has a three-part name: catalog, schema, object. ([source](https://docs.databricks.com/aws/en/data-governance/unity-catalog/))
+- [pick] Its Iceberg REST Catalog API gives external engines temporary credentials to Unity Catalog tables. ([source](https://docs.databricks.com/aws/en/iceberg/))
+- [note?] There is also an open-source Unity Catalog (LF AI & Data Foundation, Apache 2.0). ([source](https://www.unitycatalog.io/))
+- [drop] Recent additions: catalog commits (GA), cross-engine attribute-based access (Beta).
+
+**Fairness note:** the two catalogs don't fully talk to each other. Snowflake lists Unity Catalog interop as "Not announced". Databricks can read Horizon Iceberg tables, read-only, through federation. That's probably too much detail for the deep dive.
+
+**Links:** [Snowflake Horizon Catalog](https://docs.snowflake.com/en/user-guide/snowflake-horizon) · [What is Unity Catalog?](https://docs.databricks.com/aws/en/data-governance/unity-catalog/)
+
+**Decision:**
+
+---
+
+## 6. Open table formats
+
+| | Snowflake | Databricks |
+|---|---|---|
+| Product | Apache Iceberg tables | Delta Lake; UniForm (Iceberg reads); Unity Catalog managed Iceberg tables |
+| Status | GA (Parquet Direct is in preview) | Delta is the default. Managed Iceberg tables are GA (May 2026 release notes; some older pages still say preview). UniForm needs Runtime 14.3 LTS or later. |
+
+**Summary candidates (both platforms)**
+
+- [pick] Tables stored as open files (Apache Iceberg or Delta Lake) in cloud storage, so more than one engine can use the same data without copying it.
+- [pick] A catalog is what makes this work: it tells other tools where the tables are and who may use them.
+
+**Snowflake points**
+
+- [pick] Snowflake's own table format is the default. Iceberg tables are the open option and are either Snowflake-managed (full features) or managed by another catalog (fewer features). ([source](https://docs.snowflake.com/en/user-guide/tables-iceberg))
+- [pick] Other engines can read and write Snowflake-managed Iceberg tables through Horizon. (external-engine source above)
+- [note?] Delta Lake tables can be read but not written ("Delta Direct"). (tables-iceberg source)
+- [drop] Iceberg data kept in your own storage isn't covered by Fail-safe. (same source)
+
+**Databricks points**
+
+- [pick] Delta Lake, an open format, is the default for every table. ([source](https://docs.databricks.com/aws/en/delta/))
+- [pick] For Iceberg tools: UniForm adds Iceberg metadata to Delta tables (read-only for Iceberg clients), and managed Iceberg tables can be read and written by external engines. ([UniForm](https://docs.databricks.com/aws/en/delta/uniform), [Iceberg](https://docs.databricks.com/aws/en/iceberg/))
+- [note?] Iceberg tables owned by other catalogs (Glue, Snowflake Horizon) can be read, not written, through federation. (Iceberg source)
+- [drop] Managed Iceberg limits: no branching, tagging or sort orders. (Iceberg source)
+
+**Difference worth showing:** Databricks is open by default (Delta). Snowflake's default is its own format, with Iceberg as the open option. Each can *read* the other's format but writes only its own. That's a fair, factual difference, and probably the most interesting point for readers.
+
+**Links:** [Apache Iceberg tables](https://docs.snowflake.com/en/user-guide/tables-iceberg) · [Iceberg on Databricks](https://docs.databricks.com/aws/en/iceberg/)
+
+**Decision:**
+
+---
+
+## Found while researching (affects later stages)
+
+- **Databricks pipelines naming.** The docs now say "Lakeflow pipelines" / "Spark Declarative Pipelines on Lakeflow" (formerly Delta Live Tables), not "Lakeflow Declarative Pipelines". Stage 3 needs to use the current name.
+- **Delta Sharing may be renamed "OpenSharing".** The Unity Catalog overview mentions the "OpenSharing protocol", and the docs live under `/opensharing/`. Your brainstorm used "OpenSharing". The rename is UNCONFIRMED: check it in stage 4.
