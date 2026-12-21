@@ -23,7 +23,7 @@ The site is `index.html`, a stylesheet and JavaScript modules loaded natively by
 - *Alternative:* Vite or a similar bundler. It's not worth the toolchain at this size, and it would add a build stage to deploys.
 
 ### 2. Cytoscape.js with cytoscape-dagre, committed to the repo
-Cytoscape provides pan, zoom, fit, click events, styling by node type and adding or removing elements followed by a new layout. Dagre gives a layered top-to-bottom layout that suits a DAG. Pinned files are committed under `vendor/` so nothing depends on a CDN being up.
+Cytoscape provides pan, zoom, fit, click events, styling by node type and adding or removing elements followed by a new layout. Dagre gives a layered layout that suits a DAG. It runs left to right (`rankDir: LR`), so the journey reads like a timeline. The plan started top to bottom, and Ed changed it to left to right after reviewing the skeleton. The trade-off: in a narrow blog-column iframe, a left-to-right graph grows wider than the space available, so it relies more on following the newest nodes and on fit to view. Phase 3 should look at the panel layout for narrow embeds. Pinned files are committed under `vendor/` so nothing depends on a CDN being up. cytoscape-dagre 4.x includes its own copy of dagre, so only two library files are needed: Cytoscape 3.35.1 and cytoscape-dagre 4.1.0. See `vendor/README.md`.
 - *Alternative:* Mermaid. It's quick to start, but it redraws the whole diagram each time, which makes growing it live awkward and gives poor control over clicks.
 - *Alternative:* D3 with d3-dag. Full control, but much more code for pan, zoom and interaction.
 - *Alternative:* ELK, through cytoscape-elk. It handles crossings better, but it's larger. Switch to it only if dagre lays out fan-out and rejoin badly (see Risks).
@@ -48,7 +48,7 @@ Cytoscape provides pan, zoom, fit, click events, styling by node type and adding
 - *Alternative:* YAML. It's nicer to write long text in, but it needs a parser in the browser. This can be revisited in phase 2 if writing long text in JSON becomes painful. A build-time conversion from YAML to JSON would keep the site itself build-free.
 
 ### 5. Graph element ids are fixed and derived from the content
-Question nodes use `q:<questionId>`, answer nodes `a:<questionId>:<answerId>` and capability nodes `c:<capabilityId>`. Edge ids are built from the ids at each end. Because the ids are fixed, comparing old and new graphs (Decision 3) is a simple set operation, and a capability brought in by two answers is one node.
+Question nodes use `q:<questionId>`, capability set nodes `s:<questionId>:<answerId>`, capability nodes `c:<capabilityId>` and the End node `end`. Answer edges use `e:<questionId>:<answerId>`, and the edge from a set to whatever follows uses `e:<questionId>:<answerId>:next`. Edge ids are keyed on the answer, not on the nodes at each end, because two answers can both run straight from the same question to the same next question. Because the ids are fixed, comparing old and new graphs (Decision 3) is a simple set operation, and a capability unlocked by two answers is one node.
 
 ### 6. The content check runs in Node, and the site checks lightly when it loads
 `scripts/check-content.mjs` runs the full content check (the journey-content spec) and exits non-zero if there are problems. It reuses the same check module the engine imports. The site itself only fails clearly if loading or parsing fails, so a small content mistake never stops the page from loading. Running the check is part of the test task.
@@ -59,14 +59,38 @@ On a wide screen: the question panel on the left, at about 320px, and the graph 
 ### 8. Tests
 `node --test` with no dependencies. Unit tests cover the engine (eligibility, choosing the next question, re-answering with and without a change, building the graph including rejoin and capability de-duplication) and the content check (one failing fixture per rule). The graph view and the panels are checked by hand against a short checklist in tasks.md.
 
+### 9. Graph model: answers are edges, capabilities sit in sets
+Reviewing the skeleton showed that answer nodes were confusing. Each answer node had two kinds of output, the capabilities it unlocked and the next question, and they looked the same. The graph now flows one way:
+
+```
+                  Streaming     +---------------------+
+ [Q1 Workloads?]--------------->| Streaming ingestion |---+
+        |                       +---------------------+   |
+        |         Analytics     +---------------------+   +-->[Q2 Freshness?]--Seconds-->[Q3]
+        +---------------------->| SQL analytics / BI  |---+
+        |                       +---------------------+   |
+        +--------------- Machine learning ----------------+      (unlocks nothing new: goes straight on)
+```
+
+- **Answers are labelled edges.** If an answer unlocks new capabilities, its edge leads to a set holding them, and the set leads to the next question. Otherwise the edge goes straight to the next question, or to the End node if the journey is complete.
+- **A capability appears once,** in the set of the first answer that unlocks it (in journey order, then answer order). The deep dive's "why it's here" list still shows every answer that unlocks it, so nothing is lost. The alternatives each had a cost. Repeating the capability in every set duplicates nodes, and pointing a later answer back at the earlier set breaks the left-to-right flow.
+- **Sets are Cytoscape compound (parent) nodes,** and the capabilities inside them stay clickable. A test with cytoscape-dagre 4.1.0 showed it passes parent nodes to dagre (`setParent`) and lays out an edge to or from a parent as if it connected to the parent's first child. Several capabilities in one set stack in one column without any hidden layout-only edges. Edges that skip the set column (question to question, or question to End) get `minLen: 2`, so every answer label has the same room. Without that, the labels were squashed against the nodes.
+- **The End node** exists so that a last answer which unlocks nothing still has somewhere to go.
+- *Alternative:* one merged set per question, holding everything unlocked by all its chosen answers. It's simpler, but it loses which answer unlocked what, and multi-select no longer fans out.
+- *Alternative:* a single set node listing capability names, with a picker on click. This was the fallback if compound nodes had failed in the test. It's not needed.
+
 ## Risks / Trade-offs
 
 - [Dagre lays out fan-out and rejoin with crossings or cramped spacing] → Check with the dummy data during phase 1. Tune the rank and node spacing first, and try ELK if that's still not good enough.
 - [The graph gets too big for a fixed iframe once there's real content] → Fit to view, pan and zoom are already in. In phase 2, keep questions to about 6-8 and limit the capabilities per answer. Phase 3 adds an "open full screen" link.
 - [The layout jumps on every new node and disorients the user] → Animate the layout. Keep existing nodes roughly in place by setting their current positions as starting points if dagre moves them too much. Check this during phase 1.
+  - **Phase 1 outcome (task 5.6):** dagre (`nodeSep 30`, `rankSep 45`) lays out fan-out and rejoin cleanly, with no tangled crossings on the widest dummy journey (4 answers fanned out, 16 nodes), so ELK isn't needed. Most steps move existing nodes by 0–1px. The exceptions are the root re-centring over a wide fan-out (about 350px) and a capability shifting when a second answer starts linking to it (about 180px). Both are animated, and the viewport follows at the same time. Accepted for now. If it feels jarring with real content, translate each new layout so the root keeps its position.
+  - **Outcome for the revised model (task 7.3):** dagre doesn't know about the padding Cytoscape adds around a set, so the first attempt packed things too tightly. An answer that went straight on ran through a neighbouring set, and labels overlapped set borders. The fix was spacing: `nodeSep 40`, `rankSep 90`, and `edgeSep 50`. The last one matters most, because dagre spaces a long edge's invisible waypoint by `edgeSep`, not `nodeSep`. A four-way fan-out now reads cleanly, with each answer label on its own path. The cost is that a full four-question journey no longer fits at the minimum auto-zoom, so the view follows the newest nodes and earlier ones scroll off to the left. Fit to view still shows everything.
+- [The deep-dive panel covers the right part of the canvas, so a node centred in the canvas can sit behind it] → Phase 3: when the panel is open, treat the visible canvas as the area to its left (for following and for fit to view).
+- [Answer labels on edges get crowded on a wide fan-out] → Keep answer labels short (a few words). This is a phase 2 content guideline. Revisit label placement in phase 3.
 - [Long text is awkward to write in JSON] → Accepted for phase 1. Option recorded in Decision 4.
 - [Vendored library files go out of date] → Accepted. Pinned versions are deliberate, and they can be upgraded in any later change.
 
 ## Migration Plan
 
-This is the first deploy, so there's nothing to migrate. Turn on GitHub Pages from the `main` branch root. To roll back, revert the commit, and Pages redeploys.
+There's nothing to migrate. Publishing is handled by the `deploy-to-github-pages` change: turn on GitHub Pages from the `main` branch root. To roll back, revert the commit, and Pages redeploys.

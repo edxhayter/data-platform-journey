@@ -1,0 +1,111 @@
+{
+  "capabilities": [
+    {
+      "id": "streaming-ingestion",
+      "name": "Streaming ingestion",
+      "summary": "Continuous, low-latency loading of event data.",
+      "tags": ["streaming", "real-time"],
+      "snowflake": {
+        "products": ["Snowpipe Streaming"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Structured Streaming"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "batch-ingestion",
+      "name": "Batch and file ingestion",
+      "summary": "Loading files and periodic extracts on a schedule.",
+      "tags": ["batch"],
+      "snowflake": {
+        "products": ["Snowpipe", "COPY INTO"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Auto Loader"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "declarative-pipelines",
+      "name": "Declarative pipelines",
+      "summary": "Define the tables you want and let the platform keep them up to date.",
+      "tags": ["data-eng", "near-real-time"],
+      "snowflake": {
+        "products": ["Dynamic Tables"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Lakeflow Declarative Pipelines"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "bi-serving",
+      "name": "SQL analytics and BI serving",
+      "summary": "Fast SQL compute for dashboards and ad hoc analysis.",
+      "tags": ["analytics"],
+      "snowflake": {
+        "products": ["Virtual warehouses"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Databricks SQL"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "generative-ai",
+      "name": "Generative AI services",
+      "summary": "Use large language models on your data without moving it.",
+      "tags": ["genai"],
+      "snowflake": {
+        "products": ["Cortex AI"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Mosaic AI"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "governance",
+      "name": "Governance and access control",
+      "summary": "Central control of who can see and use which data.",
+      "tags": ["governance"],
+      "snowflake": {
+        "products": ["Horizon Catalog"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+      },
+      "databricks": {
+        "products": ["Unity Catalog"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    },
+    {
+      "id": "placeholder-single-platform",
+      "name": "Placeholder: single-platform capability",
+      "summary": "Dummy capability for testing a capability that only one platform has. Replace in phase 2.",
+      "tags": ["custom-ml"],
+      "databricks": {
+        "products": ["Placeholder product"],
+        "summary": "Placeholder write-up. Real content arrives in phase 2.",
+        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+      }
+    }
+  ]
+}

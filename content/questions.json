@@ -1,0 +1,45 @@
+{
+  "questions": [
+    {
+      "id": "workloads",
+      "prompt": "Which workloads do you need to support?",
+      "selection": "multi",
+      "answers": [
+        { "id": "analytics", "label": "Analytics and BI", "tags": ["analytics"] },
+        { "id": "ml", "label": "Machine learning and AI", "tags": ["ml"] },
+        { "id": "streaming", "label": "Streaming data", "tags": ["streaming"] },
+        { "id": "data-eng", "label": "Data engineering pipelines", "tags": ["data-eng"] }
+      ]
+    },
+    {
+      "id": "freshness",
+      "prompt": "How fresh does your data need to be?",
+      "selection": "single",
+      "showIf": { "any": ["streaming", "data-eng"] },
+      "answers": [
+        { "id": "seconds", "label": "Seconds", "tags": ["real-time"] },
+        { "id": "minutes", "label": "Minutes to hours", "tags": ["near-real-time"] },
+        { "id": "daily", "label": "Daily is fine", "tags": ["batch"] }
+      ]
+    },
+    {
+      "id": "ml-stage",
+      "prompt": "Where are you with machine learning?",
+      "selection": "single",
+      "showIf": { "all": ["ml"] },
+      "answers": [
+        { "id": "genai", "label": "Exploring generative AI", "tags": ["genai"] },
+        { "id": "custom", "label": "Training our own models", "tags": ["custom-ml"] }
+      ]
+    },
+    {
+      "id": "sensitive-data",
+      "prompt": "Do you handle sensitive or regulated data?",
+      "selection": "single",
+      "answers": [
+        { "id": "yes", "label": "Yes", "tags": ["governance"] },
+        { "id": "no", "label": "No", "tags": [] }
+      ]
+    }
+  ]
+}

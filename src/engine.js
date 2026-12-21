@@ -1,0 +1,214 @@
+// Journey engine: pure functions with no DOM access.
+//
+// A journey is { steps: [{ questionId, answerIds }] } in the order the questions
+// were asked. Tags are always worked out from the steps and never stored, so
+// they can't drift out of step with the answers.
+
+/** An empty journey. */
+export function startJourney() {
+  return { steps: [] };
+}
+
+/** Restart: clears all answers (and so all tags). */
+export function restart() {
+  return startJourney();
+}
+
+const findQuestion = (content, questionId) => content.questions.find((q) => q.id === questionId);
+
+/** The set of tags added by every chosen answer in the given steps. */
+export function tagsOf(content, steps) {
+  const tags = new Set();
+  for (const step of steps) {
+    const question = findQuestion(content, step.questionId);
+    for (const answerId of step.answerIds) {
+      const answer = question?.answers.find((a) => a.id === answerId);
+      answer?.tags.forEach((t) => tags.add(t));
+    }
+  }
+  return tags;
+}
+
+/** Whether a question's show-if rule is met by the given tags. No rule means always eligible. */
+export function eligible(question, tags) {
+  const rule = question.showIf;
+  if (!rule) return true;
+  const anyOk = !rule.any || rule.any.some((t) => tags.has(t));
+  const allOk = !rule.all || rule.all.every((t) => tags.has(t));
+  return anyOk && allOk;
+}
+
+/**
+ * The next question to ask: the first question, in authored order, that hasn't
+ * been asked in this journey and whose rule is met by the journey's tags.
+ * Returns null when the journey is complete.
+ */
+export function nextQuestion(content, journey) {
+  const asked = new Set(journey.steps.map((s) => s.questionId));
+  const tags = tagsOf(content, journey.steps);
+  return content.questions.find((q) => !asked.has(q.id) && eligible(q, tags)) ?? null;
+}
+
+/** True when no further question is eligible. */
+export function isComplete(content, journey) {
+  return nextQuestion(content, journey) === null;
+}
+
+/**
+ * Answer a question.
+ * - If the question is the current (next) question, a new step is added.
+ * - If it was answered earlier, this is a re-answer: with the same selection the
+ *   journey is returned unchanged; with a different selection every later step
+ *   is dropped and this step is replaced.
+ * Throws if the question can't be answered now or the selection is invalid.
+ */
+export function answer(content, journey, questionId, answerIds) {
+  const question = findQuestion(content, questionId);
+  if (!question) throw new Error(`Unknown question "${questionId}".`);
+
+  const ids = [...new Set(answerIds)];
+  for (const id of ids) {
+    if (!question.answers.some((a) => a.id === id)) {
+      throw new Error(`Question "${questionId}" has no answer "${id}".`);
+    }
+  }
+  if (question.selection === 'single' && ids.length !== 1) {
+    throw new Error(`Question "${questionId}" needs exactly one answer.`);
+  }
+  if (ids.length === 0) {
+    throw new Error(`Question "${questionId}" needs at least one answer.`);
+  }
+  // Keep answers in authored order, so the graph and its ids are stable.
+  const ordered = question.answers.map((a) => a.id).filter((id) => ids.includes(id));
+
+  const index = journey.steps.findIndex((s) => s.questionId === questionId);
+  if (index === -1) {
+    const current = nextQuestion(content, journey);
+    if (!current || current.id !== questionId) {
+      throw new Error(`Question "${questionId}" is not the current question.`);
+    }
+    return { steps: [...journey.steps, { questionId, answerIds: ordered }] };
+  }
+
+  if (sameSelection(journey.steps[index].answerIds, ordered)) return journey;
+  return { steps: [...journey.steps.slice(0, index), { questionId, answerIds: ordered }] };
+}
+
+const sameSelection = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
+/** The answer ids chosen for a question in this journey, or [] if it hasn't been answered. */
+export function chosenAnswers(journey, questionId) {
+  return journey.steps.find((s) => s.questionId === questionId)?.answerIds ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// Graph
+
+export const questionNodeId = (questionId) => `q:${questionId}`;
+export const setNodeId = (questionId, answerId) => `s:${questionId}:${answerId}`;
+export const capabilityNodeId = (capabilityId) => `c:${capabilityId}`;
+export const END_NODE_ID = 'end';
+// Edge ids are keyed on the answer, because two answers can run between the same two nodes.
+export const answerEdgeId = (questionId, answerId) => `e:${questionId}:${answerId}`;
+export const setEdgeId = (questionId, answerId) => `e:${questionId}:${answerId}:next`;
+
+const unlocks = (answer, capability) => answer.tags.some((t) => capability.tags.includes(t));
+
+/**
+ * The chosen answers that bring a capability into the journey: each chosen answer
+ * that adds at least one of the capability's tags, in journey order.
+ * @returns {{questionId, prompt, answerId, label}[]}
+ */
+export function capabilityReasons(content, journey, capabilityId) {
+  const capability = content.capabilities.find((c) => c.id === capabilityId);
+  if (!capability) return [];
+  const reasons = [];
+  for (const step of journey.steps) {
+    const question = findQuestion(content, step.questionId);
+    for (const answerId of step.answerIds) {
+      const a = question.answers.find((x) => x.id === answerId);
+      if (unlocks(a, capability)) {
+        reasons.push({ questionId: question.id, prompt: question.prompt, answerId: a.id, label: a.label });
+      }
+    }
+  }
+  return reasons;
+}
+
+/**
+ * Build the journey graph as plain nodes and edges with fixed, content-derived ids.
+ *
+ * The graph flows: question --answer--> capability set --> next question.
+ * - Each chosen answer is an edge labelled with the answer.
+ * - An answer that unlocks capabilities not already shown leads to a set holding
+ *   them; the set leads to the next question.
+ * - An answer that unlocks nothing new goes straight to the next question.
+ * - Each capability appears once, in the set of the first answer that unlocks it.
+ * - A completed journey ends at an End node.
+ *
+ * Nodes: { id, type, label, ... }
+ *   question:   { questionId, current }
+ *   set:        { questionId, answerId }            (a group; its capabilities have parent = set id)
+ *   capability: { capabilityId, parent, snowflake: bool, databricks: bool }
+ *   end:        {}
+ * Edges: { id, source, target, kind: 'answer'|'next', label?, questionId, answerId, skip? }
+ *   skip is true for an answer edge that goes straight on (it skips the set column).
+ */
+export function buildGraph(content, journey) {
+  const nodes = [];
+  const edges = [];
+  const current = nextQuestion(content, journey);
+  const complete = current === null && journey.steps.length > 0;
+
+  // The questions on the path, in order: every answered one, then the current one.
+  const path = journey.steps.map((s) => ({ question: findQuestion(content, s.questionId), answerIds: s.answerIds }));
+  if (current) path.push({ question: current, answerIds: [] });
+
+  const shown = new Set(); // capability ids already placed in a set
+
+  path.forEach(({ question, answerIds }, i) => {
+    const qId = questionNodeId(question.id);
+    nodes.push({
+      id: qId,
+      type: 'question',
+      label: question.prompt,
+      questionId: question.id,
+      current: current !== null && i === path.length - 1,
+    });
+
+    // Where this question's answers lead: the next question, or End once complete.
+    const next = path[i + 1];
+    const onward = next ? questionNodeId(next.question.id) : complete ? END_NODE_ID : null;
+
+    for (const answerId of answerIds) {
+      const a = question.answers.find((x) => x.id === answerId);
+      const fresh = content.capabilities.filter((c) => !shown.has(c.id) && unlocks(a, c));
+      fresh.forEach((c) => shown.add(c.id));
+      const ids = { questionId: question.id, answerId: a.id };
+
+      if (fresh.length > 0) {
+        const sId = setNodeId(question.id, a.id);
+        nodes.push({ id: sId, type: 'set', label: '', ...ids });
+        for (const c of fresh) {
+          nodes.push({
+            id: capabilityNodeId(c.id),
+            type: 'capability',
+            label: c.name,
+            capabilityId: c.id,
+            parent: sId,
+            snowflake: Boolean(c.snowflake),
+            databricks: Boolean(c.databricks),
+          });
+        }
+        edges.push({ id: answerEdgeId(question.id, a.id), source: qId, target: sId, kind: 'answer', label: a.label, ...ids });
+        if (onward) edges.push({ id: setEdgeId(question.id, a.id), source: sId, target: onward, kind: 'next', ...ids });
+      } else if (onward) {
+        edges.push({ id: answerEdgeId(question.id, a.id), source: qId, target: onward, kind: 'answer', label: a.label, skip: true, ...ids });
+      }
+    }
+  });
+
+  if (complete) nodes.push({ id: END_NODE_ID, type: 'end', label: 'End' });
+
+  return { nodes, edges };
+}

@@ -1,0 +1,191 @@
+/* Phase 1: functional layout only. Visual design comes in phase 3. */
+
+:root {
+  --bg: #f7f7f5;
+  --panel-bg: #ffffff;
+  --border: #d9d9d4;
+  --text: #1f2328;
+  --muted: #5c636a;
+  --accent: #2f5d8a;
+  --accent-text: #ffffff;
+  --snowflake: #29b5e8;
+  --databricks: #ff3621;
+  --question: #2f5d8a;
+  --answer: #6b7f3a;
+  --capability: #7a4fa0;
+  --radius: 6px;
+  --panel-width: 320px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+.app-title { font-size: 1.1rem; margin: 0; }
+.app-date { font-size: 0.8rem; color: var(--muted); margin: 0; }
+
+/* Main layout: question panel beside the graph */
+.app {
+  flex: 1;
+  display: flex;
+  min-height: 0; /* lets children scroll inside a fixed-height iframe */
+}
+
+.question-panel {
+  width: var(--panel-width);
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  border-right: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+
+.graph-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.graph {
+  position: absolute;
+  inset: 0;
+}
+
+.graph-controls {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+}
+
+/* Deep-dive panel slides over the graph from the right */
+.deep-dive {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 100%);
+  z-index: 3;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  background: var(--panel-bg);
+  border-left: 1px solid var(--border);
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
+}
+.deep-dive[hidden] { display: none; }
+
+/* Narrow screens: stack the question panel above the graph */
+@media (max-width: 700px) {
+  .app { flex-direction: column; }
+  .question-panel {
+    width: auto;
+    max-height: 45%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .graph-area { min-height: 300px; }
+}
+
+/* Buttons */
+.button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.button-secondary {
+  background: var(--panel-bg);
+  color: var(--accent);
+}
+.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Error state */
+.error-message {
+  margin: 1rem;
+  padding: 1rem;
+  border: 1px solid #c0392b;
+  border-radius: var(--radius);
+  background: #fdecea;
+  color: #7f1d1d;
+}
+
+/* Question panel */
+.qp-step { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
+.qp-form fieldset { border: none; margin: 0; padding: 0; }
+.qp-title { font-size: 1.05rem; font-weight: 600; margin: 0 0 0.25rem; padding: 0; }
+.qp-title:focus { outline: none; }
+.qp-hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
+.qp-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.qp-option:hover { border-color: var(--accent); }
+.qp-option:has(input:checked) { border-color: var(--accent); background: #eef3f8; }
+.qp-option input { margin: 0; accent-color: var(--accent); }
+.qp-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.qp-complete p { font-size: 0.9rem; color: var(--muted); }
+.qp-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+/* Deep-dive panel */
+.dd-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.dd-title { font-size: 1.2rem; margin: 0.2rem 0 0.4rem; }
+.dd-close {
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+.dd-close:hover { color: var(--text); border-color: var(--text); }
+.dd-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dd-intro { margin: 0 0 1rem; color: var(--muted); }
+.dd-why { margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-radius: var(--radius); background: #f3f4f1; font-size: 0.88rem; }
+.dd-why h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.3rem; }
+.dd-why ul { margin: 0; padding-left: 1.1rem; }
+.dd-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
+.dd-platform { border: 1px solid var(--border); border-top-width: 4px; border-radius: var(--radius); padding: 0.6rem 0.8rem; }
+.dd-snowflake { border-top-color: var(--snowflake); }
+.dd-databricks { border-top-color: var(--databricks); }
+.dd-platform-name { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.4rem; }
+.dd-products { font-weight: 600; margin: 0 0 0.4rem; }
+.dd-summary { font-size: 0.9rem; margin: 0 0 0.5rem; }
+.dd-links { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; }
+.dd-links a { color: var(--accent); }
+.dd-none { font-style: italic; color: var(--muted); margin: 0; }
+.dd-date { margin: 1rem 0 0; font-size: 0.8rem; color: var(--muted); }
