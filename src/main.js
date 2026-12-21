@@ -1,5 +1,38 @@
 // Entry point. Wires the content, the journey state and the views together.
+import { loadContent } from './content.js';
 
-if (typeof window.cytoscape !== 'function') {
-  throw new Error('Cytoscape did not load. Check vendor/cytoscape.min.js.');
+function showError(message, detail) {
+  const app = document.querySelector('.app');
+  app.replaceChildren();
+  const box = document.createElement('div');
+  box.className = 'error-message';
+  box.setAttribute('role', 'alert');
+  const title = document.createElement('strong');
+  title.textContent = message;
+  box.append(title);
+  if (detail) {
+    const p = document.createElement('p');
+    p.textContent = detail;
+    box.append(p);
+  }
+  app.append(box);
 }
+
+async function main() {
+  if (typeof window.cytoscape !== 'function') {
+    showError('The graph library could not be loaded.', 'Check that vendor/cytoscape.min.js is present.');
+    return;
+  }
+
+  let content;
+  try {
+    content = await loadContent();
+  } catch (err) {
+    showError('The content could not be loaded.', err.message);
+    return;
+  }
+
+  return content;
+}
+
+main();

@@ -14,9 +14,9 @@
 
 ## 3. Journey engine
 
-- [ ] 3.1 Implement `src/engine.js` as pure functions: tags worked out from steps, `eligible`, `nextQuestion`, `answer`, `reanswer` (dropping later steps only if the selection changed) and `restart`. Verify with `test/engine.test.js`, covering the question-flow scenarios (any/all rules, skipped questions, completion, re-answering with and without a change, restart).
-- [ ] 3.2 Implement `buildGraph(content, journey)`, returning nodes and edges with the fixed ids from design Decision 5. Verify with tests for: only the current question at the start, multi-select fan-out, rejoin at the next question, a capability shown once with two incoming edges, a capability removed when its only answer is dropped, and platform flags on capability nodes.
-- [ ] 3.3 Implement the content loader in `src/content.js` with a clear error state. Verify that renaming a content file shows the "content could not be loaded" message in the browser.
+- [x] 3.1 Implement `src/engine.js` as pure functions: tags worked out from steps, `eligible`, `nextQuestion`, `answer`, `reanswer` (dropping later steps only if the selection changed) and `restart`. Verify with `test/engine.test.js`, covering the question-flow scenarios (any/all rules, skipped questions, completion, re-answering with and without a change, restart).
+- [x] 3.2 Implement `buildGraph(content, journey)`, returning nodes and edges with the fixed ids from design Decision 5. Verify with tests for: only the current question at the start, multi-select fan-out, rejoin at the next question, a capability shown once with two incoming edges, a capability removed when its only answer is dropped, and platform flags on capability nodes.
+- [x] 3.3 Implement the content loader in `src/content.js` with a clear error state. Verify that renaming a content file shows the "content could not be loaded" message in the browser.
 
 ## 4. Question panel
 
