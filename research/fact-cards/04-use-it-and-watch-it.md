@@ -78,7 +78,16 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/overview) · [Metric views](https://docs.databricks.com/aws/en/metric-views/)
 
-**Decision:**
+**Decision:** Agreed, with Apache Ossie added (2026-12-21).
+
+- Summary: S1 (defined once, the same answer everywhere), S2 (definitions live in the catalog; confirmed on both platforms), plus **"both take part in Apache Ossie, an open standard for sharing business definitions between tools"**.
+- Snowflake: SF1 (metrics, dimensions, relationships) and SF2 (feeds CoWork, Cortex Analyst and BI).
+- Databricks: DB1 (measure defined once; row filters and masks still apply) and DB2 (dashboards, Genie Agents, external BI).
+- No notes. Out: Tableau and Power BI import, Snowflake's Ossie import and export (preview; would imply a gap), Excel and Sheets, lineage.
+- **Ossie facts checked:**
+  - Apache Ossie (incubating), formerly Open Semantic Interchange, entered the Apache Incubator in June 2026. ([incubator](https://incubator.apache.org/projects/ossie.html), [announcement](https://ossie.apache.org/updates/ossie-enters-apache-incubator/))
+  - Snowflake is a founding organization; Ossie import and export are in preview. ([import](https://docs.snowflake.com/en/sql-reference/stored-procedures/system_create_semantic_view_from_ossie_yaml), [export](https://docs.snowflake.com/en/sql-reference/functions/system_read_ossie_yaml_from_semantic_view))
+  - Databricks "has joined the Apache Ossie (incubating) initiative and is actively contributing" ([blog](https://www.databricks.com/blog/redefining-semantics-data-layer-future-bi-and-ai)). There's no native metric view support; a community converter exists ([converters](https://github.com/apache/ossie-converters)). Don't claim a native Databricks feature.
 
 ---
 
