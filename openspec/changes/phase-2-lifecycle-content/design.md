@@ -130,7 +130,7 @@ The project owner and Claude go through the cards one stage at a time and decide
 - **Platform write-up:** how this platform does it, or what is distinctive about it. At most 40 words. It does not repeat the summary.
 - **Platform note:** optional, at most 30 words.
 - **Links:** one or two per platform.
-- **Style:** plain English; the first use of a technical term is explained; the same structure for both platforms; no ranking; no prices, performance numbers or release dates. Drafts are written with the `ed-writing-style` skill from the agreed points on the fact card, and the project owner edits them.
+- **Style:** plain English; the first use of a technical term is explained; the same structure for both platforms; no ranking; no prices, performance numbers or release dates. Drafts are written with the `ed-writing-style` skill from the agreed points on the fact card, and the project owner edits them. When the phrasing is in doubt, it leans towards an ASD-STE100 (Simplified Technical English) tone: short sentences, one idea per sentence, active voice, common words.
 - The content check enforces the word limits and the link count, so the content cannot grow back over time.
 - Dashboards is kept short: the summary and one sentence per platform, because the tool is about the platform and not about BI.
 
