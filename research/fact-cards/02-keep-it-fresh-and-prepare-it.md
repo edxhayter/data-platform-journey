@@ -51,7 +51,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Dynamic tables](https://docs.snowflake.com/en/user-guide/dynamic-tables-about) · [Lakeflow pipelines](https://docs.databricks.com/aws/en/ldp/)
 
-**Decision:**
+**Decision:** Agreed as recommended (2026-12-21).
+
+- Summary: S1 and S2.
+- Snowflake: SF1 (target lag) and SF2 (dependencies worked out).
+- Databricks: DB1 (describe tables in SQL or Python) and DB2 (streaming tables and materialized views).
+- No notes.
 
 ---
 
