@@ -39,7 +39,7 @@
 
 ## 7. Deploy and end-to-end check
 
-- [ ] 7.1 Add a short `README.md` covering how to run it locally, how to run the tests and content check, how to edit content, and the content file format. Verify by following the README from a fresh clone.
+- [x] 7.1 Add a short `README.md` covering how to run it locally, how to run the tests and content check, how to edit content, and the content file format. Verify by following the README from a fresh clone.
 - [ ] 7.2 Turn on GitHub Pages from `main` (root) and push. Verify the live github.io URL loads and the dummy journey works there.
 - [ ] 7.3 End-to-end check on the live site and inside a test iframe with a fixed height: run the full journey, multi-select fan-out and rejoin, re-answer, restart, deep dive and fit to view. Verify there are no console errors and every journey-graph scenario holds.
 
