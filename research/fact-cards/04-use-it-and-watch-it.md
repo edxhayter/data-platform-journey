@@ -264,7 +264,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Budgets](https://docs.snowflake.com/en/user-guide/budgets) · [Databricks budgets](https://docs.databricks.com/aws/en/admin/account-settings/budgets)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (where the money goes; warning before a budget runs out) and S2 (tags split costs).
+- Snowflake: SF1 (budgets can alert and act) and SF2 (resource monitors can suspend warehouses).
+- Databricks: DB1 (budgets alert by account, workspace or tag; not hard caps, in Databricks' own words) and DB2 (billing system tables and usage dashboards).
+- Out: anomaly detection (unconfirmed), serverless usage policies.
 
 ---
 
