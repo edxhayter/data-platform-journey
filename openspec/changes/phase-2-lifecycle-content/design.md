@@ -121,7 +121,7 @@ Facts are gathered before anything is written, so the writing starts from checke
 - a list of candidate points (what it does, when you would use it, how each platform differs), each with a source URL and the date checked, and a recommendation of which points matter most;
 - the documentation link proposed for each platform.
 
-The project owner and Claude go through the cards one stage at a time and decide which points go into the content. The cards are a working record, not published content: `research/` is not loaded by the site. A claim that cannot be confirmed is removed, not guessed. Content doesn't state release status ("GA"); the cards record it so preview features are a deliberate choice. Points are stated as facts: if a point is called out for one platform, the other platform's equivalent is called out too.
+The project owner and Claude go through the cards one stage at a time and decide which points go into the content. The cards are a working record, not published content: `research/` is not loaded by the site. A claim that cannot be confirmed is removed, not guessed. Content doesn't state release status ("GA"); the cards record it so preview features are a deliberate choice. Points are stated as facts. Where both platforms have an equivalent, it is called out on both. The columns don't need to match point for point, because showing that a platform works differently is useful.
 
 - *Alternative:* write first, fact-check after. Rejected: it means rewriting anything a check changes, and it leaves the choice of what matters to whoever writes first.
 

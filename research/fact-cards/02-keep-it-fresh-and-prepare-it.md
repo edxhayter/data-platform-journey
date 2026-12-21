@@ -129,7 +129,13 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Introduction to streams](https://docs.snowflake.com/en/user-guide/streams-intro) · [Change data feed](https://docs.databricks.com/aws/en/delta/delta-change-data-feed)
 
-**Decision:**
+**Decision:** Agreed, keeping DB2 (2026-12-21).
+
+- Summary: S1.
+- Snowflake: SF1 (a stream records changes since you last processed them) and SF2 (a bookmark, not a copy).
+- Databricks: DB1 (change data feed labels changed rows) and DB2 (AUTO CDC applies changes, overwriting old values or keeping history).
+- DB2 has no Snowflake partner, and that's fine: it shows Databricks working a bit differently.
+- Out: stale streams and retention windows, stream types, modes.
 
 ---
 
