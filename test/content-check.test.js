@@ -146,11 +146,24 @@ test('a link that is not https is reported', () => {
   assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'https://'));
 });
 
-test('more than three links is reported', () => {
+test('three links is reported', () => {
   const c = validContent();
   const link = c.capabilities[0].snowflake.links[0];
-  c.capabilities[0].snowflake.links = [link, link, link, link];
-  assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'between 1 and 3'));
+  c.capabilities[0].snowflake.links = [link, link, link];
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'links'));
+});
+
+test('two links is allowed', () => {
+  const c = validContent();
+  const link = c.capabilities[0].snowflake.links[0];
+  c.capabilities[0].snowflake.links = [link, link];
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('zero links is reported', () => {
+  const c = validContent();
+  c.capabilities[0].databricks.links = [];
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'links'));
 });
 
 test('a platform entry with no products is reported', () => {
@@ -181,4 +194,87 @@ test('several problems are all reported in one run', () => {
   const problems = checkContent(c);
   assert.ok(hasProblem(problems, 'Duplicate question id "q1"'));
   assert.ok(hasProblem(problems, 'Capability "cap1"', 'Snowflake entry'));
+});
+
+// Phase 2: optional fields and limits
+
+const words = (n) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
+
+test('a question with a hint is allowed', () => {
+  const c = validContent();
+  c.questions[0].hint = 'Ingestion is the word for getting data into the platform.';
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('an empty or non-string hint is reported', () => {
+  for (const hint of ['', '   ', 42]) {
+    const c = validContent();
+    c.questions[0].hint = hint;
+    assert.ok(hasProblem(checkContent(c), 'Question "q1"', 'hint'), `hint ${JSON.stringify(hint)}`);
+  }
+});
+
+test('an answer with a description is allowed', () => {
+  const c = validContent();
+  c.questions[0].answers[0].label = 'Files through the day';
+  c.questions[0].answers[0].description = 'Files land in cloud storage a few at a time and need loading as they arrive.';
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('an empty or non-string description is reported', () => {
+  for (const description of ['', 7]) {
+    const c = validContent();
+    c.questions[0].answers[1].description = description;
+    assert.ok(hasProblem(checkContent(c), 'Question "q1", answer "b"', 'description'));
+  }
+});
+
+test('an answer label of 30 characters is allowed', () => {
+  const c = validContent();
+  c.questions[0].answers[0].label = 'x'.repeat(30);
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('an answer label of 31 characters is reported', () => {
+  const c = validContent();
+  c.questions[0].answers[0].label = 'x'.repeat(31);
+  assert.ok(hasProblem(checkContent(c), 'Question "q1", answer "a"', 'label', '31'));
+});
+
+test('a capability summary of 60 words is allowed and 61 is reported', () => {
+  const c = validContent();
+  c.capabilities[0].summary = words(60);
+  assert.deepEqual(checkContent(c), []);
+  c.capabilities[0].summary = words(61);
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', 'summary', '61 words'));
+});
+
+test('a platform write-up of 40 words is allowed and 41 is reported', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.summary = words(40);
+  assert.deepEqual(checkContent(c), []);
+  c.capabilities[0].snowflake.summary = words(41);
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'write-up', '41 words'));
+});
+
+test('a platform entry with a note is allowed', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.note = 'Fail-safe keeps a further 7-day copy that only Snowflake support can recover.';
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('an empty or non-string note is reported', () => {
+  for (const note of ['', ['x']]) {
+    const c = validContent();
+    c.capabilities[0].databricks.note = note;
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'note'));
+  }
+});
+
+test('a note of 30 words is allowed and 31 is reported', () => {
+  const c = validContent();
+  c.capabilities[0].databricks.note = words(30);
+  assert.deepEqual(checkContent(c), []);
+  c.capabilities[0].databricks.note = words(31);
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'note', '31 words'));
 });

@@ -3,10 +3,15 @@
 
 const SELECTION_MODES = ['single', 'multi'];
 const PLATFORMS = ['snowflake', 'databricks'];
-const MAX_LINKS = 3;
+const MAX_LINKS = 2;
+const MAX_LABEL_CHARS = 30;
+const MAX_SUMMARY_WORDS = 60;
+const MAX_WRITEUP_WORDS = 40;
+const MAX_NOTE_WORDS = 30;
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const wordCount = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
 /**
  * Check journey content.
@@ -43,6 +48,9 @@ export function checkContent(content) {
     }
 
     if (!isNonEmptyString(q.prompt)) problems.push(`${where}: missing prompt.`);
+    if (q.hint !== undefined && !isNonEmptyString(q.hint)) {
+      problems.push(`${where}: hint must be a non-empty string if present.`);
+    }
 
     if (!SELECTION_MODES.includes(q.selection)) {
       problems.push(`${where}: selection must be "single" or "multi".`);
@@ -66,7 +74,14 @@ export function checkContent(content) {
       } else {
         answerIds.add(a.id);
       }
-      if (!isNonEmptyString(a.label)) problems.push(`${aWhere}: missing label.`);
+      if (!isNonEmptyString(a.label)) {
+        problems.push(`${aWhere}: missing label.`);
+      } else if (a.label.length > MAX_LABEL_CHARS) {
+        problems.push(`${aWhere}: label has ${a.label.length} characters; the limit is ${MAX_LABEL_CHARS}.`);
+      }
+      if (a.description !== undefined && !isNonEmptyString(a.description)) {
+        problems.push(`${aWhere}: description must be a non-empty string if present.`);
+      }
       if (!Array.isArray(a.tags) || !a.tags.every(isNonEmptyString)) {
         problems.push(`${aWhere}: tags must be a list of non-empty strings (it can be empty).`);
       } else {
@@ -111,7 +126,11 @@ export function checkContent(content) {
     }
 
     if (!isNonEmptyString(c.name)) problems.push(`${where}: missing name.`);
-    if (!isNonEmptyString(c.summary)) problems.push(`${where}: missing summary.`);
+    if (!isNonEmptyString(c.summary)) {
+      problems.push(`${where}: missing summary.`);
+    } else {
+      checkWords(c.summary, MAX_SUMMARY_WORDS, `${where}: summary`, problems);
+    }
 
     if (!Array.isArray(c.tags) || c.tags.length === 0 || !c.tags.every(isNonEmptyString)) {
       problems.push(`${where}: tags must be a non-empty list of tags.`);
@@ -153,9 +172,20 @@ function checkPlatformEntry(entry, where, problems) {
   if (!Array.isArray(entry.products) || entry.products.length === 0 || !entry.products.every(isNonEmptyString)) {
     problems.push(`${where}: products must be a non-empty list of names.`);
   }
-  if (!isNonEmptyString(entry.summary)) problems.push(`${where}: missing summary.`);
+  if (!isNonEmptyString(entry.summary)) {
+    problems.push(`${where}: missing summary.`);
+  } else {
+    checkWords(entry.summary, MAX_WRITEUP_WORDS, `${where}: write-up`, problems);
+  }
+  if (entry.note !== undefined) {
+    if (!isNonEmptyString(entry.note)) {
+      problems.push(`${where}: note must be a non-empty string if present.`);
+    } else {
+      checkWords(entry.note, MAX_NOTE_WORDS, `${where}: note`, problems);
+    }
+  }
   if (!Array.isArray(entry.links) || entry.links.length < 1 || entry.links.length > MAX_LINKS) {
-    problems.push(`${where}: must have between 1 and ${MAX_LINKS} links.`);
+    problems.push(`${where}: must have 1 or ${MAX_LINKS} links.`);
     return;
   }
   entry.links.forEach((link, k) => {
@@ -167,6 +197,11 @@ function checkPlatformEntry(entry, where, problems) {
     if (!isNonEmptyString(link.label)) problems.push(`${lWhere}: missing label.`);
     if (!isHttpsUrl(link.url)) problems.push(`${lWhere}: URL must start with https://.`);
   });
+}
+
+function checkWords(text, limit, what, problems) {
+  const n = wordCount(text);
+  if (n > limit) problems.push(`${what} has ${n} words; the limit is ${limit}.`);
 }
 
 function isHttpsUrl(value) {

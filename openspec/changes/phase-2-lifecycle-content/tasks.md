@@ -2,8 +2,8 @@
 
 ## 1. Content model and check
 
-- [ ] 1.1 Extend `src/content-check.js`: optional `hint` on a question, optional `description` on an answer, optional `note` on a platform entry (each a non-empty string if present), an answer label limit of 30 characters, word limits (summary 60, platform write-up 40, note 30) and one or two links per platform. Done when: `npm run check` still passes on the current content.
-- [ ] 1.2 Add content-check tests for every new scenario in the `journey-content` delta spec (valid and invalid hint, description, note; label of 30 and 31 characters; each word limit at and over the limit; zero and three links). Done when: `npm test` passes.
+- [x] 1.1 Extend `src/content-check.js`: optional `hint` on a question, optional `description` on an answer, optional `note` on a platform entry (each a non-empty string if present), an answer label limit of 30 characters, word limits (summary 60, platform write-up 40, note 30) and one or two links per platform. Done when: `npm run check` still passes on the current content.
+- [x] 1.2 Add content-check tests for every new scenario in the `journey-content` delta spec (valid and invalid hint, description, note; label of 30 and 31 characters; each word limit at and over the limit; zero and three links). Done when: `npm test` passes.
 
 ## 2. Question panel
 
