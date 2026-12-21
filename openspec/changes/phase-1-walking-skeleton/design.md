@@ -1,0 +1,72 @@
+# Design
+
+## Context
+
+The repo is new and holds no code yet. The site must be a static site served by GitHub Pages, with no backend. It may later be embedded in a company blog through an iframe of fixed height, so everything has to work inside a fixed-size box. See proposal.md for motivation and scope, and the four specs for the behaviour.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Prove that a DAG which grows live, with multi-select fan-out and rejoin, is readable and pleasant to explore.
+- Keep the journey logic separate from the screen, so it can be tested on its own and so phase 3's text-list fallback can reuse it.
+- Make phase 2 content work a matter of editing JSON, with no code changes.
+
+**Non-Goals:**
+- Visual polish, branding, mobile layout and accessibility beyond basic keyboard use (phase 3).
+- Keeping state across page reloads, or putting it in the URL (phase 4).
+- Performance tuning for very large graphs. Phase 1 data is small, and phase 2 will show whether it's needed.
+
+## Decisions
+
+### 1. No build step: plain HTML, CSS and ES modules
+The site is `index.html`, a stylesheet and JavaScript modules loaded natively by the browser. GitHub Pages serves the repo as it is.
+- *Alternative:* Vite or a similar bundler. It's not worth the toolchain at this size, and it would add a build stage to deploys.
+
+### 2. Cytoscape.js with cytoscape-dagre, committed to the repo
+Cytoscape provides pan, zoom, fit, click events, styling by node type and adding or removing elements followed by a new layout. Dagre gives a layered top-to-bottom layout that suits a DAG. Pinned files are committed under `vendor/` so nothing depends on a CDN being up.
+- *Alternative:* Mermaid. It's quick to start, but it redraws the whole diagram each time, which makes growing it live awkward and gives poor control over clicks.
+- *Alternative:* D3 with d3-dag. Full control, but much more code for pan, zoom and interaction.
+- *Alternative:* ELK, through cytoscape-elk. It handles crossings better, but it's larger. Switch to it only if dagre lays out fan-out and rejoin badly (see Risks).
+
+### 3. Three layers: content, engine, views
+```
+  content/*.json --> [loader + content check] --> [engine: pure functions]
+                                                       |
+                                       journey state --+--> [graph view]     (Cytoscape)
+                                                       +--> [question panel]
+                                                       +--> [deep-dive panel]
+```
+- **Engine** (no DOM access): `eligible(question, tags)`, `nextQuestion(content, journey)`, `answer(journey, questionId, answerIds)`, `reanswer(...)`, and `buildGraph(content, journey)`, which returns a plain list of nodes and edges.
+- **Journey state** is an ordered list of `{questionId, answerIds}` steps. Tags are always worked out from the steps, never stored separately, so they can't drift out of step with the answers. Re-answering step *i* keeps steps 0 to *i-1*, replaces step *i* and drops the rest. If step *i*'s selection hasn't changed, nothing is dropped.
+- **Views** subscribe to state changes. The graph view compares `buildGraph` output with what Cytoscape is currently showing, by element id: it adds what's new, removes what's gone, then re-runs the layout with animation. A full redraw would make the graph jump.
+- *Alternative:* a framework such as React or Svelte for state. Not needed, because three views and one state object can be handled with a small publish/subscribe module.
+
+### 4. Content format: two JSON files
+`content/questions.json` and `content/capabilities.json`. JSON is parsed natively in the browser and in Node.
+- Show-if rule: `"showIf": { "any": ["streaming", "ml"], "all": ["enterprise"] }`. Both keys are optional, both must hold when present, and a missing `showIf` means the question is always eligible.
+- Capability: `{ id, name, summary, tags[], snowflake?: Entry, databricks?: Entry }`, where an Entry is `{ products[], summary, links[{label, url}] }`.
+- *Alternative:* YAML. It's nicer to write long text in, but it needs a parser in the browser. This can be revisited in phase 2 if writing long text in JSON becomes painful. A build-time conversion from YAML to JSON would keep the site itself build-free.
+
+### 5. Graph element ids are fixed and derived from the content
+Question nodes use `q:<questionId>`, answer nodes `a:<questionId>:<answerId>` and capability nodes `c:<capabilityId>`. Edge ids are built from the ids at each end. Because the ids are fixed, comparing old and new graphs (Decision 3) is a simple set operation, and a capability brought in by two answers is one node.
+
+### 6. The content check runs in Node, and the site checks lightly when it loads
+`scripts/check-content.mjs` runs the full content check (the journey-content spec) and exits non-zero if there are problems. It reuses the same check module the engine imports. The site itself only fails clearly if loading or parsing fails, so a small content mistake never stops the page from loading. Running the check is part of the test task.
+
+### 7. Layout of the screen
+On a wide screen: the question panel on the left, at about 320px, and the graph canvas filling the rest. The deep-dive panel slides in from the right over the canvas. On a narrow screen in phase 1, the question panel stacks above the canvas. This is functional rather than polished, and proper mobile work is phase 3. The canvas fills its container, so it works inside a fixed-height iframe.
+
+### 8. Tests
+`node --test` with no dependencies. Unit tests cover the engine (eligibility, choosing the next question, re-answering with and without a change, building the graph including rejoin and capability de-duplication) and the content check (one failing fixture per rule). The graph view and the panels are checked by hand against a short checklist in tasks.md.
+
+## Risks / Trade-offs
+
+- [Dagre lays out fan-out and rejoin with crossings or cramped spacing] → Check with the dummy data during phase 1. Tune the rank and node spacing first, and try ELK if that's still not good enough.
+- [The graph gets too big for a fixed iframe once there's real content] → Fit to view, pan and zoom are already in. In phase 2, keep questions to about 6-8 and limit the capabilities per answer. Phase 3 adds an "open full screen" link.
+- [The layout jumps on every new node and disorients the user] → Animate the layout. Keep existing nodes roughly in place by setting their current positions as starting points if dagre moves them too much. Check this during phase 1.
+- [Long text is awkward to write in JSON] → Accepted for phase 1. Option recorded in Decision 4.
+- [Vendored library files go out of date] → Accepted. Pinned versions are deliberate, and they can be upgraded in any later change.
+
+## Migration Plan
+
+This is the first deploy, so there's nothing to migrate. Turn on GitHub Pages from the `main` branch root. To roll back, revert the commit, and Pages redeploys.
