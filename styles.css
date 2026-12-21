@@ -132,3 +132,26 @@ body {
   background: #fdecea;
   color: #7f1d1d;
 }
+
+/* Question panel */
+.qp-step { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
+.qp-form fieldset { border: none; margin: 0; padding: 0; }
+.qp-title { font-size: 1.05rem; font-weight: 600; margin: 0 0 0.25rem; padding: 0; }
+.qp-title:focus { outline: none; }
+.qp-hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
+.qp-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.qp-option:hover { border-color: var(--accent); }
+.qp-option:has(input:checked) { border-color: var(--accent); background: #eef3f8; }
+.qp-option input { margin: 0; accent-color: var(--accent); }
+.qp-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.qp-complete p { font-size: 0.9rem; color: var(--muted); }
+.qp-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }

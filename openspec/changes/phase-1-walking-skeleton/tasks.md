@@ -20,8 +20,8 @@
 
 ## 4. Question panel
 
-- [ ] 4.1 Implement `src/state.js` (journey state plus subscribe and notify) and `src/question-panel.js`: radio buttons for single-select, checkboxes for multi-select, a Continue button disabled until something is chosen, a completion message and a Restart control. Verify in the browser by answering the dummy journey from start to finish and restarting.
-- [ ] 4.2 Support opening a question for re-answering, with the earlier selection already filled in. Verify in the browser that keeping the same choice leaves the journey alone and that changing it drops later questions.
+- [x] 4.1 Implement `src/state.js` (journey state plus subscribe and notify) and `src/question-panel.js`: radio buttons for single-select, checkboxes for multi-select, a Continue button disabled until something is chosen, a completion message and a Restart control. Verify in the browser by answering the dummy journey from start to finish and restarting.
+- [x] 4.2 Support opening a question for re-answering, with the earlier selection already filled in. Verify in the browser that keeping the same choice leaves the journey alone and that changing it drops later questions.
 
 ## 5. Journey graph
 

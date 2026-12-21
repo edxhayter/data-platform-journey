@@ -1,5 +1,7 @@
 // Entry point. Wires the content, the journey state and the views together.
 import { loadContent } from './content.js';
+import { createStore } from './state.js';
+import { mountQuestionPanel } from './question-panel.js';
 
 function showError(message, detail) {
   const app = document.querySelector('.app');
@@ -32,7 +34,11 @@ async function main() {
     return;
   }
 
-  return content;
+  const store = createStore(content);
+  mountQuestionPanel(document.getElementById('question-panel'), store);
+
+  // Debug handle for the browser console and automated checks.
+  window.dataPlatformJourney = { store };
 }
 
 main();
