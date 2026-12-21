@@ -635,7 +635,7 @@
       },
       "databricks": {
         "products": [
-          "Lakebase"
+          "Lakebase Postgres"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [

@@ -193,7 +193,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Snowflake Postgres](https://docs.snowflake.com/en/user-guide/snowflake-postgres/about) · [Lakebase](https://docs.databricks.com/aws/en/oltp/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (apps that save and update individual records) and S2 (both offer managed Postgres; standard apps and tools work).
+- Snowflake: SF1 (Snowflake Postgres; existing apps work with no code changes).
+- Databricks: DB1 (Lakebase, managed Postgres) and DB2 (synced tables bring lakehouse data to apps).
+- Out: hybrid tables (not much extra value), the Google Cloud note, autoscaling and branching, Postgres-to-lakehouse.
 
 ---
 
