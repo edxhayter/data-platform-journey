@@ -558,7 +558,7 @@
       ],
       "snowflake": {
         "products": [
-          "Cortex Analyst"
+          "Snowflake CoWork"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -570,7 +570,8 @@
       },
       "databricks": {
         "products": [
-          "Genie"
+          "Genie One",
+          "Genie Agents"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [

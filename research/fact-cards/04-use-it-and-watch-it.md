@@ -119,7 +119,13 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Snowflake CoWork](https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork) · [Genie One](https://docs.databricks.com/aws/en/genie-one/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (plain-English question, answer with the SQL), S2 (the user's own access rules) and S3 (better with definitions set up; links to the semantic layer).
+- Snowflake: SF1 (CoWork, a ready-made assistant) and SF2 (respects policies; verified answers).
+- Databricks: DB1 (Genie One picks a Genie Agent and cites sources) and DB2 (Genie Agents set up by analysts; the user's permissions).
+- Products: **Snowflake CoWork** and **Genie One**, replacing Cortex Analyst and Genie. The business-user AI is the card, not a note.
+- Out: the Cortex Analyst API and roles, the 50-table limit.
 
 ---
 
