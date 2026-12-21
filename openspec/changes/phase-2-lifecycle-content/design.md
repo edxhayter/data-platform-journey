@@ -83,7 +83,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 | Cost management | Budgets, resource monitors | Budgets, billing system tables | |
 | Pipeline monitoring | Snowflake Trail | System tables, job monitoring | |
 
-That is 23 capabilities. File landing areas were merged into file loading after the first fact cards, because the two always appear together. Serverless compute was merged into the warehouse as platform notes: Snowflake doesn't call Adaptive Compute "serverless", and the two cards overlapped. Each name in this table is a claim to check (Decision 9), not a fact yet.
+That is 23 capabilities. This table is the starting draft. The agreed product names, points and notes for each capability are in `research/fact-cards/`, which takes precedence. File landing areas were merged into file loading after the first fact cards, because the two always appear together. Serverless compute was merged into the warehouse as platform notes: Snowflake doesn't call Adaptive Compute "serverless", and the two cards overlapped. Each name in this table is a claim to check (Decision 9), not a fact yet.
 
 ### 5. The catalog sits in the Store it stage
 

@@ -73,7 +73,7 @@
       ],
       "snowflake": {
         "products": [
-          "Openflow"
+          "Snowflake Openflow"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -105,7 +105,7 @@
       ],
       "snowflake": {
         "products": [
-          "Horizon Catalog"
+          "Snowflake Horizon Catalog"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -183,7 +183,7 @@
       },
       "databricks": {
         "products": [
-          "Lakeflow Declarative Pipelines"
+          "Lakeflow pipelines"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -331,7 +331,7 @@
       ],
       "snowflake": {
         "products": [
-          "Cortex Code"
+          "Snowflake CoCo"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -343,8 +343,7 @@
       },
       "databricks": {
         "products": [
-          "Genie Code",
-          "Databricks Assistant"
+          "Genie Code"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -364,7 +363,8 @@
       ],
       "snowflake": {
         "products": [
-          "Virtual warehouses"
+          "Virtual warehouses",
+          "Adaptive warehouses"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -396,7 +396,8 @@
       ],
       "snowflake": {
         "products": [
-          "Time Travel"
+          "Time Travel",
+          "Fail-safe"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -408,7 +409,9 @@
       },
       "databricks": {
         "products": [
-          "Delta table history"
+          "Table history",
+          "RESTORE",
+          "UNDROP"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -461,7 +464,8 @@
       "snowflake": {
         "products": [
           "Masking policies",
-          "Row access policies"
+          "Row access policies",
+          "Tag-based masking"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -473,8 +477,8 @@
       },
       "databricks": {
         "products": [
-          "Column masks",
-          "Row filters"
+          "Row filters and column masks",
+          "ABAC policies"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -538,7 +542,7 @@
       },
       "databricks": {
         "products": [
-          "Metric views"
+          "Unity Catalog metric views"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -721,7 +725,9 @@
       ],
       "snowflake": {
         "products": [
-          "Snowflake Trail"
+          "Event tables",
+          "Snowsight monitoring",
+          "Alerts"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -733,8 +739,8 @@
       },
       "databricks": {
         "products": [
-          "System tables",
-          "Job monitoring"
+          "Jobs & pipelines monitoring",
+          "Job notifications"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [

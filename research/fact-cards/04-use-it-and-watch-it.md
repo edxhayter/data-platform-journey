@@ -300,4 +300,10 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Snowflake observability](https://docs.snowflake.com/en/developer-guide/builders/observability) · [Monitor jobs](https://docs.databricks.com/aws/en/jobs/monitor)
 
-**Decision:**
+**Decision:** Agreed, option (b) (2026-12-21).
+
+- Summary: S1 (which jobs ran or failed, and how long they took; told when something goes wrong) and S2 (notifications to email, Slack and more).
+- Snowflake: SF1 (OpenTelemetry logs, traces and metrics readable by Datadog, Grafana and others) and SF2 (Snowsight task monitoring and retry; alerts).
+- Databricks: DB1 (one view of all job and pipeline runs) and DB2 (job notifications).
+- **Naming:** don't use "Snowflake Trail"; it isn't in the docs. Describe it as Snowflake's built-in observability, with products listed as event tables, Snowsight monitoring and alerts.
+- Out: history views and retention, system tables, the event log, SQL alerts.
