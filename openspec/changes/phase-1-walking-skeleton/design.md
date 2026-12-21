@@ -64,6 +64,7 @@ On a wide screen: the question panel on the left, at about 320px, and the graph 
 - [Dagre lays out fan-out and rejoin with crossings or cramped spacing] → Check with the dummy data during phase 1. Tune the rank and node spacing first, and try ELK if that's still not good enough.
 - [The graph gets too big for a fixed iframe once there's real content] → Fit to view, pan and zoom are already in. In phase 2, keep questions to about 6-8 and limit the capabilities per answer. Phase 3 adds an "open full screen" link.
 - [The layout jumps on every new node and disorients the user] → Animate the layout. Keep existing nodes roughly in place by setting their current positions as starting points if dagre moves them too much. Check this during phase 1.
+  - **Phase 1 outcome (task 5.6):** dagre (`nodeSep 30`, `rankSep 45`) lays out fan-out and rejoin cleanly, with no tangled crossings on the widest dummy journey (4 answers fanned out, 16 nodes), so ELK isn't needed. Most steps move existing nodes by 0–1px. The exceptions are the root re-centring over a wide fan-out (about 350px) and a capability shifting when a second answer starts linking to it (about 180px). Both are animated, and the viewport follows at the same time. Accepted for now. If it feels jarring with real content, translate each new layout so the root keeps its position.
 - [Long text is awkward to write in JSON] → Accepted for phase 1. Option recorded in Decision 4.
 - [Vendored library files go out of date] → Accepted. Pinned versions are deliberate, and they can be upgraded in any later change.
 

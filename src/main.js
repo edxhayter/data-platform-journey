@@ -2,6 +2,7 @@
 import { loadContent } from './content.js';
 import { createStore } from './state.js';
 import { mountQuestionPanel } from './question-panel.js';
+import { mountGraphView } from './graph-view.js';
 
 function showError(message, detail) {
   const app = document.querySelector('.app');
@@ -36,9 +37,12 @@ async function main() {
 
   const store = createStore(content);
   mountQuestionPanel(document.getElementById('question-panel'), store);
+  const graph = mountGraphView(document.getElementById('graph'), store, {
+    fitButton: document.getElementById('fit-button'),
+  });
 
   // Debug handle for the browser console and automated checks.
-  window.dataPlatformJourney = { store };
+  window.dataPlatformJourney = { store, cy: graph.cy };
 }
 
 main();

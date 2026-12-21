@@ -25,12 +25,12 @@
 
 ## 5. Journey graph
 
-- [ ] 5.1 Implement `src/graph-view.js`: start Cytoscape with the dagre layout running top to bottom, and style the three node types and the current-question marker differently. Verify on load that only the first question node is shown, marked as current.
-- [ ] 5.2 Update the graph by comparing `buildGraph` output with what's on screen (add new elements, remove gone ones, re-run the animated layout, keep the newest nodes in view). Verify in the browser that answering grows the graph with no full redraw, and that re-answering or restarting prunes it correctly.
-- [ ] 5.3 Add SF and DB badges to capability nodes. Verify that the single-platform dummy capability shows only one badge.
-- [ ] 5.4 Add pan, zoom and a fit-to-view control. Verify that after zooming in, fit to view shows the whole graph.
-- [ ] 5.5 Wire up node clicks: question node opens re-answering, capability node opens the deep dive, answer node does nothing. Verify each in the browser.
-- [ ] 5.6 Check the layout with the dummy data, looking at fan-out and rejoin, crossings, and how much existing nodes move. Tune dagre spacing, and try cytoscape-elk only if that isn't enough. Record the outcome in design.md under Risks.
+- [x] 5.1 Implement `src/graph-view.js`: start Cytoscape with the dagre layout running top to bottom, and style the three node types and the current-question marker differently. Verify on load that only the first question node is shown, marked as current.
+- [x] 5.2 Update the graph by comparing `buildGraph` output with what's on screen (add new elements, remove gone ones, re-run the animated layout, keep the newest nodes in view). Verify in the browser that answering grows the graph with no full redraw, and that re-answering or restarting prunes it correctly.
+- [x] 5.3 Add SF and DB badges to capability nodes. Verify that the single-platform dummy capability shows only one badge.
+- [x] 5.4 Add pan, zoom and a fit-to-view control. Verify that after zooming in, fit to view shows the whole graph.
+- [x] 5.5 Wire up node clicks: question node opens re-answering, capability node opens the deep dive, answer node does nothing. Verify each in the browser.
+- [x] 5.6 Check the layout with the dummy data, looking at fan-out and rejoin, crossings, and how much existing nodes move. Tune dagre spacing, and try cytoscape-elk only if that isn't enough. Record the outcome in design.md under Risks.
 
 ## 6. Deep-dive panel
 
