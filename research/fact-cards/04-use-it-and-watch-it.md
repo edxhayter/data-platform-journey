@@ -228,7 +228,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro) · [OpenSharing](https://docs.databricks.com/aws/en/opensharing/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (live, read-only access without copying) and S2 (both have a marketplace).
+- Snowflake: SF1 (Secure Data Sharing; listings and Marketplace across regions and clouds) and SF2 (reader accounts; Open Data Sharing for Iceberg).
+- Databricks: DB1 (OpenSharing, an open protocol; recipients don't need Databricks) and DB2 (Databricks-to-Databricks sharing of notebooks, files and models; auditing).
+- Out: Clean Rooms (neither platform), the same-region limit, the recipient's compute.
 
 ---
 

@@ -667,7 +667,7 @@
       },
       "databricks": {
         "products": [
-          "Delta Sharing"
+          "OpenSharing"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
