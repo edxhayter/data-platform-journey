@@ -216,7 +216,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Snowpark](https://docs.snowflake.com/en/developer-guide/snowpark/index) · [PySpark on Databricks](https://docs.databricks.com/aws/en/pyspark/)
 
-**Decision:**
+**Decision:** Agreed as recommended (2026-12-21).
+
+- Summary: S1 (Python runs on the platform, next to the data) and S2 (DataFrames and a pandas-style option).
+- Snowflake: SF1 (Snowpark DataFrames, functions, procedures) and SF2 (pandas on Snowflake).
+- Databricks: DB1 (PySpark, since Databricks is built on Spark) and DB2 (pandas API on Spark).
+- Out: Databricks Connect (Snowpark also runs from your own editor, so it would imply a gap), pandas coverage, notebook renames.
 
 ---
 
