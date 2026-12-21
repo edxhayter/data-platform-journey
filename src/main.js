@@ -3,6 +3,7 @@ import { loadContent } from './content.js';
 import { createStore } from './state.js';
 import { mountQuestionPanel } from './question-panel.js';
 import { mountGraphView } from './graph-view.js';
+import { mountDeepDive } from './deep-dive.js';
 
 function showError(message, detail) {
   const app = document.querySelector('.app');
@@ -40,6 +41,7 @@ async function main() {
   const graph = mountGraphView(document.getElementById('graph'), store, {
     fitButton: document.getElementById('fit-button'),
   });
+  mountDeepDive(document.getElementById('deep-dive'), store);
 
   // Debug handle for the browser console and automated checks.
   window.dataPlatformJourney = { store, cy: graph.cy };

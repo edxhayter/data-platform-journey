@@ -34,8 +34,8 @@
 
 ## 6. Deep-dive panel
 
-- [ ] 6.1 Implement `src/deep-dive.js`: name, summary, the "why it's here" list (question and answer for each answer that brings it in), Snowflake and Databricks columns with "No direct equivalent" for a missing entry, links opening in a new tab (`target="_blank" rel="noopener"`) and the "As of end of 2026" label. Verify in the browser using the dummy capability brought in by two answers and the single-platform one.
-- [ ] 6.2 Add closing with the close control and Escape, switching when another capability is clicked, and closing automatically when the capability leaves the journey. Verify each in the browser.
+- [x] 6.1 Implement `src/deep-dive.js`: name, summary, the "why it's here" list (question and answer for each answer that brings it in), Snowflake and Databricks columns with "No direct equivalent" for a missing entry, links opening in a new tab (`target="_blank" rel="noopener"`) and the "As of end of 2026" label. Verify in the browser using the dummy capability brought in by two answers and the single-platform one.
+- [x] 6.2 Add closing with the close control and Escape, switching when another capability is clicked, and closing automatically when the capability leaves the journey. Verify each in the browser.
 
 ## 7. Deploy and end-to-end check
 
