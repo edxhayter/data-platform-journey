@@ -1,110 +1,813 @@
 {
   "capabilities": [
     {
-      "id": "streaming-ingestion",
-      "name": "Streaming ingestion",
-      "summary": "Continuous, low-latency loading of event data.",
-      "tags": ["streaming", "real-time"],
+      "id": "file-loading",
+      "name": "File loading",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "files"
+      ],
       "snowflake": {
-        "products": ["Snowpipe Streaming"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Snowpipe"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Structured Streaming"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Auto Loader"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
-      "id": "batch-ingestion",
-      "name": "Batch and file ingestion",
-      "summary": "Loading files and periodic extracts on a schedule.",
-      "tags": ["batch"],
+      "id": "file-landing",
+      "name": "File landing areas",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "files"
+      ],
       "snowflake": {
-        "products": ["Snowpipe", "COPY INTO"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Stages"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Auto Loader"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Unity Catalog volumes",
+          "External locations"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "streaming-ingestion",
+      "name": "Streaming ingestion",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "streaming"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowpipe Streaming"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Zerobus Ingest"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "managed-connectors",
+      "name": "Managed connectors",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "connectors"
+      ],
+      "snowflake": {
+        "products": [
+          "Openflow"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Lakeflow Connect"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog",
+      "name": "Catalog",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "stored"
+      ],
+      "snowflake": {
+        "products": [
+          "Horizon Catalog"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Unity Catalog"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "open-table-formats",
+      "name": "Open table formats",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "open-format"
+      ],
+      "snowflake": {
+        "products": [
+          "Apache Iceberg tables"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Delta Lake",
+          "UniForm",
+          "Managed Iceberg tables"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
       "id": "declarative-pipelines",
       "name": "Declarative pipelines",
-      "summary": "Define the tables you want and let the platform keep them up to date.",
-      "tags": ["data-eng", "near-real-time"],
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "declarative"
+      ],
       "snowflake": {
-        "products": ["Dynamic Tables"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Dynamic Tables"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Lakeflow Declarative Pipelines"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Lakeflow Declarative Pipelines"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
-      "id": "bi-serving",
-      "name": "SQL analytics and BI serving",
-      "summary": "Fast SQL compute for dashboards and ad hoc analysis.",
-      "tags": ["analytics"],
+      "id": "orchestration",
+      "name": "Orchestration",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "orchestration"
+      ],
       "snowflake": {
-        "products": ["Virtual warehouses"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Tasks"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Databricks SQL"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Lakeflow Jobs"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
-      "id": "generative-ai",
-      "name": "Generative AI services",
-      "summary": "Use large language models on your data without moving it.",
-      "tags": ["genai"],
+      "id": "change-tracking",
+      "name": "Change tracking",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "cdc"
+      ],
       "snowflake": {
-        "products": ["Cortex AI"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Streams"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Mosaic AI"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Delta change data feed"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
-      "id": "governance",
-      "name": "Governance and access control",
-      "summary": "Central control of who can see and use which data.",
-      "tags": ["governance"],
+      "id": "data-quality",
+      "name": "Data quality rules",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "quality"
+      ],
       "snowflake": {
-        "products": ["Horizon Catalog"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Data metric functions"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Unity Catalog"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Pipeline expectations"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     },
     {
-      "id": "placeholder-single-platform",
-      "name": "Placeholder: single-platform capability",
-      "summary": "Dummy capability for testing a capability that only one platform has. Replace in phase 2.",
-      "tags": ["custom-ml"],
+      "id": "python",
+      "name": "Python on the platform",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "python"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowpark"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
       "databricks": {
-        "products": ["Placeholder product"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "PySpark"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ai-assisted-development",
+      "name": "AI-assisted development",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "ai-build"
+      ],
+      "snowflake": {
+        "products": [
+          "Cortex Code"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Genie Code",
+          "Databricks Assistant"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "queried"
+      ],
+      "snowflake": {
+        "products": [
+          "Virtual warehouses"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "SQL warehouses"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "serverless-compute",
+      "name": "Serverless compute",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "serverless"
+      ],
+      "snowflake": {
+        "products": [
+          "Adaptive Compute"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Serverless compute"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-travel",
+      "name": "Time travel",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "time-travel"
+      ],
+      "snowflake": {
+        "products": [
+          "Time Travel"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Delta table history"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cloning",
+      "name": "Zero-copy cloning",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "clone"
+      ],
+      "snowflake": {
+        "products": [
+          "Zero-copy clone"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Shallow clone",
+          "Deep clone"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "masking",
+      "name": "Masking and row filters",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "masking"
+      ],
+      "snowflake": {
+        "products": [
+          "Masking policies",
+          "Row access policies"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Column masks",
+          "Row filters"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dashboards",
+      "name": "Dashboards",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "dashboards"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowsight dashboards"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "AI/BI dashboards"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-layer",
+      "name": "Semantic layer",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "semantic"
+      ],
+      "snowflake": {
+        "products": [
+          "Semantic views"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Metric views"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "natural-language-questions",
+      "name": "Natural-language questions",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "nl-questions"
+      ],
+      "snowflake": {
+        "products": [
+          "Cortex Analyst"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Genie"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-apps",
+      "name": "Data apps",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "data-apps"
+      ],
+      "snowflake": {
+        "products": [
+          "Streamlit in Snowflake"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Databricks Apps"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "operational-database",
+      "name": "Operational database",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "operational"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake Postgres"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Lakebase"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-sharing",
+      "name": "Data sharing",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "sharing"
+      ],
+      "snowflake": {
+        "products": [
+          "Secure Data Sharing"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Delta Sharing"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cost-management",
+      "name": "Cost management",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "cost"
+      ],
+      "snowflake": {
+        "products": [
+          "Budgets",
+          "Resource monitors"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Budgets",
+          "Billing system tables"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-monitoring",
+      "name": "Pipeline monitoring",
+      "summary": "Placeholder. Written from the agreed fact card.",
+      "tags": [
+        "monitoring"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake Trail"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.snowflake.com/"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "System tables",
+          "Job monitoring"
+        ],
+        "summary": "Placeholder. Product names are drafts to verify.",
+        "links": [
+          {
+            "label": "Documentation",
+            "url": "https://docs.databricks.com/"
+          }
+        ]
       }
     }
   ]

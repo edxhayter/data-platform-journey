@@ -17,8 +17,8 @@
 
 ## 4. Questions
 
-- [ ] 4.1 Write the 10 questions in `content/questions.json` in lifecycle order (design Decision 3): prompt, mode, hint where a term needs explaining, and answers with a label (at most 30 characters), a description and tags. Use the shared tags `stored` and `queried` (Decision 6) and the `semantic` tag on both Use it answers (Decision 7). Decide where "None of these" is needed.
-- [ ] 4.2 Replace `content/capabilities.json` with the 25 capabilities from Decision 4: id, name, one-line summary and tags, with placeholder summaries and platform entries. Done when: `npm run check` passes and every capability can appear.
+- [x] 4.1 Write the 10 questions in `content/questions.json` in lifecycle order (design Decision 3): prompt, mode, hint where a term needs explaining, and answers with a label (at most 30 characters), a description and tags. Use the shared tags `stored` and `queried` (Decision 6) and the `semantic` tag on both Use it answers (Decision 7). Decide where "None of these" is needed.
+- [x] 4.2 Replace `content/capabilities.json` with the 25 capabilities from Decision 4: id, name, one-line summary and tags, with placeholder summaries and platform entries. Done when: `npm run check` passes and every capability can appear.
 
 ## 5. Fact cards (one stage at a time)
 
