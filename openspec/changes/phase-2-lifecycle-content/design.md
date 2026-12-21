@@ -48,7 +48,7 @@ Each stage has one question (Prepare it and Protect it have two). The brainstorm
 | 4 | Prepare it | What matters when preparing data? | multi | Only what changed -> change tracking; Stop bad rows -> data quality rules; We write Python -> Python on the platform |
 | 5 | Prepare it | Do you have approval to use AI tools on your data? | single | Yes -> AI-assisted development; Not yet -> (straight on) |
 | 6 | Query it | How many people query, and how fast? | single | Every answer -> warehouse (automatic sizing is a platform note in its deep dive) |
-| 7 | Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> zero-copy cloning |
+| 7 | Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> efficient cloning |
 | 8 | Protect it | Is there data not everyone should see? | single | Yes -> masking and row filters; No -> (straight on) |
 | 9 | Use it | What do people do with the data? | multi | Dashboards -> dashboards, semantic layer; Ask in plain English -> natural-language questions, semantic layer; Simple apps -> data apps; Apps that save records -> operational database; Share outside the team -> data sharing |
 | 10 | Watch it | Once it's running, what do you watch? | multi | Spending -> cost management; Jobs failing or slow -> pipeline monitoring |
@@ -72,7 +72,7 @@ The wording above is a draft. Final wording is written and reviewed in the tasks
 | AI-assisted development | Cortex Code | Genie Code (Databricks Assistant) | |
 | Warehouse | Virtual warehouses | SQL warehouses | Notes: automatic sizing (Adaptive warehouses; serverless) |
 | Time travel | Time Travel | Table history (time travel) | Snowflake note: Fail-safe |
-| Zero-copy cloning | Zero-copy clone | Shallow and deep clone | |
+| Efficient cloning | Zero-copy cloning | Shallow clone | |
 | Masking and row filters | Masking and row access policies | Column masks and row filters | Both notes: these rules live in the catalog |
 | Dashboards | Snowsight dashboards | AI/BI dashboards | |
 | Semantic layer | Semantic views | Metric views | |

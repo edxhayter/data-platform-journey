@@ -156,7 +156,13 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Cloning considerations](https://docs.snowflake.com/en/user-guide/object-clone) · [Clone a table](https://docs.databricks.com/aws/en/delta/clone)
 
-**Decision:**
+**Decision:** Agreed, refocused on **efficient cloning** (2026-12-21).
+
+- The capability is named "Efficient cloning". It's about copies that don't duplicate the stored data: Snowflake zero-copy clones, and Databricks shallow clones as the equivalent.
+- Summary: a copy to test on real data without touching the original or storing the data twice (S1 and S3), plus S2 (a copy as of an earlier point).
+- Snowflake: zero-copy clone shares storage and stores only later changes; works on a table, schema or whole database, including what's inside.
+- Databricks: shallow clone copies only the table's metadata and points at the original data; table by table; can be as of an earlier version.
+- Out: deep clone (it copies the data, so it isn't the efficient option), shallow clone breaking after cleanup, cloned tasks paused, tables with masks not cloneable.
 
 ---
 

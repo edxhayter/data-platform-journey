@@ -421,14 +421,14 @@
     },
     {
       "id": "cloning",
-      "name": "Zero-copy cloning",
+      "name": "Efficient cloning",
       "summary": "Placeholder. Written from the agreed fact card.",
       "tags": [
         "clone"
       ],
       "snowflake": {
         "products": [
-          "Zero-copy clone"
+          "Zero-copy cloning"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
@@ -440,8 +440,7 @@
       },
       "databricks": {
         "products": [
-          "Shallow clone",
-          "Deep clone"
+          "Shallow clone"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [
