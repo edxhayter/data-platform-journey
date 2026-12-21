@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Draws the user's journey as a directed acyclic graph (DAG) that grows as they answer. It shows the questions asked, the answers chosen and the capabilities those answers bring in, and is the main way the user explores the result.
+Draws the user's journey as a directed acyclic graph (DAG) that grows as they answer. Each question leads, through the answers chosen, to the capabilities those answers unlock and then on to the next question. It is the main way the user explores the result.
 
 ## ADDED Requirements
 
-### Requirement: Graph has three node types
-The graph SHALL show question nodes, answer nodes and capability nodes, and each type SHALL look clearly different.
+### Requirement: Graph shows questions, capability sets and capabilities
+The graph SHALL show question nodes, and capability nodes grouped inside capability set nodes. Each of these SHALL look clearly different. Answers SHALL be drawn as labelled edges, not as nodes.
 
-#### Scenario: Node types told apart
-- **WHEN** the graph contains a question, an answer and a capability
-- **THEN** each of the three nodes has a different look (for example shape or colour)
+#### Scenario: Element types told apart
+- **WHEN** the graph contains a question, a capability set holding a capability, and an answer edge
+- **THEN** the question, the set and the capability each look different, and the answer appears as a labelled edge
 
 ### Requirement: Current question appears in the graph
 The question being asked SHALL appear as a question node marked as current. Once it is answered, it SHALL no longer be marked as current.
@@ -24,30 +24,48 @@ The question being asked SHALL appear as a question node marked as current. Once
 - **WHEN** the user goes on from the current question
 - **THEN** that question's node is no longer marked as current and the next question's node is marked as current
 
-### Requirement: Only chosen answers are drawn
-For each answered question, the graph SHALL show one answer node for each chosen answer, linked from the question node. Answers that were not chosen SHALL NOT be drawn.
+### Requirement: Chosen answers are drawn as labelled edges
+For each answered question, the graph SHALL draw one edge per chosen answer, labelled with the answer's text, leaving the question node. Answers that were not chosen SHALL NOT be drawn.
 
 #### Scenario: Multi-select fans out
 - **WHEN** the user chooses two of four answers to a multi-select question
-- **THEN** the graph shows exactly two answer nodes, each linked from that question node
+- **THEN** exactly two labelled edges leave that question node, one for each chosen answer
 
-### Requirement: Chosen answers rejoin at the next question
-Each chosen answer to a question SHALL be linked to the node of the next question asked.
+### Requirement: An answer leads to the capabilities it unlocks
+An answer that unlocks at least one capability not already in the graph SHALL lead to a capability set holding exactly those new capabilities. The set SHALL then lead to the next question asked.
+
+#### Scenario: Answer unlocks capabilities
+- **WHEN** the user chooses the answer "Analytics and BI", which unlocks one new capability, and goes on
+- **THEN** an edge labelled "Analytics and BI" leads from the question to a set holding that capability, and the set leads to the next question
 
 #### Scenario: Branches rejoin
-- **WHEN** the user chooses two answers to a question and the next question is shown
-- **THEN** both answer nodes are linked to the next question's node
+- **WHEN** the user chooses two answers that each unlock new capabilities
+- **THEN** each answer leads to its own set, and both sets lead to the same next question
 
-### Requirement: Capabilities attach to the answers that bring them in
-A capability SHALL appear when a chosen answer adds at least one of its tags. It SHALL be linked from every chosen answer that adds one of its tags, and SHALL appear only once in the graph.
+### Requirement: An answer that unlocks nothing new goes straight on
+An answer that unlocks no capability not already in the graph SHALL be drawn as a labelled edge straight from its question to the next question asked.
 
-#### Scenario: Capability brought in by one answer
-- **WHEN** the user chooses an answer that adds `streaming`, and a capability has the tag `streaming`
-- **THEN** the graph shows that capability, linked from that answer
+#### Scenario: Answer with no capabilities
+- **WHEN** the user chooses an answer that unlocks no capabilities
+- **THEN** an edge labelled with that answer leads directly from the question to the next question
 
-#### Scenario: Capability brought in by two answers
-- **WHEN** two chosen answers each add a tag the same capability has
-- **THEN** the graph shows that capability once, linked from both answers
+### Requirement: Each capability appears once, where it is first unlocked
+A capability SHALL appear once in the graph, inside the set of the first chosen answer that unlocks it (in journey order, then answer order). Later answers that also unlock it SHALL NOT repeat it.
+
+#### Scenario: Capability unlocked by two answers
+- **WHEN** the answer "Streaming data" unlocks a capability, and a later answer "Seconds" unlocks the same capability and nothing else new
+- **THEN** the capability appears once, in the set of "Streaming data", and the "Seconds" edge leads straight to the next question
+
+### Requirement: A completed journey ends at an End node
+When the journey is complete, the graph SHALL show an End node. The last question's capability sets, and its answers that unlock nothing new, SHALL lead to it.
+
+#### Scenario: Last answer unlocks nothing
+- **WHEN** the user answers the last eligible question with an answer that unlocks nothing new
+- **THEN** an edge labelled with that answer leads from the question to the End node
+
+#### Scenario: Restarted or reopened journey
+- **WHEN** the journey is not complete
+- **THEN** no End node is shown
 
 ### Requirement: Capability nodes show platform badges
 Each capability node SHALL show a Snowflake badge if the capability has a Snowflake entry, and a Databricks badge if it has a Databricks entry.
@@ -57,11 +75,11 @@ Each capability node SHALL show a Snowflake badge if the capability has a Snowfl
 - **THEN** its node shows a Databricks badge and no Snowflake badge
 
 ### Requirement: Graph grows live, left to right
-When the user goes on from a question, the graph SHALL add the new nodes and links straight away and lay the graph out left to right, keeping the newest nodes in view.
+When the user goes on from a question, the graph SHALL add the new nodes and edges straight away and lay the graph out left to right, keeping the newest nodes in view.
 
 #### Scenario: New nodes appear
 - **WHEN** the user goes on from a question
-- **THEN** the new answer, capability and question nodes appear without a page reload, to the right of the nodes before them, and are visible on screen
+- **THEN** the new sets, capabilities and question appear without a page reload, to the right of the nodes before them, and are visible on screen
 
 ### Requirement: Graph can be panned, zoomed and fitted
 The user SHALL be able to pan and zoom the graph, and SHALL have a control that fits the whole graph in view.
@@ -70,8 +88,8 @@ The user SHALL be able to pan and zoom the graph, and SHALL have a control that 
 - **WHEN** the user has zoomed into part of the graph and uses the fit-to-view control
 - **THEN** the whole graph is shown in the visible area
 
-### Requirement: Clicking a node does what its type says
-Clicking an answered question node SHALL open it for re-answering. Clicking a capability node SHALL open its deep dive. Clicking an answer node SHALL do nothing.
+### Requirement: Clicking an element does what its type says
+Clicking an answered question node SHALL open it for re-answering. Clicking a capability node SHALL open its deep dive. Clicking a capability set, an edge or the End node SHALL do nothing.
 
 #### Scenario: Question node clicked
 - **WHEN** the user clicks an answered question node
@@ -81,12 +99,16 @@ Clicking an answered question node SHALL open it for re-answering. Clicking a ca
 - **WHEN** the user clicks a capability node
 - **THEN** the deep-dive panel opens for that capability
 
+#### Scenario: Set clicked
+- **WHEN** the user clicks the background of a capability set, outside its capabilities
+- **THEN** nothing happens
+
 ### Requirement: Graph matches the journey after a change
-When later answers are dropped or the journey restarts, the graph SHALL remove every node and link that no longer belongs to the journey. A capability SHALL stay only while at least one remaining chosen answer brings it in.
+When later answers are dropped or the journey restarts, the graph SHALL remove every element that no longer belongs to the journey, and SHALL place each remaining capability in the set of the first remaining answer that unlocks it.
 
 #### Scenario: Earlier answer changed
 - **WHEN** the user changes the answer to question 1 and goes on
-- **THEN** the nodes for later questions and their answers are removed, along with any capability no remaining answer brings in, and the graph grows again from question 1
+- **THEN** the elements for later questions are removed, along with any capability no remaining answer unlocks, and the graph grows again from question 1
 
 #### Scenario: Restart
 - **WHEN** the user chooses Restart

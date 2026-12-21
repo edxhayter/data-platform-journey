@@ -8,7 +8,7 @@ The goal is a web page where someone answers branching questions about their dat
 
 - New static site, with no build step and no backend, served by GitHub Pages from `main`.
 - A question panel that asks one question at a time. Questions can be single- or multi-select. Each answer adds tags, and the tags decide which question comes next.
-- A journey graph that grows live as the user answers: question nodes, answer nodes and capability nodes, laid out left to right, with pan, zoom and fit to view.
+- A journey graph that grows live as the user answers, laid out left to right, with pan, zoom and fit to view. Each chosen answer is a labelled edge from its question to a group (a capability set) of the capabilities it unlocks, and the set leads on to the next question. An answer that unlocks nothing new goes straight to the next question, each capability appears once (where it is first unlocked), and a completed journey ends at an End node.
 - Capability nodes carry SF and DB badges showing which platforms cover them.
 - Clicking a capability node opens a deep-dive panel that compares Snowflake and Databricks side by side, including a "why it's here" line built from the user's path.
 - Clicking a question node reopens it so it can be re-answered. Later answers are dropped and the graph regrows. A Restart control clears the whole journey.

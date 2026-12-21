@@ -38,11 +38,19 @@
 - [x] 6.1 Implement `src/deep-dive.js`: name, summary, the "why it's here" list (question and answer for each answer that brings it in), Snowflake and Databricks columns with "No direct equivalent" for a missing entry, links opening in a new tab (`target="_blank" rel="noopener"`) and the "As of end of 2026" label. Verify in the browser using the dummy capability brought in by two answers and the single-platform one.
 - [x] 6.2 Add closing with the close control and Escape, switching when another capability is clicked, and closing automatically when the capability leaves the journey. Verify each in the browser.
 
-## 7. Deploy and end-to-end check
+## 7. Graph model revision: answers as edges, capability sets
 
-- [x] 7.1 Add a short `README.md` covering how to run it locally, how to run the tests and content check, how to edit content, and the content file format. Verify by following the README from a fresh clone.
-- [ ] 7.2 Turn on GitHub Pages from `main` (root) and push. Verify the live github.io URL loads and the dummy journey works there.
-- [ ] 7.3 End-to-end check on the live site and inside a test iframe with a fixed height: run the full journey, multi-select fan-out and rejoin, re-answer, restart, deep dive and fit to view. Verify there are no console errors and every journey-graph scenario holds.
+Decided after reviewing the skeleton (design Decision 9). This replaces the answer-node model built in group 5.
+
+- [ ] 7.1 Change `buildGraph` to the new model: answer edges labelled with the answer, capability set nodes holding the capabilities each answer unlocks first, sets leading to the next question, answers that unlock nothing new going straight on, an End node for a completed journey, and the ids from design Decision 5. Update `test/engine.test.js` to cover every journey-graph scenario (first-occurrence placement, a capability moving to a remaining answer's set after a re-answer, the End node appearing and disappearing). Verify `npm test` passes.
+- [ ] 7.2 Update `src/graph-view.js`: compound set nodes, edge labels, `minLen: 2` for edges that skip the set column, End node styling, clicks on sets, edges and End doing nothing, and new nodes growing out of their question. Verify in the browser using the updated graph check.
+- [ ] 7.3 Re-run the browser checks for the question panel, the graph and the deep dive, then review the layout on the widest dummy journey and in the fixed-height iframe. Record the outcome in design.md under Risks, and update the README's capability section for the first-occurrence rule. Verify that all checks pass with no console errors.
+
+## 8. Deploy and end-to-end check
+
+- [x] 8.1 Add a short `README.md` covering how to run it locally, how to run the tests and content check, how to edit content, and the content file format. Verify by following the README from a fresh clone.
+- [ ] 8.2 Turn on GitHub Pages from `main` (root) and push. Verify the live github.io URL loads and the dummy journey works there.
+- [ ] 8.3 End-to-end check on the live site and inside a test iframe with a fixed height: run the full journey, multi-select fan-out and rejoin, re-answer, restart, deep dive and fit to view. Verify there are no console errors and every journey-graph scenario holds.
 
 ## Workflow follow-up
 
