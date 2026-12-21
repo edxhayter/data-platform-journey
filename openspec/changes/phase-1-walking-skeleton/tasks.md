@@ -2,9 +2,9 @@
 
 ## 1. Repo setup
 
-- [ ] 1.1 Add `.gitignore` (`.DS_Store`, `node_modules/`, editor files), and a minimal `package.json` with `"type": "module"` and `test` / `check` scripts and no dependencies. Verify `git status` no longer lists `.DS_Store`.
-- [ ] 1.2 Download pinned versions of Cytoscape.js, dagre and cytoscape-dagre into `vendor/`, recording versions and source URLs in `vendor/README.md`. Verify each file exists and its version matches the README.
-- [ ] 1.3 Create `index.html` with a question panel, graph canvas and deep-dive panel container, loading `vendor/` scripts and `src/main.js` as a module. Verify that opening it through a local static server (`npx serve` or `python3 -m http.server`) loads with no console errors.
+- [x] 1.1 Add `.gitignore` (`.DS_Store`, `node_modules/`, editor files), and a minimal `package.json` with `"type": "module"` and `test` / `check` scripts and no dependencies. Verify `git status` no longer lists `.DS_Store`.
+- [x] 1.2 Download pinned versions of Cytoscape.js and cytoscape-dagre (which includes its own copy of dagre) into `vendor/`, recording versions and source URLs in `vendor/README.md`. Verify each file exists and its version matches the README.
+- [x] 1.3 Create `index.html` with a question panel, graph canvas and deep-dive panel container, loading `vendor/` scripts and `src/main.js` as a module. Verify that opening it through a local static server (`npx serve` or `python3 -m http.server`) loads with no console errors.
 
 ## 2. Content model and check
 

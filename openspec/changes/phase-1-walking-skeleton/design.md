@@ -23,7 +23,7 @@ The site is `index.html`, a stylesheet and JavaScript modules loaded natively by
 - *Alternative:* Vite or a similar bundler. It's not worth the toolchain at this size, and it would add a build stage to deploys.
 
 ### 2. Cytoscape.js with cytoscape-dagre, committed to the repo
-Cytoscape provides pan, zoom, fit, click events, styling by node type and adding or removing elements followed by a new layout. Dagre gives a layered top-to-bottom layout that suits a DAG. Pinned files are committed under `vendor/` so nothing depends on a CDN being up.
+Cytoscape provides pan, zoom, fit, click events, styling by node type and adding or removing elements followed by a new layout. Dagre gives a layered top-to-bottom layout that suits a DAG. Pinned files are committed under `vendor/` so nothing depends on a CDN being up. cytoscape-dagre 4.x includes its own copy of dagre, so only two library files are needed: Cytoscape 3.35.1 and cytoscape-dagre 4.1.0. See `vendor/README.md`.
 - *Alternative:* Mermaid. It's quick to start, but it redraws the whole diagram each time, which makes growing it live awkward and gives poor control over clicks.
 - *Alternative:* D3 with d3-dag. Full control, but much more code for pan, zoom and interaction.
 - *Alternative:* ELK, through cytoscape-elk. It handles crossings better, but it's larger. Switch to it only if dagre lays out fan-out and rejoin badly (see Risks).
