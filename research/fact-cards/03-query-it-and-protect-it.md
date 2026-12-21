@@ -193,4 +193,10 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Column-level security](https://docs.snowflake.com/en/user-guide/security-column-intro) · [ABAC in Unity Catalog](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (hide values or rows by who is asking; stored data unchanged) and S2 (written once, applied at query time, living in the catalog).
+- Snowflake: SF1 (masking and row access policies) and SF2 (tag-based masking).
+- Databricks: DB1 (row filters and column masks) and DB2 (ABAC policies with governed tags).
+- When drafting, explain ABAC in plain words, not just the acronym.
+- Out: projection policies, tokenization, classification, runtime requirements and limits.
