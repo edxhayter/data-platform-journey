@@ -172,7 +172,17 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Data quality monitoring](https://docs.snowflake.com/en/user-guide/data-quality-intro) · [Pipeline expectations](https://docs.databricks.com/aws/en/ldp/expectations)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 and S2 (when the check runs, and what can happen to a bad row).
+- Snowflake: SF1 (data metric functions measure; expectations add pass/fail and alerts) and SF2 (checks run after the data lands). SF2 also says "can also trigger a *violation action*, such as running a task or pausing downstream dynamic tables". That's a preview feature, so it gets checked again at drafting.
+- Databricks: DB1 (expectations: keep and count bad rows, drop them, or stop the update) and DB2 (data quality monitoring only measures).
+- The Enterprise Edition note is out. It's edition territory.
+- **Answer label:** keep "Stop bad rows". The deep dive calls out the difference: Snowflake checks after the data lands, and Databricks can act while the pipeline writes it.
+- **Names checked:**
+  - Snowflake has no single product name. The docs say "data quality checks"; the parts are data metric functions, expectations, anomaly detection and violation actions. ([actions page](https://docs.snowflake.com/user-guide/data-quality-actions): "Trigger actions when a data quality check fails"; Preview, Enterprise Edition.)
+  - Databricks: Expectations (Lakeflow pipelines); Data quality monitoring (anomaly detection, data profiling).
+- **Wording trap:** "expectations" means something different on each platform. The drafts must make that clear.
 
 ---
 
