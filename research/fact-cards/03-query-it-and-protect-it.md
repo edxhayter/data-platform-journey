@@ -115,7 +115,13 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel) · [Table history](https://docs.databricks.com/aws/en/delta/history)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (see or restore an earlier version), S2 (undrop within a window) and S3 (a safety net, not a backup).
+- Snowflake: SF1 (query as of a time or statement; UNDROP for tables, schemas and databases). Note: Fail-safe.
+- Databricks: DB1 (numbered versions; RESTORE) and DB2 (UNDROP).
+- The Databricks column doesn't mention Fail-safe or "no equivalent".
+- Out: SF2 (retention per object), DB3 (RESTORE duplicates), retention lengths.
 
 ---
 
