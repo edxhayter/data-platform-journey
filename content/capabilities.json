@@ -494,7 +494,7 @@
       ],
       "snowflake": {
         "products": [
-          "Snowsight dashboards"
+          "Streamlit in Snowflake"
         ],
         "summary": "Placeholder. Product names are drafts to verify.",
         "links": [

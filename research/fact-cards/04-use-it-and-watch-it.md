@@ -43,7 +43,12 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Streamlit in Snowflake](https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit) · [AI/BI dashboards](https://docs.databricks.com/aws/en/dashboards/)
 
-**Decision:**
+**Decision:** Agreed, option C (2026-12-21).
+
+- Summary: S1 (charts and reports for people who read numbers) and S2 (most organizations also use a BI tool; both support that).
+- Snowflake: Streamlit in Snowflake apps are the Snowflake option for building visuals. The retirement isn't mentioned.
+- Databricks: one sentence on AI/BI dashboards (AI-assisted building; sharing, scheduling, embedding).
+- No notes. Kept short.
 
 ---
 
