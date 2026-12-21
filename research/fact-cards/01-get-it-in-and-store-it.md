@@ -9,6 +9,13 @@ How to read the markers:
 - `[drop]` detail; recommend leaving out
 - `UNCONFIRMED` the pages read did not state this; it must not go in as fact
 
+**Decisions that apply to every card (2026-12-21):**
+
+- Content doesn't say "GA". Release status is on the cards only, so we know what's safe to include.
+- Cards decide *what* goes in. Wording is settled at the drafting stage.
+- Name products the way the vendor does (for example "Snowpipe", not "pipe"). Say "API call", not "app call".
+- Platform differences are stated as facts, never as one platform being better. If a point is called out for one platform, the other platform's equivalent is called out too.
+
 Each card has candidate points for the shared summary (at most 60 words, written once for both platforms) and for each platform column (at most 40 words), plus the proposed links. **Decision** lines are filled in when we agree.
 
 ---
@@ -44,7 +51,26 @@ Each card has candidate points for the shared summary (at most 60 words, written
 
 **Links:** [Snowpipe introduction](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) · [What is Auto Loader?](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/)
 
-**Decision:**
+**Extra research for the decision (2026-12-21), Snowflake:**
+
+- Snowpipe keeps "load metadata", a record of the files each pipe processed in the last 14 days, and skips a file whose path and name match. Once a record expires, staging the same file again can load it twice. ([source](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro))
+- Schema evolution: with `ENABLE_SCHEMA_EVOLUTION` on the table, and loading by column name, a load automatically adds new columns and drops NOT NULL from columns missing in new files. It works with COPY and Snowpipe, for Avro, Parquet, CSV, JSON and ORC. ([source](https://docs.snowflake.com/en/user-guide/data-load-schema-evolution))
+- By default Snowpipe doesn't load a file that contains an error (`ON_ERROR = SKIP_FILE`), and carries on with the other files. (Snowpipe intro source)
+- `INFER_SCHEMA` can work out a table's columns from files. (schema evolution source)
+
+**Decision (2026-12-21): agreed, with two themes called out for both platforms.**
+
+- Summary: S1 (loads new files soon after they land) and S2 (remembers what it has loaded).
+- Theme 1, **keeping track of what's loaded**:
+  - Snowflake: Snowpipe's load metadata (14 days; skips matching files).
+  - Databricks: Auto Loader's checkpoint (exactly once; a failed job resumes where it stopped).
+- Theme 2, **handling schema changes**:
+  - Snowflake: schema evolution adds new columns when it's switched on; files with errors are skipped by default.
+  - Databricks: infers the schema, evolves it when it changes, and "rescues" data that doesn't fit.
+- Snowflake also: SF1 (Snowpipe runs on storage events or an API call) and SF2 (serverless).
+- Notes: Snowflake on stages; Databricks on volumes.
+- Out: load order, light transforms only, DB3 (Lakeflow pipelines), external locations.
+- Stated as facts, with no "better". This is tight against 40 words a column, so it gets checked when drafting.
 
 ---
 
