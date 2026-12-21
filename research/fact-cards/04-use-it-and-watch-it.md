@@ -157,7 +157,13 @@ Checked 2026-12-21 against vendor documentation. This is a working record, not p
 
 **Links:** [Streamlit in Snowflake](https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit) · [Databricks Apps](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/)
 
-**Decision:**
+**Decision:** Agreed (2026-12-21).
+
+- Summary: S1 (a small app hosted on the platform, no servers) and S2 (next to the data, under its access rules).
+- Snowflake: SF1 (Python Streamlit apps; Snowflake manages compute) and SF2 (viewers need a Snowflake sign-in and access).
+- Databricks: DB1 (serverless; Python and JavaScript frameworks) and DB2 (runs as itself or as the user; per-user Unity Catalog rules).
+- Streamlit also appearing on the dashboards card is fine.
+- Out: runtimes, rights modes, the app limit.
 
 ---
 
