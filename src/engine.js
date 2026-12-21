@@ -105,9 +105,14 @@ export function chosenAnswers(journey, questionId) {
 // Graph
 
 export const questionNodeId = (questionId) => `q:${questionId}`;
-export const answerNodeId = (questionId, answerId) => `a:${questionId}:${answerId}`;
+export const setNodeId = (questionId, answerId) => `s:${questionId}:${answerId}`;
 export const capabilityNodeId = (capabilityId) => `c:${capabilityId}`;
-const edgeId = (source, target) => `${source}->${target}`;
+export const END_NODE_ID = 'end';
+// Edge ids are keyed on the answer, because two answers can run between the same two nodes.
+export const answerEdgeId = (questionId, answerId) => `e:${questionId}:${answerId}`;
+export const setEdgeId = (questionId, answerId) => `e:${questionId}:${answerId}:next`;
+
+const unlocks = (answer, capability) => answer.tags.some((t) => capability.tags.includes(t));
 
 /**
  * The chosen answers that bring a capability into the journey: each chosen answer
@@ -122,7 +127,7 @@ export function capabilityReasons(content, journey, capabilityId) {
     const question = findQuestion(content, step.questionId);
     for (const answerId of step.answerIds) {
       const a = question.answers.find((x) => x.id === answerId);
-      if (a.tags.some((t) => capability.tags.includes(t))) {
+      if (unlocks(a, capability)) {
         reasons.push({ questionId: question.id, prompt: question.prompt, answerId: a.id, label: a.label });
       }
     }
@@ -133,20 +138,33 @@ export function capabilityReasons(content, journey, capabilityId) {
 /**
  * Build the journey graph as plain nodes and edges with fixed, content-derived ids.
  *
- * Nodes: { id, type: 'question'|'answer'|'capability', label, ... }
+ * The graph flows: question --answer--> capability set --> next question.
+ * - Each chosen answer is an edge labelled with the answer.
+ * - An answer that unlocks capabilities not already shown leads to a set holding
+ *   them; the set leads to the next question.
+ * - An answer that unlocks nothing new goes straight to the next question.
+ * - Each capability appears once, in the set of the first answer that unlocks it.
+ * - A completed journey ends at an End node.
+ *
+ * Nodes: { id, type, label, ... }
  *   question:   { questionId, current }
- *   answer:     { questionId, answerId }
- *   capability: { capabilityId, snowflake: bool, databricks: bool }
- * Edges: { id, source, target }
+ *   set:        { questionId, answerId }            (a group; its capabilities have parent = set id)
+ *   capability: { capabilityId, parent, snowflake: bool, databricks: bool }
+ *   end:        {}
+ * Edges: { id, source, target, kind: 'answer'|'next', label?, questionId, answerId, skip? }
+ *   skip is true for an answer edge that goes straight on (it skips the set column).
  */
 export function buildGraph(content, journey) {
   const nodes = [];
   const edges = [];
   const current = nextQuestion(content, journey);
+  const complete = current === null && journey.steps.length > 0;
 
   // The questions on the path, in order: every answered one, then the current one.
   const path = journey.steps.map((s) => ({ question: findQuestion(content, s.questionId), answerIds: s.answerIds }));
   if (current) path.push({ question: current, answerIds: [] });
+
+  const shown = new Set(); // capability ids already placed in a set
 
   path.forEach(({ question, answerIds }, i) => {
     const qId = questionNodeId(question.id);
@@ -158,38 +176,39 @@ export function buildGraph(content, journey) {
       current: current !== null && i === path.length - 1,
     });
 
+    // Where this question's answers lead: the next question, or End once complete.
     const next = path[i + 1];
+    const onward = next ? questionNodeId(next.question.id) : complete ? END_NODE_ID : null;
+
     for (const answerId of answerIds) {
       const a = question.answers.find((x) => x.id === answerId);
-      const aId = answerNodeId(question.id, a.id);
-      nodes.push({ id: aId, type: 'answer', label: a.label, questionId: question.id, answerId: a.id });
-      edges.push({ id: edgeId(qId, aId), source: qId, target: aId });
-      // Every chosen answer rejoins at the next question asked.
-      if (next) {
-        const nId = questionNodeId(next.question.id);
-        edges.push({ id: edgeId(aId, nId), source: aId, target: nId });
+      const fresh = content.capabilities.filter((c) => !shown.has(c.id) && unlocks(a, c));
+      fresh.forEach((c) => shown.add(c.id));
+      const ids = { questionId: question.id, answerId: a.id };
+
+      if (fresh.length > 0) {
+        const sId = setNodeId(question.id, a.id);
+        nodes.push({ id: sId, type: 'set', label: '', ...ids });
+        for (const c of fresh) {
+          nodes.push({
+            id: capabilityNodeId(c.id),
+            type: 'capability',
+            label: c.name,
+            capabilityId: c.id,
+            parent: sId,
+            snowflake: Boolean(c.snowflake),
+            databricks: Boolean(c.databricks),
+          });
+        }
+        edges.push({ id: answerEdgeId(question.id, a.id), source: qId, target: sId, kind: 'answer', label: a.label, ...ids });
+        if (onward) edges.push({ id: setEdgeId(question.id, a.id), source: sId, target: onward, kind: 'next', ...ids });
+      } else if (onward) {
+        edges.push({ id: answerEdgeId(question.id, a.id), source: qId, target: onward, kind: 'answer', label: a.label, skip: true, ...ids });
       }
     }
   });
 
-  // Capabilities appear once, linked from every chosen answer that brings them in.
-  for (const capability of content.capabilities) {
-    const reasons = capabilityReasons(content, journey, capability.id);
-    if (reasons.length === 0) continue;
-    const cId = capabilityNodeId(capability.id);
-    nodes.push({
-      id: cId,
-      type: 'capability',
-      label: capability.name,
-      capabilityId: capability.id,
-      snowflake: Boolean(capability.snowflake),
-      databricks: Boolean(capability.databricks),
-    });
-    for (const r of reasons) {
-      const aId = answerNodeId(r.questionId, r.answerId);
-      edges.push({ id: edgeId(aId, cId), source: aId, target: cId });
-    }
-  }
+  if (complete) nodes.push({ id: END_NODE_ID, type: 'end', label: 'End' });
 
   return { nodes, edges };
 }

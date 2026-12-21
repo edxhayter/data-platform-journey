@@ -4,14 +4,15 @@ import { buildGraph } from './engine.js';
 
 const COLORS = {
   question: '#2f5d8a',
-  answerFill: '#eef2e3',
-  answerBorder: '#6b7f3a',
+  setFill: '#fbf9fd',
+  setBorder: '#b49ac9',
   capabilityFill: '#f3ecf8',
   capabilityBorder: '#7a4fa0',
   current: '#e8a317',
   editing: '#d9534f',
   edge: '#9aa3ab',
-  capabilityEdge: '#b49ac9',
+  edgeLabelBg: '#f7f7f5',
+  end: '#5c636a',
   text: '#1f2328',
   snowflake: '#29b5e8',
   databricks: '#ff3621',
@@ -46,13 +47,16 @@ function badgeStyle(images, xs) {
 const LAYOUT = {
   name: 'dagre',
   rankDir: 'LR',
-  nodeSep: 18,
-  rankSep: 60,
-  edgeSep: 12,
+  nodeSep: 40,
+  rankSep: 90,
+  edgeSep: 50,
   animate: true,
   animationDuration: 350,
   animationEasing: 'ease-out',
   fit: false,
+  // An answer that goes straight on skips the set column, so give it two ranks
+  // of length: every answer label then gets the same room.
+  minLen: (edge) => (edge.data('skip') ? 2 : 1),
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
@@ -89,16 +93,30 @@ const style = [
   { selector: 'node.question.current', style: { 'border-color': COLORS.current, 'border-width': 4 } },
   { selector: 'node.question.editing', style: { 'border-color': COLORS.editing, 'border-width': 4 } },
   {
-    selector: 'node.answer',
+    // A capability set: a group box around the capabilities one answer unlocks.
+    selector: 'node.set',
     style: {
       shape: 'round-rectangle',
-      'corner-radius': 16,
-      width: 136,
-      height: 32,
-      'text-max-width': 124,
+      'background-color': COLORS.setFill,
+      'border-color': COLORS.setBorder,
+      'border-style': 'dashed',
+      'border-width': 1.5,
+      padding: 10,
+      label: '',
+    },
+  },
+  {
+    selector: 'node.end',
+    style: {
+      shape: 'round-rectangle',
+      'corner-radius': 14,
+      width: 64,
+      height: 28,
+      'background-color': COLORS.end,
+      'border-color': COLORS.end,
+      color: '#fff',
       'font-size': 11,
-      'background-color': COLORS.answerFill,
-      'border-color': COLORS.answerBorder,
+      'font-weight': 600,
     },
   },
   {
@@ -131,8 +149,20 @@ const style = [
     },
   },
   {
-    selector: 'edge.to-capability',
-    style: { 'line-color': COLORS.capabilityEdge, 'target-arrow-color': COLORS.capabilityEdge, 'line-style': 'dashed' },
+    // Answer edges carry the answer text.
+    selector: 'edge.answer',
+    style: {
+      label: 'data(label)',
+      'font-family': FONT,
+      'font-size': 10,
+      color: COLORS.text,
+      'text-wrap': 'wrap',
+      'text-max-width': 120,
+      'text-background-color': COLORS.edgeLabelBg,
+      'text-background-opacity': 1,
+      'text-background-padding': 2,
+      'text-background-shape': 'round-rectangle',
+    },
   },
   // Hover cue for clickable nodes.
   { selector: 'node.clickable.hover', style: { 'overlay-color': '#000', 'overlay-opacity': 0.06, 'overlay-padding': 4 } },
@@ -140,6 +170,7 @@ const style = [
 
 function classesFor(node, state) {
   const c = [node.type];
+  // node.type is one of: question, set, capability, end
   if (node.type === 'question') {
     if (node.current) c.push('current');
     if (state.editing === node.questionId) c.push('editing');
@@ -167,46 +198,77 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   let layout = null;
 
+  // Structural fields can't be changed through ele.data(); handled separately below.
+  const STRUCTURAL = new Set(['id', 'parent', 'source', 'target']);
+  const plainData = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !STRUCTURAL.has(k)));
+
   function sync(state, { relayout }) {
     const graph = buildGraph(state.content, state.journey);
-    const wanted = new Map();
-    graph.nodes.forEach((n) => wanted.set(n.id, n));
-    graph.edges.forEach((e) => wanted.set(e.id, e));
+    const wantedNodes = new Map(graph.nodes.map((n) => [n.id, n]));
+    const wantedEdges = new Map(graph.edges.map((e) => [e.id, e]));
+    let changed = false;
 
-    const added = [];
+    let added = cy.collection();
     cy.batch(() => {
-      // Remove what's gone.
-      cy.elements().forEach((ele) => { if (!wanted.has(ele.id())) ele.remove(); });
+      // 1. Add new nodes. buildGraph lists each set before its capabilities.
+      const toAdd = graph.nodes
+        .filter((n) => cy.getElementById(n.id).empty())
+        .map((n) => ({ group: 'nodes', data: { ...n }, classes: classesFor(n, state) }));
+      added = cy.add(toAdd);
 
-      // Add what's new; update what's there.
+      // 2. Update existing nodes, moving a capability whose set has changed.
       for (const n of graph.nodes) {
-        const existing = cy.getElementById(n.id);
-        const classes = classesFor(n, state);
-        if (existing.nonempty()) {
-          existing.data(n);
-          existing.classes(classes);
-        } else {
-          added.push({ group: 'nodes', data: { ...n }, classes });
+        const ele = cy.getElementById(n.id);
+        if (added.contains(ele)) continue;
+        ele.data(plainData(n));
+        ele.classes(classesFor(n, state));
+        const parent = ele.parent();
+        const currentParent = parent.nonempty() ? parent.id() : undefined;
+        if (currentParent !== n.parent) {
+          ele.move({ parent: n.parent ?? null });
+          changed = true;
         }
       }
+
+      // 3. Remove edges that are gone or whose ends have changed, then nodes that are gone.
+      //    Moves happen first, so removing an old set never takes a moved capability with it.
+      cy.edges().forEach((ele) => {
+        const e = wantedEdges.get(ele.id());
+        if (!e || e.source !== ele.source().id() || e.target !== ele.target().id()) {
+          ele.remove();
+          changed = true;
+        }
+      });
+      cy.nodes().forEach((ele) => {
+        if (!ele.removed() && !wantedNodes.has(ele.id())) {
+          ele.remove();
+          changed = true;
+        }
+      });
+
+      // 4. Add new edges and refresh the labels of existing ones.
+      const edgesToAdd = [];
       for (const e of graph.edges) {
-        if (cy.getElementById(e.id).empty()) {
-          const toCapability = e.target.startsWith('c:');
-          added.push({ group: 'edges', data: { ...e }, classes: toCapability ? 'to-capability' : '' });
-        }
+        const ele = cy.getElementById(e.id);
+        if (ele.empty()) edgesToAdd.push({ group: 'edges', data: { ...e }, classes: e.kind });
+        else ele.data(plainData(e));
       }
+      cy.add(edgesToAdd);
+      if (edgesToAdd.length || added.length) changed = true;
+    });
+    const newNodes = added;
+
+    if (!changed && !relayout) return;
+
+    // New nodes start where the question leading to them is, so they grow out of the graph.
+    newNodes.nodes().forEach((node) => {
+      if (node.isParent()) return; // a set's position comes from its children
+      const via = node.isChild() ? node.parent() : node;
+      const from = via.incomers('node').first();
+      if (from.nonempty()) node.position({ ...from.position() });
     });
 
-    if (added.length === 0 && !relayout) return;
-
-    const newEles = cy.add(added);
-    // New nodes start at the node that leads to them, so they grow out of the graph.
-    newEles.nodes().forEach((node) => {
-      const parent = node.incomers('node').first();
-      if (parent.nonempty()) node.position({ ...parent.position() });
-    });
-
-    runLayout(newEles.nodes());
+    runLayout(newNodes.nodes());
   }
 
   function runLayout(newNodes) {

@@ -42,9 +42,9 @@
 
 Decided after reviewing the skeleton (design Decision 9). This replaces the answer-node model built in group 5.
 
-- [ ] 7.1 Change `buildGraph` to the new model: answer edges labelled with the answer, capability set nodes holding the capabilities each answer unlocks first, sets leading to the next question, answers that unlock nothing new going straight on, an End node for a completed journey, and the ids from design Decision 5. Update `test/engine.test.js` to cover every journey-graph scenario (first-occurrence placement, a capability moving to a remaining answer's set after a re-answer, the End node appearing and disappearing). Verify `npm test` passes.
-- [ ] 7.2 Update `src/graph-view.js`: compound set nodes, edge labels, `minLen: 2` for edges that skip the set column, End node styling, clicks on sets, edges and End doing nothing, and new nodes growing out of their question. Verify in the browser using the updated graph check.
-- [ ] 7.3 Re-run the browser checks for the question panel, the graph and the deep dive, then review the layout on the widest dummy journey and in the fixed-height iframe. Record the outcome in design.md under Risks, and update the README's capability section for the first-occurrence rule. Verify that all checks pass with no console errors.
+- [x] 7.1 Change `buildGraph` to the new model: answer edges labelled with the answer, capability set nodes holding the capabilities each answer unlocks first, sets leading to the next question, answers that unlock nothing new going straight on, an End node for a completed journey, and the ids from design Decision 5. Update `test/engine.test.js` to cover every journey-graph scenario (first-occurrence placement, a capability moving to a remaining answer's set after a re-answer, the End node appearing and disappearing). Verify `npm test` passes.
+- [x] 7.2 Update `src/graph-view.js`: compound set nodes, edge labels, `minLen: 2` for edges that skip the set column, End node styling, clicks on sets, edges and End doing nothing, and new nodes growing out of their question. Verify in the browser using the updated graph check.
+- [x] 7.3 Re-run the browser checks for the question panel, the graph and the deep dive, then review the layout on the widest dummy journey and in the fixed-height iframe. Record the outcome in design.md under Risks, and update the README's capability section for the first-occurrence rule. Verify that all checks pass with no console errors.
 
 ## 8. Deploy and end-to-end check
 

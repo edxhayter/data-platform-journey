@@ -58,7 +58,7 @@ When someone chooses an answer, its tags are added to their journey. The next qu
 
 ### `content/capabilities.json`
 
-A capability appears in the graph when a chosen answer adds at least one of its `tags`. It links from every answer that brings it in.
+A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to a dashed box (a capability set) holding the capabilities it unlocks, and the box leads on to the next question. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question.
 
 ```json
 {
