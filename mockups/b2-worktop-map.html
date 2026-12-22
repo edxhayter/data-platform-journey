@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up B2: Zoomable map in Ed's brand (worktop)</title>
+<style>
+@font-face { font-family: "Lexend"; src: url("fonts/lexend.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+:root {
+  --ground: #f1f4f9; --panel: #fff; --ink: #262b3a; --muted: #687083; --line: #dfe4ec; --wire: #9aa2b1;
+  --sf: #1a9ad6; --db: #ff6b4a; /* text versions, dark enough for 4.5:1 on white */ --sf-text: #0a6d9e; --db-text: #c2401f; --grey: #a7a9ad;
+  --shadow: 0 1px 2px rgba(38, 43, 58, .05), 0 6px 24px rgba(38, 43, 58, .06);
+  font-family: "Lexend", system-ui, sans-serif; color: var(--ink); background: var(--ground);
+  font-weight: 350; line-height: 1.45;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; border-left: 8px solid var(--ink); }
+button { font: inherit; color: inherit; }
+
+/* Masthead: the brand bar, as on the dashboard title strip */
+.mast { position: relative; display: flex; align-items: center; gap: 18px; padding: 14px 140px 14px 24px; background: var(--panel); box-shadow: var(--shadow); z-index: 2; }
+.mast h1 { margin: 0; font-size: 21px; font-weight: 500; letter-spacing: -0.01em; }
+.mast h1 em { font-style: normal; color: var(--sf-text); }
+.mast .views { margin-left: auto; display: flex; border: 1px solid var(--line); }
+.mast .views button { border: 0; background: none; padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.mast .views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+/* The brand dot grid, kept small and in the corner */
+.mast::after { content: ""; position: absolute; right: 0; top: 0; width: 120px; height: 100%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 107, 74, .55) 2.5px, transparent 3px) 0 0 / 16px 16px;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 70%); mask: linear-gradient(90deg, transparent, #000 70%); opacity: .55; }
+
+/* The question: worktop title, scope, tools and action in one strip */
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "scope scope" "title title" "tools action"; gap: 4px 24px;
+  margin: 16px 16px 0; padding: 18px 24px 20px; background: var(--panel); box-shadow: var(--shadow); }
+.ask .scope { grid-area: scope; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
+.ask .scope b { color: var(--ink); font-weight: 500; }
+.steps { display: flex; gap: 3px; }
+.steps i { width: 22px; height: 4px; background: var(--line); }
+.steps i.done { background: var(--ink); } .steps i.now { background: var(--sf); }
+.ask .title { grid-area: title; margin: 2px 0 12px; font-size: 28px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.2; }
+.ask .title em { font-style: normal; font-weight: 500; }
+.ask .tools { grid-area: tools; display: flex; flex-wrap: wrap; gap: 10px; }
+.opt { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: start; width: 300px; padding: 10px 14px; border: 1px solid var(--line); cursor: pointer; }
+.opt input { margin: 3px 0 0; accent-color: var(--ink); width: 16px; height: 16px; }
+.opt b { font-weight: 500; } .opt span { grid-column: 2; font-size: 13px; color: var(--muted); }
+.opt.on { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.ask .action { grid-area: action; align-self: end; display: flex; gap: 10px; }
+.next { display: inline-flex; align-items: center; gap: 18px; padding: 12px 18px 12px 22px; border: 0; background: var(--ink); color: #fff; font-weight: 500; cursor: pointer; }
+.next svg { width: 56px; height: 12px; }
+.ghost { border: 1px solid var(--line); background: var(--panel); padding: 12px 16px; cursor: pointer; color: var(--muted); }
+
+/* Work surface: the graph panel and the deep dive */
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 16px; padding: 16px; }
+.canvas { position: relative; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; touch-action: none; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .35s ease; }
+@media (prefers-reduced-motion: reduce) { .world { transition: none; } }
+.world svg { position: absolute; left: 0; top: 0; overflow: visible; z-index: 1; }
+.world > :not(svg):not(.region) { z-index: 2; }
+.wire { fill: none; stroke: var(--wire); stroke-width: 1.4; }
+.wire.flow { stroke: var(--ink); stroke-width: 1.6; }
+.tile { position: absolute; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+.tile:hover { border-color: var(--ink); }
+.tile .name { display: block; font-size: 14px; color: var(--muted); }
+.tile .num { display: block; font-size: 34px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.tile .unit { font-size: 12px; color: var(--muted); }
+/* In the stage overview the tiles are the whole graph, so they are set larger */
+.tile.big { padding: 16px 18px; } .tile.big .name { font-size: 18px; color: var(--ink); white-space: nowrap; } .tile.big .num { font-size: 52px; } .tile.big .unit { font-size: 16px; }
+.region { position: absolute; border: 1px solid var(--line); background: #fbfcfe; }
+.region .head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.region .head b { font-weight: 500; font-size: 16px; } .region .head span { font-size: 12px; color: var(--muted); }
+.qn { position: absolute; padding: 10px 12px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 400; line-height: 1.3; }
+.qn.current { background: var(--panel); color: var(--ink); outline: 1.5px dashed var(--ink); outline-offset: -1.5px; }
+.qn.current small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.al { position: absolute; font-size: 12px; color: var(--muted); line-height: 1.25; }
+.cap { position: absolute; display: flex; align-items: center; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--ink); font-size: 14px; cursor: pointer; }
+.cap:hover { border-color: var(--ink); }
+.cap.sel { background: var(--ink); color: #fff; }
+.hint { position: absolute; font-size: 13px; color: var(--muted); }
+
+/* Source note: what is compared and when, set like a chart's source line */
+.source { position: absolute; left: 16px; bottom: 14px; margin: 0; max-width: calc(100% - 200px); font-size: 12px; color: var(--muted); line-height: 1.3; }
+/* Tools at the working edge of the canvas */
+.zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); }
+.zoom button { width: 38px; height: 36px; border: 0; background: none; cursor: pointer; font-size: 18px; }
+.zoom button + button { border-left: 1px solid var(--line); }
+.zoom output { padding: 0 12px; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); line-height: 36px; min-width: 92px; text-align: center; }
+.zoom button:hover { background: var(--ground); }
+
+/* Deep dive: a comparison matrix, as on the billing matrix */
+.dd { background: var(--panel); box-shadow: var(--shadow); overflow-y: auto; padding: 20px 24px 28px; }
+.dd .crumbs { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+.dd .close { border: 1px solid var(--line); background: none; width: 32px; height: 32px; cursor: pointer; }
+.dd h2 { margin: 10px 0 2px; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
+.dd .vs { margin: 0 0 12px; font-size: 15px; color: var(--muted); }
+.dd .vs .s { color: var(--sf-text); font-weight: 500; } .dd .vs .d { color: var(--db-text); font-weight: 500; }
+.dd .sum { margin: 0 0 16px; }
+.dd .why { margin: 0 0 20px; padding: 2px 0 2px 14px; border-left: 3px solid var(--ink); font-size: 14px; }
+.dd .why b { display: block; font-weight: 500; }
+.matrix { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; font-size: 14px; }
+.matrix .h { padding-bottom: 6px; font-weight: 500; border-bottom: 3px solid; }
+.matrix .h.s { border-color: var(--sf); } .matrix .h.d { border-color: var(--db); }
+.matrix .k { grid-column: 1 / -1; padding: 14px 0 4px; font-size: 12px; color: var(--muted); }
+.matrix .v { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.matrix .v.prod { font-weight: 500; }
+.matrix .v.link { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+
+@media (max-width: 1180px) { .work { grid-template-columns: minmax(0, 1fr); } .dd { display: none; } }
+@media (max-width: 800px) {
+  body { border-left-width: 5px; }
+  .mast { padding: 10px 90px 10px 14px; } .mast h1 { font-size: 17px; } .mast::after { width: 70px; }
+  .ask { margin: 10px 10px 0; padding: 12px 14px 14px; grid-template-areas: "scope" "title" "tools" "action"; grid-template-columns: minmax(0, 1fr); }
+  .ask .title { font-size: 20px; margin-bottom: 8px; }
+  .ask .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .opt { width: auto; padding: 8px 10px; } .opt span { display: none; }
+  .ask .action { margin-top: 8px; } .next { flex: 1; justify-content: space-between; padding: 10px 16px; }
+  .work { padding: 10px; }
+  .zoom output { display: none; }
+}
+@media (max-width: 480px) { .ask .tools { grid-template-columns: 1fr; } .ghost { display: none; } .steps { display: none; } }
+</style>
+</head>
+<body>
+<header class="mast">
+  <h1>Data Platform <em>Journey</em></h1>
+  <div class="views" role="group" aria-label="View"><button aria-pressed="true">Diagram</button><button aria-pressed="false">List</button></div>
+</header>
+<section class="ask" id="ask" aria-label="Current question"></section>
+<div class="work">
+  <section class="canvas" id="canvas" aria-label="Journey diagram">
+    <div class="world" id="world"><svg id="wires" aria-hidden="true"></svg></div>
+    <p class="source">Comparing Snowflake and Databricks · as of end of 2026</p>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button>
+      <button id="zfit" aria-label="Zoom to fit" style="font-size:14px">⤢</button><output id="level" aria-live="polite"></output>
+    </div>
+  </section>
+  <aside class="dd" id="dd" aria-label="Deep dive"></aside>
+</div>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+const { stages } = MOCK;
+const q = currentQuestion();
+const nowIndex = stages.findIndex((s) => s.questions.some((x) => x.current));
+
+// ---- Question strip ----
+const arrow = '<svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h53M48 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const nextBtn = el('button', { class: 'next' }, 'Next'); nextBtn.insertAdjacentHTML('beforeend', arrow);
+document.getElementById('ask').append(
+  el('div', { class: 'scope' }, el('span', {}, 'Question ', el('b', {}, String(q.number)), ' · ', el('b', {}, q.stage)),
+    el('span', { class: 'steps', 'aria-hidden': 'true' }, stages.map((s, i) => el('i', { class: i < nowIndex ? 'done' : i === nowIndex ? 'now' : '' }))),
+    el('span', {}, q.selection === 'multi' ? 'Choose all that apply' : 'Choose one')),
+  el('h2', { class: 'title' }, 'Once it’s running, what do you want to ', el('em', {}, 'keep an eye on'), '?'),
+  el('div', { class: 'tools' }, q.answers.map((a, i) => el('label', { class: `opt${i === 0 ? ' on' : ''}` },
+    el('input', { type: q.selection === 'multi' ? 'checkbox' : 'radio', checked: i === 0 }), el('b', {}, a.label), a.description ? el('span', {}, a.description) : null))),
+  el('div', { class: 'action' }, el('button', { class: 'ghost' }, 'Back'), nextBtn),
+);
+
+// ---- Graph layout (world units) ----
+let TILE; const GAP = 46, QW = 200, CW = 200, MID = 150, CH = 40, CG = 10, PAD = 18, HEAD = 46;
+const world = document.getElementById('world'), wires = document.getElementById('wires');
+let overview = false;
+const openStages = new Set(['Query and protect it', 'Watch it']);
+
+// Stage overview: every stage folded to a tile, wrapped onto rows so the tiles stay readable.
+function layoutOverview() {
+  const T = { w: 230, h: 150 }, G = 46, RG = 70;
+  const cols = Math.max(2, Math.min(stages.length, Math.floor((canvas.clientWidth - 56 + G * 0.8) / ((T.w + G) * 0.8))));
+  const paths = []; let prev = null;
+  stages.forEach((s, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const b = { x: c * (T.w + G), y: r * (T.h + RG), w: T.w, h: T.h };
+    const caps = stageCaps(s), isNow = s.questions.some((x) => x.current);
+    const t = el('div', { class: 'tile big', style: pos(b), title: 'Open this stage' },
+      el('span', { class: 'name' }, s.stage), el('span', { class: 'num' }, isNow ? '…' : String(caps.length)),
+      el('span', { class: 'unit' }, isNow ? 'answering now' : caps.length === 1 ? 'capability' : 'capabilities'));
+    t.addEventListener('click', () => { openStages.add(s.stage); overview = false; layout(); follow(); });
+    world.append(t);
+    const my = b.y + T.h / 2;
+    if (prev) paths.push(prev.y === my ? `M${prev.x} ${my} H${b.x}` : `M${prev.x} ${prev.y} h${G / 2} V${b.y - RG / 2} H${-G / 2} V${my} H${b.x}`);
+    prev = { x: b.x + T.w, y: my };
+  });
+  const rows = Math.ceil(stages.length / cols);
+  bounds = { w: cols * (T.w + G) - G, h: rows * (T.h + RG) - RG };
+  world.style.width = `${bounds.w}px`; world.style.height = `${bounds.h}px`;
+  wires.setAttribute('width', bounds.w); wires.setAttribute('height', bounds.h);
+  wires.innerHTML = paths.map((d) => `<path class="wire flow" d="${d}"/>`).join('');
+}
+
+function layout() {
+  world.querySelectorAll(':scope > :not(svg)').forEach((n) => n.remove());
+  if (overview) return layoutOverview();
+  const paths = [];
+  let x = 0;
+  const midY = 230;
+  TILE = overview ? { w: 230, h: 150 } : { w: 170, h: 108 };
+  let prev = null; // {x, y} right edge of the previous stage
+  for (const s of stages) {
+    const caps = stageCaps(s);
+    const isNow = s.questions.some((x) => x.current);
+    const open = !overview && openStages.has(s.stage);
+    let box, entryY;
+    if (!open) {
+      box = { x, y: midY - TILE.h / 2, w: TILE.w, h: TILE.h };
+      const t = el('div', { class: `tile${overview ? ' big' : ''}`, style: pos(box), title: 'Open this stage' },
+        el('span', { class: 'name' }, s.stage), el('span', { class: 'num' }, isNow ? '…' : String(caps.length)),
+        el('span', { class: 'unit' }, isNow ? 'answering now' : caps.length === 1 ? 'capability' : 'capabilities'));
+      t.addEventListener('click', () => { openStages.add(s.stage); overview = false; layout(); fit(); });
+      world.append(t);
+      entryY = midY;
+    } else if (isNow) {
+      const w = QW + PAD * 2 + 40, h = HEAD + 150;
+      box = { x, y: midY - h / 2, w, h };
+      world.append(regionEl(s, box, 'Answering now'));
+      const qb = { x: x + PAD, y: box.y + HEAD + 18, w: QW + 40, h: 70 };
+      world.append(el('div', { class: 'qn current', style: pos(qb) }, s.questions[0].prompt, el('small', {}, 'Your answer adds capabilities here')));
+      entryY = qb.y + qb.h / 2;
+    } else {
+      // Rows: one per answer, sized by its capabilities.
+      let y = HEAD + 16; const items = [];
+      for (const qq of s.questions) {
+        const top = y;
+        const rows = qq.answers.map((a) => { const n = Math.max(a.capabilities.length, 1); const r = { a, y, h: n * (CH + CG) - CG }; y += r.h + 14; return r; });
+        items.push({ qq, top, bottom: y - 14, rows }); y += 12;
+      }
+      const w = PAD + QW + MID + CW + PAD, h = y + 4;
+      box = { x, y: midY - h / 2, w, h };
+      world.append(regionEl(s, box, countLabel(caps.length)));
+      for (const it of items) {
+        const qh = 56, qy = box.y + (it.top + it.bottom) / 2 - qh / 2;
+        const qb = { x: x + PAD, y: qy, w: QW, h: qh };
+        world.append(el('div', { class: 'qn', style: pos(qb) }, it.qq.prompt));
+        if (it === items[0]) entryY = qb.y + qb.h / 2;
+        for (const r of it.rows) {
+          const cy0 = box.y + r.y;
+          const capX = x + PAD + QW + MID;
+          const rowMid = cy0 + Math.min(CH, r.h) / 2;
+          const sx = qb.x + qb.w, sy = qb.y + qb.h / 2;
+          // Square routing: out of the question, down the trunk, then along the answer's own run.
+          const trunk = sx + 16;
+          paths.push(`M${sx} ${sy} H${trunk} V${rowMid} H${capX}`);
+          world.append(el('div', { class: 'al', style: `left:${trunk + 6}px; bottom:calc(100% - ${rowMid - 3}px); width:${capX - trunk - 14}px` }, r.a.label));
+          r.a.capabilities.forEach((c, i) => {
+            const cb = { x: capX, y: cy0 + i * (CH + CG), w: CW, h: CH };
+            if (i > 0) paths.push(`M${capX - 14} ${rowMid} V${cb.y + CH / 2} H${capX}`);
+            world.append(el('div', { class: `cap${c.capabilityId === 'warehouse' ? ' sel' : ''}`, style: pos(cb) }, c.name));
+          });
+        }
+      }
+    }
+    if (prev) paths.push(`M${prev.x} ${prev.y} C${prev.x + GAP / 2} ${prev.y} ${box.x - GAP / 2} ${entryY} ${box.x} ${entryY}|flow`);
+    prev = { x: box.x + box.w, y: open && !isNow ? midY : entryY };
+    if (open && !isNow) prev.y = box.y + box.h / 2;
+    x += box.w + GAP;
+  }
+  world.style.width = `${x - GAP}px`; world.style.height = '460px';
+  wires.setAttribute('width', x); wires.setAttribute('height', 460);
+  wires.innerHTML = paths.map((p) => { const [d, k] = p.split('|'); return `<path class="wire${k ? ' flow' : ''}" d="${d}"/>`; }).join('');
+  bounds = { w: x - GAP, h: 460 };
+}
+const pos = (b) => `left:${b.x}px; top:${b.y}px; width:${b.w}px; height:${b.h}px`;
+const regionEl = (s, b, note) => el('div', { class: 'region', style: pos(b) }, el('div', { class: 'head' }, el('b', {}, s.stage), el('span', {}, note)));
+
+// ---- Zoom: a real scale, with stages folding when the reader zooms out ----
+const canvas = document.getElementById('canvas');
+let bounds, view = { s: 1, x: 0, y: 0 };
+const READABLE = 0.55, EXIT = 0.8;
+function apply() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  document.getElementById('level').textContent = overview ? 'Stage overview' : `${Math.round(view.s * 100)}%`;
+}
+function fit() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, m = 28;
+  let s = Math.min((W - m * 2) / bounds.w, (H - m * 2 - 40) / bounds.h, 1.2);
+  if (s < READABLE && !overview) { overview = true; layout(); s = Math.min((W - m * 2) / bounds.w, (H - m * 2 - 40) / bounds.h, 1.2); }
+  view = { s, x: (W - bounds.w * s) / 2, y: (H - 40 - bounds.h * s) / 2 };
+  apply();
+}
+function zoomBy(f) {
+  const W = canvas.clientWidth / 2, H = canvas.clientHeight / 2;
+  const s = Math.max(0.25, Math.min(2, view.s * f));
+  view.x = W - ((W - view.x) * s) / view.s; view.y = H - ((H - view.y) * s) / view.s; view.s = s;
+  if (overview && s > EXIT) { overview = false; layout(); }
+  else if (!overview && s < READABLE) { overview = true; layout(); }
+  apply();
+}
+document.getElementById('zin').onclick = () => zoomBy(1.25);
+document.getElementById('zout').onclick = () => zoomBy(0.8);
+document.getElementById('zfit').onclick = () => { overview = false; layout(); fit(); };
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { if (e.target.closest('.zoom, .tile, .cap')) return; drag = { x: e.clientX - view.x, y: e.clientY - view.y }; world.style.transition = 'none'; });
+addEventListener('pointermove', (e) => { if (!drag) return; view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; apply(); });
+addEventListener('pointerup', () => { drag = null; world.style.transition = ''; });
+
+// ---- Deep dive ----
+const d = deepDiveRows();
+const matrix = el('div', { class: 'matrix' }, el('div', { class: 'h s' }, 'Snowflake'), el('div', { class: 'h d' }, 'Databricks'));
+for (const [k, key, cls] of [['Product', 'product', 'prod'], ['How it works', 'how', ''], ['Note', 'note', ''], ['Docs', 'links', 'link']]) {
+  matrix.append(el('div', { class: 'k' }, k), el('div', { class: `v ${cls}` }, d.sf[key]), el('div', { class: `v ${cls}` }, d.db[key]));
+}
+document.getElementById('dd').append(
+  el('div', { class: 'crumbs' }, el('span', {}, 'Query and protect it  /  Warehouse'), el('button', { class: 'close', 'aria-label': 'Close' }, '×')),
+  el('h2', {}, d.name),
+  el('p', { class: 'vs' }, 'in ', el('span', { class: 's' }, 'Snowflake'), ' and ', el('span', { class: 'd' }, 'Databricks')),
+  el('p', { class: 'sum' }, d.summary),
+  el('p', { class: 'why' }, el('b', {}, 'Why you’re seeing this'), 'Every data platform needs this, so it’s part of every journey.'),
+  matrix,
+);
+
+// As the real site does, start by following the current step: readable scale, newest stages in view.
+function follow() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, m = 28;
+  const s = Math.max(READABLE + 0.05, Math.min(0.9, (H - m * 2 - 40) / bounds.h));
+  view = { s, x: Math.min(m, W - m - bounds.w * s), y: (H - 40 - bounds.h * s) / 2 };
+  apply();
+}
+layout(); follow();
+addEventListener('resize', () => { overview = false; layout(); follow(); });
+</script>
+</body>
+</html>
