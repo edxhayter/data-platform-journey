@@ -331,11 +331,12 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .dd-platform-name.dd-snowflake { border-color: var(--sf); }
 .dd-platform-name.dd-databricks { border-color: var(--db); }
 .dd-logo { height: 18px; width: auto; }
-.dd-row-label { grid-column: 1 / -1; margin: 0; padding: 14px 0 4px; font-size: 12px; color: var(--muted); }
-.dd-cell { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.dd-row-label { grid-column: 1 / -1; margin: 0; padding: 22px 0 4px; font-size: 12px; color: var(--muted); }
+/* No rules between rows: space and the row labels separate them. */
+.dd-cell { margin: 0; }
 .dd-cell p { margin: 0; }
 .dd-products { font-weight: 500; }
-.dd-cell-note { padding-top: 12px; }
+.dd-cell-note { padding-top: 14px; }
 .dd-note { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .dd-note-label { margin-right: 6px; font-weight: 500; color: var(--ink); }
 .dd-links { margin: 0; padding: 0; list-style: none; }
@@ -354,11 +355,9 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .journey-list:focus-visible { outline-offset: -3px; }
 .jl-stage + .jl-stage { margin-top: 22px; }
 .jl-stage-title {
-  margin: 0 0 10px;
-  padding-bottom: 6px;
+  margin: 0 0 8px;
   font-size: 18px;
   font-weight: 500;
-  border-bottom: 1px solid var(--line);
 }
 .jl-questions { list-style: none; margin: 0; padding: 0; }
 .jl-question { margin: 0 0 14px; }
