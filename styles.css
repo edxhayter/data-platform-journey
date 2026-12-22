@@ -142,16 +142,6 @@ body {
 }
 
 /* Phones: stack the question panel above the view */
-@media (max-width: 700px) {
-  .app { flex-direction: column; }
-  .question-panel {
-    width: auto;
-    max-height: 45%;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .view-area { min-height: 320px; }
-}
 
 /* Buttons */
 .button {
@@ -325,3 +315,29 @@ body {
 .jl-reanswer:focus-visible, .jl-capability:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .jl-nothing-new { font-size: 0.8rem; color: var(--muted); }
 .jl-complete { font-weight: 600; margin: 1rem 0 0; }
+
+/* Phone: one scrolling page instead of stacked scroll areas. The question panel
+   sits above the view, the view bar sticks to the top while scrolling, the list
+   takes its natural height, and the deep dive covers the screen. */
+@media (max-width: 700px) {
+  html, body { height: auto; }
+  body { display: block; overflow-x: clip; }
+  .app { display: block; }
+  .question-panel {
+    width: auto;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .view-bar { position: sticky; top: 0; z-index: 4; }
+  .views { min-height: 0; }
+  .graph-area { position: relative; height: 70vh; min-height: 360px; }
+  .journey-list { position: static; overflow: visible; }
+  .deep-dive {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    z-index: 10;
+    border-left: none;
+  }
+}

@@ -33,7 +33,7 @@
 
 - [x] 6.1 Read a `#j=` journey from the address on load, replay it through the store, and stop at the first invalid or ineligible part. Unit-test the parsing and encoding. Done when: `npm test` passes, and a browser check loading a hash with one bad answer keeps the answers before it.
 - [x] 6.2 Show "Open full screen" only inside an iframe, building its `target="_blank"` link with the current journey when clicked. Done when: a browser check in the test iframe opens a new tab with the same graph, and the link is absent outside an iframe.
-- [ ] 6.3 Phone layout at under 700 px: the question panel above the switch and view, nothing wider than the screen, and the deep dive covering the view. Done when: a browser check at 390 x 844 finds no element wider than the viewport and completes a journey with the list.
+- [x] 6.3 Phone layout at under 700 px: the question panel above the switch and view, nothing wider than the screen, and the deep dive covering the view. Done when: a browser check at 390 x 844 finds no element wider than the viewport and completes a journey with the list.
 
 ## 7. Verify and document
 
