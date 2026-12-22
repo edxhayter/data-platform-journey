@@ -14,7 +14,7 @@ The site works but has only a functional look: stock colours, a purple capabilit
 - **Question panel.** One question at a time, with progress through the lifecycle stages shown.
 - **Footer, everywhere.** A slim footer, shown on the standalone site and inside the iframe, gives the "as of end of 2026" date and says the guide is independent and not affiliated with or endorsed by Snowflake or Databricks.
 - **Standalone site frame.** On GitHub Pages the site also has a short introduction, a byline (agreed with the owner during the build), a "how this works and sources" note, and the trademark notice. Inside an iframe these are not shown.
-- **Cover image.** A 780 × 440 cover for the blog post and link previews (`mockups/cover/cover.svg`, exported as a 2x PNG), in the same style: navy ground, the title, one line on what the tool does, and the folded-stage tiles.
+- **Cover image.** A 780 × 440 cover for the blog post and link previews (`mockups/cover/cover.svg`, exported as a 2x PNG), in the same style: navy ground, the title, one line on what the tool does, and a row of stage tiles (names only).
 - **Standard interface wording.** Labels change to common interface terms: "Open in new tab" (was "Open full screen"), "Zoom to fit" (was "Fit to view"), "Start over" (was "Restart"), "Edit" (was "Change answer"), "All questions answered" (was "Journey complete"), and "Why you're seeing this" (was "Why it's here"). The owner confirms the final list.
 - **Accessibility and motion.** Text and controls meet WCAG 2.2 AA contrast, focus is always visible, and readers who ask for reduced motion get no animation.
 

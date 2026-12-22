@@ -5,8 +5,7 @@
     text { font-family: "Lexend", "Helvetica", sans-serif; }
     .t { fill: #fff; font-size: 64px; font-weight: 500; letter-spacing: -1.5px; }
     .sub { fill: #c9cfdb; font-size: 21px; font-weight: 300; }
-    .name { fill: #687083; font-size: 12px; font-weight: 400; }
-    .num { fill: #262b3a; font-size: 30px; font-weight: 600; }
+    .name { fill: #262b3a; font-size: 15px; font-weight: 500; }
     .wire { stroke: #fff; stroke-width: 2; fill: none; opacity: .8; }
   </style>
   <defs>
@@ -22,27 +21,26 @@
   <text class="sub" x="58" y="232">Answer a few questions. See the Snowflake</text>
   <text class="sub" x="58" y="260">and Databricks features that fit.</text>
 
-  <!-- The graph motif: stages folded into count tiles, joined left to right -->
-  <path class="wire" d="M164 362H196M322 362H354M480 362H512M638 362H670"/>
+  <!-- The graph motif: folded stage tiles, joined left to right -->
+  <path class="wire" d="M164 348H196M322 348H354M480 348H512M638 348H670"/>
   <g>
-    <rect x="56" y="318" width="108" height="88" fill="#fff"/>
-    <text class="name" x="68" y="340">Get it in</text><text class="num" x="68" y="386">3</text>
+    <rect x="56" y="320" width="108" height="56" fill="#fff"/>
+    <text class="name" x="68" y="353">Get it in</text>
   </g>
   <g>
-    <rect x="196" y="318" width="126" height="88" fill="#fff"/>
-    <text class="name" x="208" y="340">Store it</text><text class="num" x="208" y="386">2</text>
+    <rect x="196" y="320" width="126" height="56" fill="#fff"/>
+    <text class="name" x="208" y="353">Store it</text>
   </g>
   <g>
-    <rect x="354" y="318" width="126" height="88" fill="#fff"/>
-    <text class="name" x="366" y="340">Keep it fresh</text><text class="num" x="366" y="386">3</text>
+    <rect x="354" y="320" width="126" height="56" fill="#fff"/>
+    <text class="name" x="366" y="353">Keep it fresh</text>
   </g>
   <g>
-    <rect x="512" y="318" width="126" height="88" fill="#fff"/>
-    <text class="name" x="524" y="340">Prepare it</text><text class="num" x="524" y="386">3</text>
+    <rect x="512" y="320" width="126" height="56" fill="#fff"/>
+    <text class="name" x="524" y="353">Prepare it</text>
   </g>
   <g>
     <!-- The next stage, still to be answered: open, and running off the edge -->
-    <rect x="671" y="319" width="140" height="86" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>
-    <text class="num" x="684" y="372" style="fill:#fff">…</text>
+    <rect x="671" y="321" width="140" height="54" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>
   </g>
 </svg>
