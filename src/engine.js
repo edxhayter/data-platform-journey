@@ -328,3 +328,44 @@ export function buildList(content, journey) {
   }
   return { complete, stages };
 }
+
+// ---------------------------------------------------------------------------
+// Journey in the address: "arrival:files,records;storage:open"
+
+/** The journey as text for a `#j=` address, e.g. "arrival:files,records;storage:open". */
+export function encodeJourney(journey) {
+  return journey.steps
+    .map((s) => `${encodeURIComponent(s.questionId)}:${s.answerIds.map(encodeURIComponent).join(',')}`)
+    .join(';');
+}
+
+/**
+ * Rebuild a journey from `encodeJourney` text (with or without a leading "#j=").
+ * The steps are replayed in order through `answer`; replay stops at the first
+ * part that is malformed, names an unknown question or answer, or names a
+ * question that is not the current one. Everything before that part is kept.
+ */
+export function decodeJourney(content, text) {
+  let journey = startJourney();
+  const body = String(text ?? '').replace(/^#?j=/, '');
+  if (!body) return journey;
+  for (const part of body.split(';')) {
+    const match = /^([^:]+):(.+)$/.exec(part);
+    if (!match) break;
+    try {
+      const questionId = decodeURIComponent(match[1]);
+      const answerIds = match[2].split(',').map(decodeURIComponent);
+      if (journey.steps.some((s) => s.questionId === questionId)) break;
+      journey = answer(content, journey, questionId, answerIds);
+    } catch {
+      break;
+    }
+  }
+  return journey;
+}
+
+/** The journey part of an address hash ("#j=..."), or null when the hash has none. */
+export function journeyFromHash(hash) {
+  const match = /^#j=(.*)$/.exec(hash ?? '');
+  return match ? match[1] : null;
+}

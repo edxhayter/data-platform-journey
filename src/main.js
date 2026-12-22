@@ -5,6 +5,33 @@ import { mountQuestionPanel } from './question-panel.js';
 import { mountGraphView } from './graph-view.js';
 import { mountDeepDive } from './deep-dive.js';
 import { mountJourneyList, mountViewSwitch } from './journey-list.js';
+import { decodeJourney, encodeJourney, journeyFromHash } from './engine.js';
+
+/** True when the page is shown inside a frame (including a cross-origin one). */
+function inFrame() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+/** Shows "Open full screen" inside a frame, with the current journey in its link. */
+function mountFullScreenLink(link, store) {
+  if (!link || !inFrame()) return;
+  const update = () => {
+    const url = new URL(window.location.href);
+    const text = encodeJourney(store.get().journey);
+    url.hash = text ? `j=${text}` : '';
+    link.href = url.href;
+  };
+  update();
+  // Rebuild on press too, so the link is never a step behind.
+  link.addEventListener('pointerdown', update);
+  link.addEventListener('focus', update);
+  store.subscribe((state, prev) => { if (state.journey !== prev.journey) update(); });
+  link.hidden = false;
+}
 
 function showError(message, detail) {
   const app = document.querySelector('.app');
@@ -37,7 +64,9 @@ async function main() {
     return;
   }
 
-  const store = createStore(content);
+  // A journey carried in the address ("#j=...", from "Open full screen").
+  const carried = journeyFromHash(window.location.hash);
+  const store = createStore(content, carried === null ? {} : { journey: decodeJourney(content, carried) });
   mountQuestionPanel(document.getElementById('question-panel'), store);
   const graph = mountGraphView(document.getElementById('graph'), store, {
     fitButton: document.getElementById('fit-button'),
@@ -49,6 +78,8 @@ async function main() {
     panels: { diagram: document.getElementById('panel-diagram'), list: document.getElementById('panel-list') },
     onShow: (name) => { if (name === 'diagram') graph.show(); },
   });
+
+  mountFullScreenLink(document.getElementById('full-screen-link'), store);
 
   // Debug handle for the browser console and automated checks.
   window.dataPlatformJourney = { store, cy: graph.cy };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   startJourney, restart, tagsOf, eligible, nextQuestion, isComplete, answer, chosenAnswers,
   capabilityReasons, buildGraph, everyAnswerQuestions, buildList,
+  encodeJourney, decodeJourney, journeyFromHash,
 } from '../src/engine.js';
 
 // Fixture covering the awkward cases: multi-select, any/all rules, a skipped
@@ -446,5 +447,51 @@ describe('journey list', () => {
     assert.equal(names.length, new Set(names).size);
     assert.equal(list.complete, true);
     assert.ok(list.stages.every((s) => s.questions.every((q) => !q.current)));
+  });
+});
+
+describe('journey in the address', () => {
+  const full = () => run(['workloads', ['analytics', 'streaming']], ['freshness', ['daily']], ['sensitive', ['yes']]);
+
+  test('encodes steps in order with answers in authored order', () => {
+    assert.equal(encodeJourney(full()), 'workloads:analytics,streaming;freshness:daily;sensitive:yes');
+  });
+  test('an empty journey encodes to empty text', () => {
+    assert.equal(encodeJourney(startJourney()), '');
+  });
+  test('decode reverses encode', () => {
+    assert.deepEqual(decodeJourney(content, encodeJourney(full())), full());
+  });
+  test('accepts a leading #j=', () => {
+    assert.deepEqual(decodeJourney(content, '#j=workloads:ml'), run(['workloads', ['ml']]));
+  });
+  test('empty or missing text gives an empty journey', () => {
+    assert.deepEqual(decodeJourney(content, ''), startJourney());
+    assert.deepEqual(decodeJourney(content, undefined), startJourney());
+  });
+  test('an unknown answer stops replay and keeps the answers before it', () => {
+    assert.deepEqual(decodeJourney(content, 'workloads:analytics;freshness:hourly;sensitive:yes'),
+      run(['workloads', ['analytics']]));
+  });
+  test('an unknown question stops replay', () => {
+    assert.deepEqual(decodeJourney(content, 'workloads:ml;nope:x;sensitive:yes'), run(['workloads', ['ml']]));
+  });
+  test('a question that is not eligible stops replay', () => {
+    // Only ML chosen, so freshness is skipped and sensitive is current.
+    assert.deepEqual(decodeJourney(content, 'workloads:ml;freshness:daily'), run(['workloads', ['ml']]));
+  });
+  test('two answers to a single-choice question stop replay', () => {
+    assert.deepEqual(decodeJourney(content, 'workloads:analytics;freshness:daily,seconds'),
+      run(['workloads', ['analytics']]));
+  });
+  test('a repeated question or a malformed part stops replay', () => {
+    assert.deepEqual(decodeJourney(content, 'workloads:ml;workloads:analytics'), run(['workloads', ['ml']]));
+    assert.deepEqual(decodeJourney(content, 'workloads:ml;garbage'), run(['workloads', ['ml']]));
+    assert.deepEqual(decodeJourney(content, 'workloads:%E0%A4%A'), startJourney());
+  });
+  test('journeyFromHash reads only #j= hashes', () => {
+    assert.equal(journeyFromHash('#j=a:b'), 'a:b');
+    assert.equal(journeyFromHash('#other'), null);
+    assert.equal(journeyFromHash(''), null);
   });
 });

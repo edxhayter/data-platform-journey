@@ -11,8 +11,8 @@ import * as engine from './engine.js';
  *   stageOverrides  { [stage]: 'open' | 'folded' }: the reader's own fold choices,
  *                   which beat automatic folding until Restart
  */
-export function createStore(content) {
-  let state = { content, journey: engine.startJourney(), editing: null, deepDive: null, stageOverrides: {} };
+export function createStore(content, { journey = engine.startJourney() } = {}) {
+  let state = { content, journey, editing: null, deepDive: null, stageOverrides: {} };
   const listeners = new Set();
 
   const set = (patch) => {
