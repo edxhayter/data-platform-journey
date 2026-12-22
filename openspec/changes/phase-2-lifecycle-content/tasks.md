@@ -33,16 +33,16 @@ For each stage: Claude researches current vendor documentation and writes the st
 
 Drafts are written with the `ed-writing-style` skill from the agreed points only, within the limits in Decision 10, then edited by the project owner.
 
-- [ ] 6.1 Drafts for Get it in and Store it, edited and approved.
-- [ ] 6.2 Drafts for Keep it fresh and Prepare it, edited and approved.
-- [ ] 6.3 Drafts for Query it and Protect it, edited and approved.
-- [ ] 6.4 Drafts for Use it and Watch it, edited and approved. Dashboards kept to the summary and one sentence per platform.
+- [x] 6.1 Drafts for Get it in and Store it, edited and approved.
+- [x] 6.2 Drafts for Keep it fresh and Prepare it, edited and approved.
+- [x] 6.3 Drafts for Query it and Protect it, edited and approved.
+- [x] 6.4 Drafts for Use it and Watch it, edited and approved. Dashboards kept to the summary and one sentence per platform.
 - [x] 6.5 Every documentation link opens a live vendor page about that product. Done when: `npm run check` passes with no placeholder text left.
 
 ## 7. Review
 
 - [x] 7.1 The project owner reviews all question wording (including reworking Query it, whose answers now all unlock only the warehouse), answer labels, descriptions and hints. Apply their edits.
-- [ ] 7.2 The project owner reads every deep dive in the browser, start to finish, for overload and fairness. Apply their edits.
+- [x] 7.2 The project owner reads every deep dive in the browser, start to finish, for overload and fairness. Apply their edits.
 
 ## 8. Verify
 
