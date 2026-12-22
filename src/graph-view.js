@@ -2,226 +2,263 @@
 // Updates by diffing element ids, so the graph grows and prunes instead of redrawing.
 import { buildGraph, nextQuestion, stageNodeId } from './engine.js';
 
-const COLORS = {
-  question: '#2f5d8a',
-  setFill: '#fbf9fd',
-  setBorder: '#b49ac9',
-  capabilityFill: '#f3ecf8',
-  capabilityBorder: '#7a4fa0',
-  current: '#e8a317',
-  editing: '#d9534f',
-  edge: '#9aa3ab',
-  edgeLabelBg: '#f7f7f5',
-  end: '#5c636a',
-  stageFill: '#eef2f6',
-  stageBorder: '#c9d3dd',
-  stageText: '#2f3a44',
-  text: '#1f2328',
-  snowflake: '#29b5e8',
-  databricks: '#ff3621',
-};
+import { overviewGrid } from './overview-layout.js';
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-
-// Platform badges are drawn as SVG background images on capability nodes.
-const badge = (text, fill) =>
-  'data:image/svg+xml;utf8,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="14" viewBox="0 0 26 14">` +
-    `<rect width="26" height="14" rx="7" fill="${fill}"/>` +
-    `<text x="13" y="10.5" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${text}</text>` +
-    `</svg>`);
-const SF_BADGE = badge('SF', COLORS.snowflake);
-const DB_BADGE = badge('DB', COLORS.databricks);
-
-function badgeStyle(images, xs) {
-  const each = (v) => images.map(() => v);
+// Colours and the font come from the CSS tokens in styles.css (design Decision 1),
+// read once when the graph starts.
+function readTokens() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
   return {
-    'background-image': images,
-    'background-position-x': xs,
-    'background-position-y': each('88%'),
-    'background-width': each(26),
-    'background-height': each(14),
-    'background-fit': each('none'),
-    'background-clip': each('none'),
-    'background-image-containment': each('over'),
+    panel: v('--panel', '#ffffff'),
+    stageFill: v('--stage-fill', '#fbfcfe'),
+    ink: v('--ink', '#262b3a'),
+    muted: v('--muted', '#5f6779'),
+    line: v('--line', '#dfe4ec'),
+    lineStrong: v('--line-strong', '#8b93a3'),
+    wire: v('--wire', '#8b93a3'),
+    font: v('--font', 'Lexend, system-ui, sans-serif'),
   };
 }
+
+// Readers who ask for reduced motion get every new view straight away.
+const REDUCED_MOTION = typeof window !== 'undefined'
+  && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const DURATION = REDUCED_MOTION ? 0 : 300;
 
 const LAYOUT = {
   name: 'dagre',
   rankDir: 'LR',
-  nodeSep: 40,
-  rankSep: 90,
-  edgeSep: 50,
-  animate: true,
+  nodeSep: 28,
+  rankSep: 160, // room for each answer's label on its own run into its set
+  edgeSep: 14,
+  animate: !REDUCED_MOTION,
   animationDuration: 350,
   animationEasing: 'ease-out',
   fit: false,
   // An answer that goes straight on skips the set column, so give it two ranks
   // of length: every answer label then gets the same room.
-  minLen: (edge) => (edge.data('skip') ? 2 : 1),
+  // An edge into or out of a folded stage carries no label, so it needs no extra room.
+  minLen: (edge) => (edge.data('skip') && edge.data('label') && !edge.connectedNodes('.folded').length ? 2 : 1),
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
-const AUTO_ZOOM_MIN = 0.65; // below this, follow the newest nodes instead of fitting everything
+const AUTO_ZOOM_MIN = 0.8; // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
 
-// Below this zoom, 12 px node text is under about 5.5 px on screen. Zooming out past
-// it collapses the graph into the stage overview; zooming back in past
-// OVERVIEW_EXIT opens the stages again (the gap stops it flipping back and forth).
+// Below this zoom, node text is under about 6 px on screen. Zooming out past it
+// collapses the graph into the stage overview; zooming back in past OVERVIEW_EXIT
+// opens the stages again (the gap stops it flipping back and forth).
 const READABLE_ZOOM = 0.45;
 const OVERVIEW_EXIT = 0.7;
 // Size of a folded stage box, used to predict how wide the graph will be after folding.
-const FOLDED_SIZE = { w: 240, h: 90 };
+const FOLDED_SIZE = { w: 200, h: 110 };
+const OVERVIEW_SIZE = { w: 240, h: 150 };
+const OVERVIEW_GAP = { x: 60, y: 70 };
 const UNMEASURED_STAGE = { w: 600, h: 400 }; // a guess for a stage not yet laid out
 const DEFAULT_STAGE_GAP = 150;
 
 const capabilityCount = (n) => `${n} ${n === 1 ? 'capability' : 'capabilities'}`;
 
-const style = [
-  {
-    selector: 'node',
-    style: {
-      label: 'data(label)',
-      'font-family': FONT,
-      'font-size': 12,
-      'text-wrap': 'wrap',
-      'text-valign': 'center',
-      'text-halign': 'center',
-      color: COLORS.text,
-      'border-width': 1.5,
+// A folded stage shows its name above its capability count as a large figure, as in
+// the brand's dashboard tiles. Cytoscape draws one label at one size, so the tile's
+// text is drawn once onto a canvas in the page's (loaded) font and used as the node's
+// image. Drawn at 3x so it stays sharp when zoomed in.
+const tileCache = new Map();
+function tileImage(t, name, count, size, large) {
+  const key = `${name}|${count}|${size.w}|${size.h}|${large}`;
+  if (tileCache.has(key)) return tileCache.get(key);
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = size.w * scale;
+  canvas.height = size.h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.textBaseline = 'alphabetic';
+  const family = t.font;
+  const pad = large ? 18 : 14;
+  ctx.fillStyle = large ? t.ink : t.muted;
+  ctx.font = `${large ? 500 : 400} ${large ? 20 : 14}px ${family}`;
+  ctx.fillText(name, pad, pad + (large ? 18 : 12), size.w - 2 * pad);
+  ctx.fillStyle = t.ink;
+  ctx.font = `600 ${large ? 52 : 36}px ${family}`;
+  ctx.fillText(String(count), pad, size.h - pad - (large ? 22 : 18));
+  ctx.fillStyle = t.muted;
+  ctx.font = `400 ${large ? 15 : 12}px ${family}`;
+  ctx.fillText(count === 1 ? 'capability' : 'capabilities', pad, size.h - pad);
+  const url = canvas.toDataURL('image/png');
+  tileCache.set(key, url);
+  return url;
+}
+
+// The navy bar down a capability's left edge (Cytoscape has no per-side border).
+const leftBar = (color) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8"><rect width="4" height="8" fill="${color}"/></svg>`);
+
+function capabilityLabel(ele) {
+  const sf = ele.data('snowflake');
+  const db = ele.data('databricks');
+  const only = sf && !db ? 'Snowflake only' : db && !sf ? 'Databricks only' : '';
+  return only ? `${ele.data('label')}\n${only}` : ele.data('label');
+}
+
+function buildStyle(t) {
+  return [
+    {
+      selector: 'node',
+      style: {
+        label: 'data(label)',
+        'font-family': t.font,
+        'font-size': 14,
+        'font-weight': 400,
+        'text-wrap': 'wrap',
+        'text-valign': 'center',
+        'text-halign': 'center',
+        color: t.ink,
+        shape: 'rectangle',
+        'border-width': 1,
+        'border-color': t.line,
+        'background-color': t.panel,
+      },
     },
-  },
-  {
-    selector: 'node.question',
-    style: {
-      shape: 'round-rectangle',
-      width: 200,
-      height: 52,
-      'text-max-width': 184,
-      'background-color': COLORS.question,
-      'border-color': COLORS.question,
-      color: '#fff',
-      'font-weight': 600,
+    {
+      selector: 'node.question',
+      style: {
+        width: 210,
+        height: 58,
+        'text-max-width': 190,
+        'background-color': t.ink,
+        'border-color': t.ink,
+        color: '#fff',
+        'line-height': 1.3,
+      },
     },
-  },
-  { selector: 'node.question.current', style: { 'border-color': COLORS.current, 'border-width': 4 } },
-  { selector: 'node.question.editing', style: { 'border-color': COLORS.editing, 'border-width': 4 } },
-  {
-    // A lifecycle stage: a box around its questions and capability sets, titled above.
-    selector: 'node.stage',
-    style: {
-      shape: 'round-rectangle',
-      'background-color': COLORS.stageFill,
-      'border-color': COLORS.stageBorder,
-      'border-width': 1,
-      padding: 24,
-      label: 'data(label)',
-      'text-valign': 'top',
-      'text-halign': 'center',
-      'text-margin-y': -8,
-      'text-events': 'yes', // the title can be clicked
-      'font-size': 16,
-      'font-weight': 700,
-      color: COLORS.stageText,
+    {
+      // The question being asked: white, with a dashed navy outline.
+      selector: 'node.question.current',
+      style: { 'background-color': t.panel, color: t.ink, 'border-color': t.ink, 'border-width': 1.5, 'border-style': 'dashed' },
     },
-  },
-  {
-    selector: 'node.stage.folded',
-    style: {
-      width: FOLDED_SIZE.w,
-      height: FOLDED_SIZE.h,
-      padding: 0,
-      label: (ele) => `${ele.data('label')}\n${capabilityCount(ele.data('capabilityCount'))}`,
-      'text-valign': 'center',
-      'text-margin-y': 0,
-      'text-max-width': FOLDED_SIZE.w - 20,
-      'font-size': 18,
-      'line-height': 1.4,
-      'border-width': 2,
+    {
+      // A question being re-answered: white, with a solid navy outline.
+      selector: 'node.question.editing',
+      style: { 'background-color': t.panel, color: t.ink, 'border-color': t.ink, 'border-width': 2.5, 'border-style': 'solid' },
     },
-  },
-  // Stage overview (zoomed out): every stage is a box with large text; edges are unlabelled.
-  {
-    selector: 'node.stage.folded.overview',
-    style: { height: 130, 'font-size': 28, 'line-height': 1.25, 'text-max-width': FOLDED_SIZE.w - 20 },
-  },
-  { selector: 'edge.overview', style: { 'text-opacity': 0 } },
-  {
-    // A capability set: a group box around the capabilities one answer unlocks.
-    selector: 'node.set',
-    style: {
-      shape: 'round-rectangle',
-      'background-color': COLORS.setFill,
-      'border-color': COLORS.setBorder,
-      'border-style': 'dashed',
-      'border-width': 1.5,
-      padding: 10,
-      label: '',
+    {
+      // An open lifecycle stage: a light panel behind its questions and capabilities,
+      // headed by its name and capability count.
+      selector: 'node.stage',
+      style: {
+        'background-color': t.stageFill,
+        'border-color': t.line,
+        'border-width': 1,
+        padding: 22,
+        label: (ele) => `${ele.data('label')}   \u00b7   ${ele.data('answering') ? 'answering now' : capabilityCount(ele.data('openCount') ?? 0)}`,
+        'text-valign': 'top',
+        'text-halign': 'center',
+        'text-margin-y': -10,
+        'text-events': 'yes', // the title can be clicked
+        'font-size': 15,
+        'font-weight': 500,
+        color: t.ink,
+      },
     },
-  },
-  {
-    selector: 'node.end',
-    style: {
-      shape: 'round-rectangle',
-      'corner-radius': 14,
-      width: 64,
-      height: 28,
-      'background-color': COLORS.end,
-      'border-color': COLORS.end,
-      color: '#fff',
-      'font-size': 11,
-      'font-weight': 600,
+    {
+      selector: 'node.stage.folded',
+      style: {
+        width: FOLDED_SIZE.w,
+        height: FOLDED_SIZE.h,
+        padding: 0,
+        label: '',
+        'background-color': t.panel,
+        'background-image': (ele) => tileImage(t, ele.data('label'), ele.data('capabilityCount') ?? 0, FOLDED_SIZE, false),
+        'background-width': '100%',
+        'background-height': '100%',
+        'background-fit': 'none',
+      },
     },
-  },
-  {
-    selector: 'node.capability',
-    style: {
-      shape: 'cut-rectangle',
-      width: 180,
-      height: 58,
-      'text-max-width': 164,
-      'text-margin-y': -7,
-      'background-color': COLORS.capabilityFill,
-      'border-color': COLORS.capabilityBorder,
-      'font-weight': 600,
+    // Stage overview (zoomed out): every stage is a larger tile; edges carry no text.
+    {
+      selector: 'node.stage.folded.overview',
+      style: {
+        width: OVERVIEW_SIZE.w,
+        height: OVERVIEW_SIZE.h,
+        'background-image': (ele) => tileImage(t, ele.data('label'), ele.data('capabilityCount') ?? 0, OVERVIEW_SIZE, true),
+      },
     },
-  },
-  // With several background images, every per-image property must be a list.
-  { selector: 'node.capability.sf.db', style: badgeStyle([SF_BADGE, DB_BADGE], ['38%', '62%']) },
-  { selector: 'node.capability.sf.no-db', style: badgeStyle([SF_BADGE], ['50%']) },
-  { selector: 'node.capability.db.no-sf', style: badgeStyle([DB_BADGE], ['50%']) },
-  { selector: 'node.capability.selected', style: { 'border-width': 4 } },
-  {
-    selector: 'edge',
-    style: {
-      width: 1.5,
-      'curve-style': 'bezier',
-      'line-color': COLORS.edge,
-      'target-arrow-color': COLORS.edge,
-      'target-arrow-shape': 'triangle',
-      'arrow-scale': 0.9,
+    { selector: 'edge.overview', style: { 'text-opacity': 0 } },
+    {
+      // A capability set: an invisible container, so the answer's line runs straight
+      // to its capabilities.
+      selector: 'node.set',
+      style: { 'background-opacity': 0, 'border-width': 0, padding: 4, label: '' },
     },
-  },
-  {
-    // Answer edges carry the answer text.
-    selector: 'edge.answer',
-    style: {
-      label: 'data(label)',
-      'font-family': FONT,
-      'font-size': 10,
-      color: COLORS.text,
-      'text-wrap': 'wrap',
-      'text-max-width': 120,
-      'text-background-color': COLORS.edgeLabelBg,
-      'text-background-opacity': 1,
-      'text-background-padding': 2,
-      'text-background-shape': 'round-rectangle',
+    {
+      selector: 'node.end',
+      style: {
+        width: 70,
+        height: 34,
+        'background-color': t.ink,
+        'border-color': t.ink,
+        color: '#fff',
+        'font-weight': 500,
+      },
     },
-  },
-  // Hover cue for clickable nodes.
-  { selector: 'node.clickable.hover', style: { 'overlay-color': '#000', 'overlay-opacity': 0.06, 'overlay-padding': 4 } },
-];
+    {
+      selector: 'node.capability',
+      style: {
+        label: capabilityLabel,
+        width: 200,
+        height: (ele) => (ele.data('snowflake') && ele.data('databricks') ? 42 : 56),
+        'text-max-width': 176,
+        'text-halign': 'center',
+        'line-height': 1.35,
+        'border-color': t.line,
+        'background-image': leftBar(t.ink),
+        'background-width': 4,
+        'background-height': '100%',
+        'background-position-x': '0%',
+        'background-position-y': '0%',
+        'background-fit': 'none',
+        'background-repeat': 'no-repeat',
+      },
+    },
+    { selector: 'node.capability.selected', style: { 'background-color': t.ink, 'border-color': t.ink, color: '#fff' } },
+    {
+      // Lines run only across and down: out of the source, down a short trunk, then
+      // along their own run into the target.
+      selector: 'edge',
+      style: {
+        width: 1.4,
+        'curve-style': 'taxi',
+        'taxi-direction': 'rightward',
+        'taxi-turn': 22,
+        'taxi-turn-min-distance': 8,
+        'line-color': t.wire,
+        'target-arrow-shape': 'none',
+      },
+    },
+    {
+      // Answer edges carry the answer text on the run into their set.
+      selector: 'edge.answer',
+      style: {
+        // A target label sits on the edge's own run into its set, clear of the shared trunk.
+        'target-label': 'data(label)',
+        'font-family': t.font,
+        'font-size': 12.5,
+        color: t.muted,
+        'text-wrap': 'wrap',
+        'text-max-width': 124,
+        'text-background-color': t.panel,
+        'text-background-opacity': 1,
+        'text-background-padding': 3,
+        'text-background-shape': 'rectangle',
+        'target-text-offset': 70,
+      },
+    },
+    // Hover cue for clickable nodes.
+    { selector: 'node.clickable.hover', style: { 'overlay-color': t.ink, 'overlay-opacity': 0.06, 'overlay-padding': 3 } },
+  ];
+}
 
 function classesFor(node, state) {
   const c = [node.type];
@@ -234,17 +271,17 @@ function classesFor(node, state) {
   }
   if (node.type === 'capability') {
     c.push('clickable');
-    c.push(node.snowflake ? 'sf' : 'no-sf', node.databricks ? 'db' : 'no-db');
     if (state.deepDive === node.capabilityId) c.push('selected');
   }
   return c.join(' ');
 }
 
-export function mountGraphView(container, store, { fitButton } = {}) {
+export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, zoomLevel } = {}) {
+  const tokens = readTokens();
   const cy = window.cytoscape({
     container,
-    style,
-    minZoom: 0.05, // low enough for "Fit to view" to show the busiest journey
+    style: buildStyle(tokens),
+    minZoom: 0.05, // low enough for "Zoom to fit" to show the busiest journey
     maxZoom: 2.5,
     wheelSensitivity: 0.3,
     boxSelectionEnabled: false,
@@ -259,6 +296,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   let stageGap = DEFAULT_STAGE_GAP;
   let overview = false; // zoomed out: every stage folded into one box
   let anchor = null; // after the next layout, where to put the view (see setOverview)
+  let wrapped = false; // the overview is drawn in more than one row
 
   // The stages that must stay open: the current question's (the last stage once the
   // journey is complete) and the stage of a question being re-answered.
@@ -268,7 +306,8 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     const keep = new Set();
     const current = nextQuestion(content, journey);
     if (current) keep.add(current.stage);
-    else if (journey.steps.length) keep.add(stageOf(journey.steps.at(-1).questionId));
+    // The stage just answered stays open too, so its new capabilities stay in view.
+    if (journey.steps.length) keep.add(stageOf(journey.steps.at(-1).questionId));
     if (state.editing) keep.add(stageOf(state.editing));
     return keep;
   }
@@ -330,7 +369,15 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-  const markOverview = () => cy.batch(() => cy.elements().toggleClass('overview', overview));
+  // Mark overview elements, and give each open stage the count its title shows.
+  const markOverview = () => cy.batch(() => {
+    cy.elements().toggleClass('overview', overview);
+    cy.nodes('.stage').forEach((n) => {
+      if (n.data('folded')) return;
+      const count = n.descendants('.capability').length;
+      n.data({ openCount: count, answering: count === 0 && n.descendants('.question.current').nonempty() });
+    });
+  });
 
   // The stage box nearest the middle of the canvas: the one the reader is looking at.
   function stageInView() {
@@ -367,7 +414,9 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   function applyAnchor() {
     const a = anchor;
     anchor = null;
-    if (a.focus === 'fit') return fitAll();
+    // A wrapped overview moves the stages onto new rows, so there is no old spot to
+    // keep: show the whole overview instead.
+    if (a.focus === 'fit' || (overview && wrapped)) return fitAll();
     if (a.focus !== 'keep') {
       const node = cy.getElementById(stageNodeId(a.focus));
       if (node.empty()) return fitAll();
@@ -376,7 +425,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       const h = cy.height();
       let zoom = Math.min((w - 2 * PADDING) / bb.w, (h - 2 * PADDING) / bb.h, AUTO_ZOOM_MAX);
       zoom = Math.max(zoom, READABLE_ZOOM);
-      cy.animate({ zoom, center: { eles: node } }, { duration: 300, easing: 'ease-out' });
+      cy.animate({ zoom, center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
       return;
     }
     const node = a.stage ? cy.getElementById(stageNodeId(a.stage)) : cy.collection();
@@ -497,6 +546,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
         .forEach((c, i) => c.position(slots[i]));
     });
     const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
+    if (overview) wrapOverview(after);
     cy.nodes().forEach((n) => { if (!n.isParent() && before.has(n.id())) n.position(before.get(n.id())); });
     layout = cy.layout({
       name: 'preset',
@@ -522,6 +572,20 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     layout.run();
   }
 
+  // In the overview every stage is one box. When one row would be too small to read,
+  // put the boxes in rows instead, in journey order (design Decision 5).
+  function wrapOverview(positions) {
+    const order = journeyStages(store.get()).map(stageNodeId);
+    const boxes = order.map((id) => cy.getElementById(id)).filter((n) => n.nonempty());
+    wrapped = false;
+    if (boxes.length < 2) return;
+    const grid = overviewGrid(boxes.length, OVERVIEW_SIZE,
+      { w: Math.max(cy.width() - 2 * PADDING, 1), h: Math.max(cy.height() - 2 * PADDING, 1) }, OVERVIEW_GAP);
+    if (grid.rows <= 1) return;
+    wrapped = true;
+    boxes.forEach((n, i) => positions.set(n.id(), grid.positions[i]));
+  }
+
   // Keep the newest nodes in view: fit the whole graph if it stays readable,
   // otherwise centre on the newest nodes and the nodes leading to them.
   function follow(newNodes) {
@@ -537,14 +601,31 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     };
 
     let target = viewportFor(cy.elements());
-    if (target.zoom < AUTO_ZOOM_MIN && newNodes && newNodes.nonempty()) {
-      const focus = newNodes.union(newNodes.incomers('node'));
+    // With nothing new to show (a re-layout), follow the question being asked, or
+    // the last stage once the journey is complete.
+    const fresh = newNodes && newNodes.nonempty() ? newNodes
+      : cy.nodes('.question.current, .question.editing').union(cy.nodes('.end'));
+    if (target.zoom < AUTO_ZOOM_MIN && fresh.nonempty()) {
+      let focus = fresh.union(fresh.incomers('node'));
+      // Take in the stage boxes too, so their headings stay in view.
+      focus = focus.union(focus.ancestors('.stage'));
       target = viewportFor(focus);
       target.zoom = Math.max(Math.min(target.zoom, AUTO_ZOOM_MAX), AUTO_ZOOM_MIN);
       const bb = focus.boundingBox();
       target.pan = { x: w / 2 - target.zoom * (bb.x1 + bb.w / 2), y: h / 2 - target.zoom * (bb.y1 + bb.h / 2) };
+      // If that much doesn't fit, keep the newest nodes (the question being asked)
+      // on screen: centre on them across, and slide along so they sit inside the
+      // right-hand edge, giving up the older left-hand side of the view.
+      const nb = fresh.boundingBox();
+      const z = target.zoom;
+      if (z * bb.h > h - 2 * PADDING) target.pan.y = h / 2 - z * (nb.y1 + nb.h / 2);
+      if (z * bb.w > w - 2 * PADDING) {
+        const rightEdge = w - 2 * PADDING;
+        if (target.pan.x + z * nb.x2 > rightEdge) target.pan.x = rightEdge - z * nb.x2;
+        if (target.pan.x + z * nb.x1 < PADDING) target.pan.x = PADDING - z * nb.x1;
+      }
     }
-    cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: 300, easing: 'ease-out' });
+    cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: DURATION, easing: 'ease-out' });
   }
 
   // When the deep dive opens beside the graph, the canvas narrows: once it has,
@@ -557,7 +638,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       if (node.empty() || !container.offsetWidth) return;
       const bb = node.renderedBoundingBox();
       const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
-      if (!inside) cy.animate({ center: { eles: node } }, { duration: 300, easing: 'ease-out' });
+      if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
     }));
   }
 
@@ -569,7 +650,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       setOverview(true, 'fit');
       return;
     }
-    cy.animate({ fit: { eles: cy.elements(), padding: PADDING } }, { duration: 300, easing: 'ease-out' });
+    cy.animate({ fit: { eles: cy.elements(), padding: PADDING } }, { duration: DURATION, easing: 'ease-out' });
   }
 
   // Clicks
@@ -610,6 +691,31 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   });
 
   fitButton?.addEventListener('click', fitAll);
+
+  // Zoom buttons: zoom about the middle of the canvas. Crossing the readable
+  // threshold switches the stage overview, as the wheel does.
+  function zoomBy(factor) {
+    const zoom = Math.min(Math.max(cy.zoom() * factor, cy.minZoom()), cy.maxZoom());
+    if (!overview && zoom < READABLE_ZOOM && cy.nodes('.stage').nonempty()) {
+      cy.zoom({ level: zoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+      setOverview(true);
+      return;
+    }
+    if (overview && zoom > OVERVIEW_EXIT) {
+      cy.zoom({ level: zoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+      setOverview(false);
+      return;
+    }
+    cy.animate({ zoom: { level: zoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } },
+      { duration: REDUCED_MOTION ? 0 : 150, easing: 'ease-out' });
+  }
+  zoomIn?.addEventListener('click', () => zoomBy(1.25));
+  zoomOut?.addEventListener('click', () => zoomBy(0.8));
+  const showLevel = () => {
+    if (zoomLevel) zoomLevel.textContent = overview ? 'Stage overview' : `${Math.round(cy.zoom() * 100)}%`;
+  };
+  cy.on('zoom', showLevel);
+  cy.on('layoutstop', showLevel);
 
   // Keep the canvas sized to its container (e.g. when the panel layout changes).
   new ResizeObserver(() => cy.resize()).observe(container);

@@ -52,6 +52,14 @@ export function checkContent(content) {
     if (q.hint !== undefined && !isNonEmptyString(q.hint)) {
       problems.push(`${where}: hint must be a non-empty string if present.`);
     }
+    // The key phrase is picked out in the question's headline, so it must be part of the prompt, once.
+    if (q.keyPhrase !== undefined) {
+      if (!isNonEmptyString(q.keyPhrase)) {
+        problems.push(`${where}: keyPhrase must be a non-empty string if present.`);
+      } else if (typeof q.prompt === 'string' && q.prompt.split(q.keyPhrase).length !== 2) {
+        problems.push(`${where}: keyPhrase "${q.keyPhrase}" must appear exactly once in the prompt.`);
+      }
+    }
 
     if (!SELECTION_MODES.includes(q.selection)) {
       problems.push(`${where}: selection must be "single" or "multi".`);

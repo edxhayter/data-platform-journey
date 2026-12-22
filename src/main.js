@@ -16,7 +16,7 @@ function inFrame() {
   }
 }
 
-/** Shows "Open full screen" inside a frame, with the current journey in its link. */
+/** Shows "Open in new tab" inside a frame, with the current journey in its link. */
 function mountFullScreenLink(link, store) {
   if (!link || !inFrame()) return;
   const update = () => {
@@ -64,13 +64,26 @@ async function main() {
     return;
   }
 
-  // A journey carried in the address ("#j=...", from "Open full screen").
+  // The graph measures its labels in the brand font, so wait for it before the first
+  // layout. Never wait more than 1.5 s: after that, draw anyway and lay out again
+  // when the font arrives (design Decision 2).
+  const fontReady = document.fonts?.load('400 14px Lexend') ?? Promise.resolve();
+  const fontInTime = await Promise.race([
+    fontReady.then(() => true, () => true),
+    new Promise((resolve) => { setTimeout(() => resolve(false), 1500); }),
+  ]);
+
+  // A journey carried in the address ("#j=...", from "Open in new tab").
   const carried = journeyFromHash(window.location.hash);
   const store = createStore(content, carried === null ? {} : { journey: decodeJourney(content, carried) });
   mountQuestionPanel(document.getElementById('question-panel'), store);
   const graph = mountGraphView(document.getElementById('graph'), store, {
     fitButton: document.getElementById('fit-button'),
+    zoomIn: document.getElementById('zoom-in'),
+    zoomOut: document.getElementById('zoom-out'),
+    zoomLevel: document.getElementById('zoom-level'),
   });
+  if (!fontInTime) fontReady.then(() => graph.show(), () => {});
   mountDeepDive(document.getElementById('deep-dive'), store);
   mountJourneyList(document.getElementById('panel-list'), store);
   mountViewSwitch({

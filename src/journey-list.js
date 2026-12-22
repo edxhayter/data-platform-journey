@@ -23,10 +23,10 @@ export function mountJourneyList(root, store) {
         : el('button', {
           type: 'button',
           class: 'jl-reanswer',
-          'aria-label': `Change your answer to: ${q.prompt}`,
+          'aria-label': `Edit: ${q.prompt}`,
           'aria-pressed': editing ? 'true' : 'false',
           onclick: () => store.openForReanswer(q.questionId),
-        }, editing ? 'Changing…' : 'Change answer'));
+        }, editing ? 'Editing\u2026' : 'Edit'));
 
     const answers = q.answers.length
       ? el('ul', { class: 'jl-answers' },
@@ -52,7 +52,7 @@ export function mountJourneyList(root, store) {
       ...list.stages.map((stage) => el('section', { class: 'jl-stage' },
         el('h2', { class: 'jl-stage-title' }, stage.stage),
         el('ol', { class: 'jl-questions' }, ...stage.questions.map((q) => renderQuestion(q, state))))),
-      list.complete ? el('p', { class: 'jl-complete' }, 'Journey complete.') : null,
+      list.complete ? el('p', { class: 'jl-complete' }, 'All questions answered') : null,
     ].filter(Boolean));
   }
 

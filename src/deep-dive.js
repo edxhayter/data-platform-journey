@@ -1,5 +1,6 @@
 // Deep-dive panel: side-by-side Snowflake and Databricks detail for one capability.
 import { capabilityReasons, everyAnswerQuestions } from './engine.js';
+import { SHOW_LOGOS, LOGO_FILES } from './config.js';
 
 export const EVERY_JOURNEY = 'Every data platform needs this, so it\u2019s part of every journey.';
 
@@ -19,22 +20,40 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function renderPlatform({ key, name }, entry) {
-  const column = el('section', { class: `dd-platform dd-${key}`, 'aria-label': name },
-    el('h3', { class: 'dd-platform-name' }, name));
-  if (!entry) {
-    column.append(el('p', { class: 'dd-none' }, 'No direct equivalent'));
-    return column;
-  }
-  column.append(...[
-    el('p', { class: 'dd-products' }, entry.products.join(', ')),
-    el('p', { class: 'dd-summary' }, entry.summary),
-    entry.note ? el('p', { class: 'dd-note' }, el('strong', {}, 'Note: '), entry.note) : null,
-    el('ul', { class: 'dd-links' },
-      ...entry.links.map((link) =>
-        el('li', {}, el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, link.label)))),
-  ].filter(Boolean));
-  return column;
+// The comparison: one grid of rows (Product, How it works, Note, Docs), so each row
+// lines up across both platforms. A row both platforms lack is left out.
+function renderMatrix(capability) {
+  const heading = ({ key, name }) => el('h3', { class: `dd-platform-name dd-${key}` },
+    SHOW_LOGOS ? el('img', { class: 'dd-logo', src: LOGO_FILES[key], alt: '' }) : null, name);
+  const cell = ({ key, name }, row) => {
+    const entry = capability[key];
+    if (!entry) return el('div', { class: `dd-cell dd-${key}` }, row === 'product' ? el('p', { class: 'dd-none' }, el('span', { class: 'visually-hidden' }, `${name}: `), 'No direct equivalent') : null);
+    const value = {
+      product: () => el('p', { class: 'dd-products' }, entry.products.join(', ')),
+      how: () => el('p', { class: 'dd-summary' }, entry.summary),
+      note: () => (entry.note ? el('p', { class: 'dd-note' }, entry.note) : null),
+      docs: () => el('ul', { class: 'dd-links' },
+        ...entry.links.map((link) => el('li', {}, el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, link.label)))),
+    }[row]();
+    // Read in order, a cell would not say whose it is: name the platform for screen readers.
+    return el('div', { class: `dd-cell dd-${key}` }, el('span', { class: 'visually-hidden' }, `${name}: `), value);
+  };
+  const has = (row) => PLATFORMS.some(({ key }) => {
+    const e = capability[key];
+    if (!e) return false;
+    return row === 'note' ? Boolean(e.note) : row === 'docs' ? e.links.length > 0 : true;
+  });
+  const rows = [['product', 'Product'], ['how', 'How it works'], ['note', 'Note'], ['docs', 'Docs']]
+    .filter(([row]) => row === 'product' || has(row));
+  return el('div', { class: 'dd-matrix' },
+    ...PLATFORMS.map(heading),
+    ...rows.flatMap(([row, label]) => [el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))]));
+}
+
+// The stage where the capability first comes into this journey, for the crumbs.
+function stageOf(state, capabilityId) {
+  const first = capabilityReasons(state.content, state.journey, capabilityId)[0];
+  return first ? state.content.questions.find((q) => q.id === first.questionId)?.stage : undefined;
 }
 
 export function mountDeepDive(root, store) {
@@ -53,23 +72,24 @@ export function mountDeepDive(root, store) {
     const everyAnswer = new Set(everyAnswerQuestions(state.content, state.journey, capability.id));
     const reasons = capabilityReasons(state.content, state.journey, capability.id)
       .filter((r) => !everyAnswer.has(r.questionId));
+    const stage = stageOf(state, capability.id);
     const closeButton = el('button', {
       type: 'button', class: 'dd-close', 'aria-label': 'Close', onclick: () => store.closeDeepDive(),
     }, '\u00d7');
 
     root.replaceChildren(
       el('header', { class: 'dd-header' },
-        el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
+        el('p', { class: 'dd-crumbs' }, stage ? `${stage}  /  ${capability.name}` : capability.name),
         closeButton),
+      el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
+      el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
       el('p', { class: 'dd-intro' }, capability.summary),
       el('div', { class: 'dd-why' },
-        el('h3', {}, 'Why it\u2019s here'),
+        el('h3', {}, 'Why you\u2019re seeing this'),
         everyAnswer.size ? el('p', { class: 'dd-every' }, EVERY_JOURNEY) : null,
         reasons.length ? el('ul', {},
           ...reasons.map((r) => el('li', {}, `${r.prompt} `, el('strong', {}, r.label)))) : null),
-      el('div', { class: 'dd-columns' },
-        ...PLATFORMS.map((p) => renderPlatform(p, capability[p.key]))),
-      el('p', { class: 'dd-date' }, 'As of end of 2026'),
+      renderMatrix(capability),
     );
     root.setAttribute('aria-labelledby', 'dd-title');
     const wasHidden = root.hidden;

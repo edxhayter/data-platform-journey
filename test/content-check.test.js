@@ -300,3 +300,29 @@ test('consecutive questions may share a stage', () => {
   c.questions[1].stage = 'Get it in';
   assert.deepEqual(checkContent(c), []);
 });
+
+test('a question with a key phrase from its prompt is allowed', () => {
+  const c = validContent();
+  c.questions[0].prompt = 'Once it is running, what do you want to keep an eye on?';
+  c.questions[0].keyPhrase = 'keep an eye on';
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('an empty or non-string key phrase is reported', () => {
+  for (const keyPhrase of ['', '   ', 42]) {
+    const c = validContent();
+    c.questions[0].keyPhrase = keyPhrase;
+    assert.ok(hasProblem(checkContent(c), 'Question "q1"', 'keyPhrase'), `keyPhrase ${JSON.stringify(keyPhrase)}`);
+  }
+});
+
+test('a key phrase missing from the prompt, or in it twice, is reported', () => {
+  const missing = validContent();
+  missing.questions[0].prompt = 'How does your data arrive?';
+  missing.questions[0].keyPhrase = 'keep an eye on';
+  assert.ok(hasProblem(checkContent(missing), 'Question "q1"', 'exactly once'));
+  const twice = validContent();
+  twice.questions[0].prompt = 'Is data in the same place as data out?';
+  twice.questions[0].keyPhrase = 'data';
+  assert.ok(hasProblem(checkContent(twice), 'Question "q1"', 'exactly once'));
+});
