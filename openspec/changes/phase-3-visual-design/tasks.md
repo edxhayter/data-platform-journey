@@ -17,7 +17,7 @@
 ## 3. Question panel
 
 - [x] 3.1 Add the optional `keyPhrase` field to the content check (non-empty, appears exactly once in the prompt) with unit tests for valid, empty, missing-from-prompt and repeated cases; verify with `npm test` and `npm run check`
-- [ ] 3.2 Propose a key phrase for each question, agree them with the owner, and add them to `content/questions.json`; verify with `npm run check`
+- [x] 3.2 Propose a key phrase for each question, agree them with the owner, and add them to `content/questions.json`; verify with `npm run check`
 - [x] 3.3 Lay out the panel as in the mock-up: scope line (question number, stage, progress strip with a "Stage N of 7: <stage>" text equivalent, "Choose one" or "Choose all that apply"), light headline with the key phrase in `<strong>`, square options with descriptions, outlined Back, navy Next with a long arrow; verify against the mock-up at 1440 px and by a check on the scope text for question 9
 - [x] 3.4 Change "Restart" to "Start over" and the completion message to "All questions answered"; verify by completing the busiest journey in a browser check
 - [x] 3.5 Phone and iframe layout of the panel: two-column options without descriptions below 800 px, full-width Back and Next row, single column below 480 px; verify at 760 × 600 and 390 px with no sideways scrolling
