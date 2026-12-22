@@ -42,18 +42,17 @@ Each stage has one question (Prepare it and Protect it have two). The brainstorm
 
 | # | Stage | Question (draft) | Mode | Answers -> capabilities |
 |---|---|---|---|---|
-| 1 | Get it in | How does your data arrive? | multi | Files through the day -> file loading (landing areas as a platform note); Records within seconds -> streaming ingestion; In tools someone else runs -> managed connectors |
-| 2 | Store it | Will other tools need the same tables? | single | Yes, keep it open -> catalog, open table formats; No, just this platform -> catalog |
-| 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; Only what changed -> change tracking; On a schedule or trigger -> orchestration |
+| 1 | Get it in | How does your data arrive? | multi | Files through the day -> file loading (landing areas as a platform note); Records within seconds -> streaming ingestion; From systems like Salesforce -> managed connectors |
+| 2 | Store it | Will other tools need to read the same tables? | single | Yes, other tools too -> catalog, open table formats; No, just this platform -> catalog |
+| 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; Only process what changed -> change tracking; Neither of these; every answer -> orchestration |
 | 4 | Prepare it | What matters when preparing data? | multi | Stop bad rows -> data quality rules; We write Python -> Python on the platform |
 | 5 | Prepare it | Do you have approval to use AI tools on your data? | single | Yes -> AI-assisted development; Not yet -> (straight on) |
-| 6 | Query it | How many people query, and how fast? | single | Every answer -> warehouse (automatic sizing is a platform note in its deep dive) |
-| 7 | Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> efficient cloning |
-| 8 | Protect it | Is there data not everyone should see? | single | Yes -> masking and row filters; No -> (straight on) |
-| 9 | Use it | What do people do with the data? | multi | Dashboards -> dashboards, semantic layer; Ask in plain English -> natural-language questions, semantic layer; Simple apps -> data apps; Apps that save records -> operational database; Share outside the team -> data sharing |
-| 10 | Watch it | Once it's running, what do you watch? | multi | Spending -> cost management; Jobs failing or slow -> pipeline monitoring |
+| 6 | Query it, Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> efficient cloning; None of these; every answer -> warehouse |
+| 7 | Protect it | Is there data not everyone should see? | single | Yes -> masking and row filters; No -> (straight on) |
+| 8 | Use it | What do people do with the data? | multi | Dashboards -> dashboards, semantic layer; Ask in plain English -> natural-language questions, semantic layer; Simple apps -> data apps; Apps that save records -> operational database; Share outside the team -> data sharing |
+| 9 | Watch it | Once it's running, what do you watch? | multi | Spending -> cost management; Jobs failing or slow -> pipeline monitoring |
 
-The wording above is a draft. Final wording is written and reviewed in the tasks. Questions 7 and 9 may need a "None of these" answer so that a reader is never forced to pick something that does not fit. That is decided while drafting.
+The wording above is a draft. Final wording is written and reviewed in the tasks. Questions 6 and 8 may need a "None of these" answer so that a reader is never forced to pick something that does not fit. That is decided while drafting.
 
 ### 4. Capability inventory (product names to be verified)
 
@@ -94,7 +93,7 @@ Every answer to the storage question adds a tag that the catalog listens to, so 
 
 ### 6. "Every answer unlocks it" is done with a shared tag
 
-The catalog (question 2) and the warehouse (question 5) must appear whatever the reader picks. Each answer of those questions adds a shared tag (`stored`, `queried`) as well as its own. No engine change is needed.
+The catalog (question 2), orchestration (question 3) and the warehouse (question 6) must appear whatever the reader picks: every platform needs them, so a question about them would be a formality. Each answer of those questions adds a shared tag (`stored`, `orchestration`, `queried`) as well as its own. No engine change is needed. (The owner review dropped the separate Query it question, whose answers all led to the warehouse.)
 
 ### 7. The semantic layer is unlocked by two answers
 
@@ -145,7 +144,7 @@ Whether a team may use AI tools on its data is a policy decision, not a technica
 
 ## Risks / Trade-offs
 
-- **Graph size.** A reader who ticks everything gets 10 questions and 23 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
+- **Graph size.** A reader who ticks everything gets 9 questions and 23 capabilities. That may not be readable even with "fit to view". → A browser check of the busiest journey is a task. If it is not readable, the fix is a phase 3 layout change, not fewer capabilities.
 - **Product names change.** Several names are recent (Openflow, Zerobus Ingest, Lakebase, Snowflake Postgres, Adaptive Compute, metric views). → Each fact card records what was checked and when. The site already says "As of end of 2026".
 - **Fairness.** A side-by-side panel invites comparison. → Write-ups follow the same structure for both platforms, and differences go in notes, without judgement.
 - **Forced answers.** A multi-select question with no answer that fits makes the reader pick something false. → Add "None of these" where needed (Decision 3).

@@ -6,13 +6,12 @@ Phase 1 proved the graph experience on dummy content. The tool is only useful on
 
 ## What Changes
 
-- Replace the dummy content with 10 questions that follow the data lifecycle, and 23 capabilities:
-  - **Get it in:** how data arrives (files through the day, records within seconds, data in tools someone else runs).
-  - **Store it:** whether other tools need the same tables. Every answer unlocks the catalog; "keep it open" also unlocks open table formats.
-  - **Keep it fresh:** tables that update themselves, or jobs that run on a schedule or a trigger.
-  - **Prepare it** (2 questions): only what changed, stopping bad rows, writing Python; and whether the team has approval to use AI tools to help build.
-  - **Query it:** how many people query and how fast. Every answer unlocks the warehouse. Automatic sizing (serverless) is a call-out in the warehouse deep dive.
-  - **Protect it** (2 questions): safety nets (going back in time, testing on a copy), and data not everyone should see.
+- Replace the dummy content with 9 questions that follow the data lifecycle, and 23 capabilities:
+  - **Get it in:** how data arrives (files through the day, records within seconds, straight from systems like Salesforce).
+  - **Store it:** whether other tools need to read the same tables. Every answer unlocks the catalog; "Yes, other tools too" also unlocks open table formats.
+  - **Keep it fresh:** tables that update themselves, or processing only what changed. Every answer unlocks orchestration, because every platform needs something to run the steps.
+  - **Prepare it** (2 questions): stopping bad rows, writing Python; and whether the team has approval to use AI tools to help build.
+  - **Query it and protect it** (2 questions): every answer to the first question unlocks the warehouse (no question of its own, because every journey needs one; automatic sizing is a call-out in its deep dive). The questions cover safety nets (going back in time, testing on a copy), and data not everyone should see.
   - **Use it:** dashboards, plain-English questions, simple apps, apps that save records, sharing outside the team. Dashboards and plain-English questions both unlock the semantic layer. The dashboards write-up is kept brief.
   - **Watch it:** spending, and jobs that fail or run slow.
 - Add three optional content fields:

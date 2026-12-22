@@ -57,9 +57,6 @@ const LAYOUT = {
   // An answer that goes straight on skips the set column, so give it two ranks
   // of length: every answer label then gets the same room.
   minLen: (edge) => (edge.data('skip') ? 2 : 1),
-  // dagre stacks a question's answers bottom to top; mirror the graph so they
-  // read top to bottom in the order the question lists them.
-  transform: (node, pos) => ({ x: pos.x, y: -pos.y }),
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
@@ -276,7 +273,14 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   function runLayout(newNodes) {
     layout?.stop();
-    layout = cy.layout(LAYOUT);
+    // dagre stacks a question's answers bottom to top in the order it receives
+    // them, but keeps the cards inside a set in order. So feed it the top-level
+    // elements in reverse and each set's cards forwards, next to their set: both
+    // then read top to bottom in content order.
+    const index = new Map(cy.elements().map((ele, i) => [ele.id(), i]));
+    const key = (ele) =>
+      ele.isNode() && ele.isChild() ? -index.get(ele.parent().id()) + index.get(ele.id()) / 1e6 : -index.get(ele.id());
+    layout = cy.layout({ ...LAYOUT, sort: (a, b) => key(a) - key(b) });
     layout.one('layoutstop', () => follow(newNodes));
     layout.run();
   }

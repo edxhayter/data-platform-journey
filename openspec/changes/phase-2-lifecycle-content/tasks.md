@@ -17,7 +17,7 @@
 
 ## 4. Questions
 
-- [x] 4.1 Write the 10 questions in `content/questions.json` in lifecycle order (design Decision 3): prompt, mode, hint where a term needs explaining, and answers with a label (at most 30 characters), a description and tags. Use the shared tags `stored` and `queried` (Decision 6) and the `semantic` tag on both Use it answers (Decision 7). Decide where "None of these" is needed.
+- [x] 4.1 Write the 10 questions (9 after the owner review in 7.1) in `content/questions.json` in lifecycle order (design Decision 3): prompt, mode, hint where a term needs explaining, and answers with a label (at most 30 characters), a description and tags. Use the shared tags `stored` and `queried` (Decision 6) and the `semantic` tag on both Use it answers (Decision 7). Decide where "None of these" is needed.
 - [x] 4.2 Replace `content/capabilities.json` with the capabilities from Decision 4: id, name, one-line summary and tags, with placeholder summaries and platform entries. Done when: `npm run check` passes and every capability can appear.
 
 ## 5. Fact cards (one stage at a time)
@@ -41,7 +41,7 @@ Drafts are written with the `ed-writing-style` skill from the agreed points only
 
 ## 7. Review
 
-- [ ] 7.1 The project owner reviews all question wording (including reworking Query it, whose answers now all unlock only the warehouse), answer labels, descriptions and hints. Apply their edits.
+- [x] 7.1 The project owner reviews all question wording (including reworking Query it, whose answers now all unlock only the warehouse), answer labels, descriptions and hints. Apply their edits.
 - [ ] 7.2 The project owner reads every deep dive in the browser, start to finish, for overload and fairness. Apply their edits.
 
 ## 8. Verify
