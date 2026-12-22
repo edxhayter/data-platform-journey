@@ -7,10 +7,10 @@
 
 ## 2. Engine
 
-- [ ] 2.1 Add stage nodes to `buildGraph`: one per stage in journey order, parent of that stage's question nodes and capability sets. Unit tests: two questions in one stage share one stage node; the stage order follows the journey. Done when: `npm test` passes.
-- [ ] 2.2 Add folding: `buildGraph(content, journey, { folded })` removes everything inside each folded stage, marks the stage folded with its capability count, and re-points and de-duplicates the edges crossing its border. Unit tests: folding a middle stage, folding the first stage, a folded stage's count, and no dangling edges. Done when: `npm test` passes.
-- [ ] 2.3 Add the "every answer of an asked question brings it in" check for a capability. Unit tests: the catalog is reported, and a capability brought in by one answer is not. Done when: `npm test` passes.
-- [ ] 2.4 Add `buildList(content, journey)`, giving stages, then questions, then chosen answers, then the capabilities each answer brings in for the first time, and marking the current question and completion. Unit tests mirror the `journey-list` scenarios. Done when: `npm test` passes.
+- [x] 2.1 Add stage nodes to `buildGraph`: one per stage in journey order, parent of that stage's question nodes and capability sets. Unit tests: two questions in one stage share one stage node; the stage order follows the journey. Done when: `npm test` passes.
+- [x] 2.2 Add folding: `buildGraph(content, journey, { folded })` removes everything inside each folded stage, marks the stage folded with its capability count, and re-points and de-duplicates the edges crossing its border. Unit tests: folding a middle stage, folding the first stage, a folded stage's count, and no dangling edges. Done when: `npm test` passes.
+- [x] 2.3 Add the "every answer of an asked question brings it in" check for a capability. Unit tests: the catalog is reported, and a capability brought in by one answer is not. Done when: `npm test` passes.
+- [x] 2.4 Add `buildList(content, journey)`, giving stages, then questions, then chosen answers, then the capabilities each answer brings in for the first time, and marking the current question and completion. Unit tests mirror the `journey-list` scenarios. Done when: `npm test` passes.
 
 ## 3. Graph view
 

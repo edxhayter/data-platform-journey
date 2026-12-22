@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startJourney, restart, tagsOf, eligible, nextQuestion, isComplete, answer, chosenAnswers,
-  capabilityReasons, buildGraph,
+  capabilityReasons, buildGraph, everyAnswerQuestions, buildList,
 } from '../src/engine.js';
 
 // Fixture covering the awkward cases: multi-select, any/all rules, a skipped
@@ -271,7 +271,7 @@ describe('graph', () => {
     assert.equal(nodeIds.size, g.nodes.length);
     assert.equal(new Set(g.edges.map((e) => e.id)).size, g.edges.length);
     for (const e of g.edges) assert.ok(nodeIds.has(e.source) && nodeIds.has(e.target), e.id);
-    for (const n of g.nodes.filter((x) => x.parent)) assert.equal(node(g, n.parent).type, 'set', n.id);
+    for (const n of g.nodes.filter((x) => x.parent)) assert.ok(['set', 'stage'].includes(node(g, n.parent).type), n.id);
     // Sets are listed before their children, so they can be added in one go.
     g.nodes.forEach((n, i) => { if (n.parent) assert.ok(g.nodes.findIndex((x) => x.id === n.parent) < i); });
   });
@@ -287,5 +287,164 @@ describe('capability reasons', () => {
   });
   test('is empty for a capability not in the journey', () => {
     assert.deepEqual(capabilityReasons(content, startJourney(), 'stream'), []);
+  });
+});
+
+// Fixture with stages: two questions share "Prepare", and "store" is unlocked by
+// every answer of its question (like the catalog in the real content).
+const staged = {
+  questions: [
+    { id: 'in', prompt: 'Arrive?', stage: 'Get', selection: 'multi', answers: [
+      { id: 'files', label: 'Files', tags: ['files'] },
+      { id: 'stream', label: 'Stream', tags: ['stream'] },
+    ] },
+    { id: 'keep', prompt: 'Keep?', stage: 'Store', selection: 'single', answers: [
+      { id: 'open', label: 'Open', tags: ['stored', 'open'] },
+      { id: 'closed', label: 'Closed', tags: ['stored'] },
+    ] },
+    { id: 'quality', prompt: 'Quality?', stage: 'Prepare', selection: 'single', answers: [
+      { id: 'yes', label: 'Yes', tags: ['quality'] },
+      { id: 'no', label: 'No', tags: [] },
+    ] },
+    { id: 'python', prompt: 'Python?', stage: 'Prepare', selection: 'single', answers: [
+      { id: 'yes', label: 'Yes', tags: ['python'] },
+      { id: 'no', label: 'No', tags: [] },
+    ] },
+    { id: 'use', prompt: 'Use?', stage: 'Use', selection: 'single', answers: [
+      { id: 'dash', label: 'Dashboards', tags: ['dash'] },
+      { id: 'none', label: 'Nothing', tags: [] },
+    ] },
+  ],
+  capabilities: [
+    { id: 'load', name: 'File loading', tags: ['files'], snowflake: {}, databricks: {} },
+    { id: 'ingest', name: 'Streaming', tags: ['stream'], snowflake: {}, databricks: {} },
+    { id: 'catalog', name: 'Catalog', tags: ['stored'], snowflake: {}, databricks: {} },
+    { id: 'formats', name: 'Open formats', tags: ['open'], snowflake: {}, databricks: {} },
+    { id: 'dq', name: 'Data quality', tags: ['quality'], snowflake: {}, databricks: {} },
+    { id: 'py', name: 'Python', tags: ['python'], snowflake: {}, databricks: {} },
+    { id: 'dash', name: 'Dashboards', tags: ['dash'], snowflake: {}, databricks: {} },
+  ],
+};
+const runStaged = (...steps) => steps.reduce((j, [q, ids]) => answer(staged, j, q, ids), startJourney());
+const fullStaged = () => runStaged(['in', ['files', 'stream']], ['keep', ['open']], ['quality', ['yes']], ['python', ['no']], ['use', ['dash']]);
+
+describe('stages', () => {
+  const node = (g, id) => g.nodes.find((n) => n.id === id);
+
+  test('questions and their sets sit in a box for their stage; capabilities stay in their sets', () => {
+    const g = buildGraph(staged, runStaged(['in', ['files']]));
+    assert.equal(node(g, 'q:in').parent, 'st:Get');
+    assert.equal(node(g, 's:in:files').parent, 'st:Get');
+    assert.equal(node(g, 'c:load').parent, 's:in:files');
+    assert.equal(node(g, 'q:keep').parent, 'st:Store');
+  });
+
+  test('two questions in one stage share one stage box', () => {
+    const g = buildGraph(staged, fullStaged());
+    assert.equal(g.nodes.filter((n) => n.id === 'st:Prepare').length, 1);
+    assert.equal(node(g, 'q:quality').parent, 'st:Prepare');
+    assert.equal(node(g, 'q:python').parent, 'st:Prepare');
+  });
+
+  test('stage boxes follow journey order and come before their contents', () => {
+    const g = buildGraph(staged, fullStaged());
+    assert.deepEqual(g.nodes.filter((n) => n.type === 'stage').map((n) => n.id), ['st:Get', 'st:Store', 'st:Prepare', 'st:Use']);
+    g.nodes.forEach((n, i) => { if (n.parent) assert.ok(g.nodes.findIndex((x) => x.id === n.parent) < i, n.id); });
+  });
+});
+
+describe('folding stages', () => {
+  const node = (g, id) => g.nodes.find((n) => n.id === id);
+  const valid = (g) => {
+    const ids = new Set(g.nodes.map((n) => n.id));
+    assert.equal(ids.size, g.nodes.length);
+    assert.equal(new Set(g.edges.map((e) => e.id)).size, g.edges.length);
+    for (const e of g.edges) assert.ok(ids.has(e.source) && ids.has(e.target), `dangling ${e.id}`);
+    for (const n of g.nodes) if (n.parent) assert.ok(ids.has(n.parent), `orphan ${n.id}`);
+  };
+
+  test('folding a middle stage removes its contents and re-points edges at its box', () => {
+    const g = buildGraph(staged, fullStaged(), { folded: ['Prepare'] });
+    valid(g);
+    assert.equal(node(g, 'q:quality'), undefined);
+    assert.equal(node(g, 'c:dq'), undefined);
+    assert.equal(node(g, 'st:Prepare').folded, true);
+    // Into the folded stage from Store's set, and out of it to the Use question.
+    assert.ok(g.edges.some((e) => e.source === 's:keep:open' && e.target === 'st:Prepare'));
+    assert.ok(g.edges.some((e) => e.source === 'st:Prepare' && e.target === 'q:use'));
+    // Edges inside the stage are gone.
+    assert.ok(!g.edges.some((e) => e.source === 'st:Prepare' && e.target === 'st:Prepare'));
+  });
+
+  test('folding the first stage merges its outgoing edges into one', () => {
+    const g = buildGraph(staged, fullStaged(), { folded: ['Get'] });
+    valid(g);
+    const out = g.edges.filter((e) => e.source === 'st:Get');
+    assert.deepEqual(out.map((e) => e.target), ['q:keep']);
+  });
+
+  test('a folded stage counts the capabilities it holds', () => {
+    const g = buildGraph(staged, fullStaged(), { folded: ['Get', 'Prepare'] });
+    assert.equal(node(g, 'st:Get').capabilityCount, 2);
+    assert.equal(node(g, 'st:Prepare').capabilityCount, 1);
+    valid(g);
+  });
+
+  test('folding adjacent stages joins them directly', () => {
+    const g = buildGraph(staged, fullStaged(), { folded: ['Store', 'Prepare'] });
+    valid(g);
+    assert.ok(g.edges.some((e) => e.source === 'st:Store' && e.target === 'st:Prepare'));
+  });
+
+  test('a single answer edge into a folded stage keeps its label', () => {
+    const g = buildGraph(staged, fullStaged(), { folded: ['Use'] });
+    valid(g);
+    const into = g.edges.filter((e) => e.target === 'st:Use');
+    assert.deepEqual(into.map((e) => e.label), ['No']);
+  });
+
+  test('folding nothing, or a stage not in the journey, leaves the graph unchanged', () => {
+    const j = runStaged(['in', ['files']]);
+    assert.deepEqual(buildGraph(staged, j, { folded: ['Use'] }), buildGraph(staged, j));
+  });
+});
+
+describe('every-answer questions', () => {
+  test('a capability every answer of an asked question brings in is reported', () => {
+    assert.deepEqual(everyAnswerQuestions(staged, fullStaged(), 'catalog'), ['keep']);
+  });
+  test('a capability brought in by one answer is not', () => {
+    assert.deepEqual(everyAnswerQuestions(staged, fullStaged(), 'formats'), []);
+    assert.deepEqual(everyAnswerQuestions(staged, fullStaged(), 'load'), []);
+  });
+  test('an unasked question does not count', () => {
+    assert.deepEqual(everyAnswerQuestions(staged, runStaged(['in', ['files']]), 'catalog'), []);
+  });
+});
+
+describe('journey list', () => {
+  test('groups questions by stage in journey order, with answers and their new capabilities', () => {
+    const list = buildList(staged, runStaged(['in', ['files', 'stream']], ['keep', ['open']], ['quality', ['yes']]));
+    assert.deepEqual(list.stages.map((s) => s.stage), ['Get', 'Store', 'Prepare']);
+    const prepare = list.stages[2];
+    assert.deepEqual(prepare.questions.map((q) => q.prompt), ['Quality?', 'Python?']);
+    assert.deepEqual(prepare.questions[0].answers, [{ answerId: 'yes', label: 'Yes', capabilities: [{ capabilityId: 'dq', name: 'Data quality' }] }]);
+    assert.equal(prepare.questions[1].current, true);
+    assert.deepEqual(prepare.questions[1].answers, []);
+    assert.equal(list.complete, false);
+  });
+
+  test('an answer with nothing new lists no capabilities', () => {
+    const list = buildList(staged, fullStaged());
+    const python = list.stages[2].questions[1];
+    assert.deepEqual(python.answers, [{ answerId: 'no', label: 'No', capabilities: [] }]);
+  });
+
+  test('a capability is listed once, under the first answer that brings it in', () => {
+    const list = buildList(staged, fullStaged());
+    const names = list.stages.flatMap((s) => s.questions.flatMap((q) => q.answers.flatMap((a) => a.capabilities.map((c) => c.capabilityId))));
+    assert.equal(names.length, new Set(names).size);
+    assert.equal(list.complete, true);
+    assert.ok(list.stages.every((s) => s.questions.every((q) => !q.current)));
   });
 });
