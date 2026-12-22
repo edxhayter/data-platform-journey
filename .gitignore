@@ -12,3 +12,4 @@ node_modules/
 # Locally installed agent skills
 .agents/
 skills-lock.json
+.taste-skill/
