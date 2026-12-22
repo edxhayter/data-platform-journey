@@ -591,10 +591,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       const bb = st.boundingBox({ includeLabels: false });
       if (prevRight !== null) shift += Math.max(0, bb.x1 - prevRight - STAGE_GAP);
       prevRight = bb.x2;
-      if (shift) st.descendants().filter((n) => !n.isParent()).forEach((n) => moves.set(n.id(), shift));
+      // A folded stage is one tile with nothing inside: move the tile itself.
+      const members = st.isParent() ? st.descendants().filter((n) => !n.isParent()) : st;
+      if (shift) members.forEach((n) => moves.set(n.id(), shift));
     });
     // Nodes outside the stages (the End node) follow the last stage.
-    leaves.filter((n) => !n.ancestors('.stage').nonempty()).forEach((n) => {
+    leaves.filter((n) => !n.is('.stage') && !n.ancestors('.stage').nonempty()).forEach((n) => {
       if (n.position('x') > prevRight) moves.set(n.id(), shift);
     });
     leaves.forEach((n) => { const d = moves.get(n.id()); if (d) n.position('x', n.position('x') - d); });
