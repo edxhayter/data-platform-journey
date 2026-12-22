@@ -45,15 +45,23 @@ A footer below the graph SHALL say that the features are as of end of 2026, and 
 - **THEN** the footer reads that features are as of end of 2026 and that the guide is not affiliated with or endorsed by Snowflake or Databricks
 
 ### Requirement: Standalone page frame
-When the site is opened directly, not in an iframe, the page SHALL also show a short introduction to what the tool does, a byline, a note on how the tool works and where its facts come from, and the trademark notice. Inside an iframe these SHALL NOT be shown.
+When the site is opened directly, not in an iframe, the page SHALL also show a one-sentence introduction to what the tool does and a byline. Inside an iframe these SHALL NOT be shown. The note on how the tool works, where its facts come from and the trademark notice SHALL be in an "About and sources" dialog, opened from a link in the footer, so the page does not need to scroll.
 
 #### Scenario: Opened directly
 - **WHEN** the site is opened directly
-- **THEN** the introduction, byline, how-it-works and sources note, and trademark notice are shown, as well as the tool
+- **THEN** the introduction and byline are shown above the tool
 
 #### Scenario: Inside an iframe
 - **WHEN** the site is shown inside an iframe
-- **THEN** none of the introduction, byline, sources note or trademark notice is shown
+- **THEN** neither the introduction nor the byline is shown
+
+#### Scenario: No page scroll
+- **WHEN** the site is opened directly in a window 1280 px wide and 800 px high
+- **THEN** the page fits the window without a scroll bar
+
+#### Scenario: About and sources
+- **WHEN** a reader chooses "About and sources" in the footer
+- **THEN** a dialog shows how the tool works, where its facts come from and the trademark notice, and closes with its close button or Escape
 
 ### Requirement: Link previews show the cover image
 The page SHALL give a title, a one-line description and the cover image for link previews, so a shared link shows the cover image, title and description.
@@ -61,3 +69,22 @@ The page SHALL give a title, a one-line description and the cover image for link
 #### Scenario: Link shared
 - **WHEN** the page's preview details are read
 - **THEN** they give the title "Data Platform Journey", the description, and the 780 × 440 cover image
+
+### Requirement: A short tour shows how to use the site
+On a reader's first visit the site SHALL open a "How to use this guide" dialog. The dialog SHALL have three steps: answer a question, click a capability to compare the platforms, and change an answer or zoom out. Each step SHALL show a short looping demonstration captured from the site, with a one-line caption. The dialog SHALL offer Back, Next and "Skip tour", and SHALL not open on its own again once closed.
+
+#### Scenario: First visit
+- **WHEN** a reader opens the site for the first time
+- **THEN** the tour opens at step 1 of 3, with focus inside the dialog
+
+#### Scenario: Skip
+- **WHEN** the reader chooses "Skip tour"
+- **THEN** the tour closes, focus returns to the question, and the tour does not open again on reload
+
+#### Scenario: Reopen
+- **WHEN** the reader chooses "How to use" in the footer
+- **THEN** the tour opens at step 1
+
+#### Scenario: Reduced motion
+- **WHEN** the reader prefers reduced motion
+- **THEN** each step shows one still frame

@@ -28,6 +28,19 @@ The deep-dive panel SHALL show a Snowflake column and a Databricks column under 
 - **WHEN** neither platform entry has a note
 - **THEN** the Note row is not shown
 
+## ADDED Requirements
+
+### Requirement: Deep dive width and notes
+At 1000 px wide and more, the deep-dive panel SHALL take half the width of the work area, and never less than 420 px. A platform's note SHALL be shown as a callout: a tinted box with a bar in that platform's colour.
+
+#### Scenario: Wide screen
+- **WHEN** the deep dive is open on a window 1440 px wide
+- **THEN** the panel is half the width of the work area
+
+#### Scenario: Note callout
+- **WHEN** the Snowflake entry has a note
+- **THEN** the note is a tinted box with a blue bar on its left
+
 ## REMOVED Requirements
 
 ### Requirement: Content date is shown

@@ -53,6 +53,15 @@
 - [x] 8.3 Take screenshots at 1440 px, in the 760 × 600 iframe and at 390 px, and compare them with the B2 mock-up; fix differences that are not explained by design Decision 3's canvas limits
 - [ ] 8.4 Owner review of the running site at all three sizes; verify the owner approves
 
+## 9. Owner review changes
+
+- [ ] 9.1 Cut the introduction to one sentence; verify the standalone page shows it with the byline
+- [ ] 9.2 Move how it works, sources and the trademark notice into an "About and sources" dialog opened from the footer; verify no page scroll at 1280 x 800 and that the dialog opens and closes with Escape
+- [ ] 9.3 Widen the deep dive to half the work area (at least 420 px) at 1000 px and wider, and show notes as callouts with a platform-colour bar; verify at 1440 px
+- [ ] 9.4 Tighten the graph's rank spacing; verify answer labels still overlap nothing on the busiest journey at all three sizes
+- [ ] 9.5 Capture the tour frames from the site into `assets/tour/` with a script, and build the "How to use this guide" dialog: three steps, looping frames, Back, Next, Skip tour, Escape, shown once, reopened from the footer, still frames with reduced motion; verify each scenario in a browser check
+- [ ] 9.6 Rerun all browser checks, `npm test` and `npm run check`; verify all pass
+
 ## Workflow follow-up
 
 - Archive the change and sync its specs.

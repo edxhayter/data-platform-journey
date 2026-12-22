@@ -40,7 +40,7 @@
     </header>
 
     <section class="intro standalone-only" aria-label="About this guide">
-      <p class="intro-text">Answer a few questions about your data. The diagram shows the Snowflake and Databricks features that fit, stage by stage. Click a feature to compare the two platforms.</p>
+      <p class="intro-text">Answer a few questions to see the Snowflake and Databricks features that fit your data.</p>
       <p class="byline" data-slot="byline">Byline to be agreed</p>
     </section>
 
@@ -68,18 +68,28 @@
     <footer class="foot">
       <span>Features <strong>as of end of 2026</strong>.</span>
       <span>An independent guide, not affiliated with or endorsed by Snowflake or Databricks.</span>
+      <span class="foot-links">
+        <button type="button" class="link-button" id="open-tour">How to use</button>
+        <button type="button" class="link-button" id="open-about">About and sources</button>
+      </span>
     </footer>
   </div>
 
-  <section class="about standalone-only" aria-label="How this works and sources">
-    <div class="about-inner">
-      <h2>How this works</h2>
+  <dialog id="about-dialog" class="dialog about" aria-labelledby="about-title">
+    <div class="dialog-head">
+      <h2 id="about-title">About and sources</h2>
+      <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <h3>How this works</h3>
       <p>Each answer adds the capabilities a data platform needs for it. The diagram groups them by lifecycle stage, from getting data in to watching it run. Click any capability to see how Snowflake and Databricks each provide it, or click an earlier question to change your answer.</p>
-      <h2>Sources</h2>
+      <h3>Sources</h3>
       <p>Every platform write-up is based on Snowflake's and Databricks' own documentation, linked in each deep dive. The products change often, so the comparison describes them as of end of 2026.</p>
       <p class="trademarks">Snowflake is a trademark of Snowflake Inc. Databricks is a trademark of Databricks, Inc.</p>
     </div>
-  </section>
+  </dialog>
+
+  <dialog id="tour-dialog" class="dialog tour" aria-labelledby="tour-title"></dialog>
 
   <script src="vendor/cytoscape.min.js"></script>
   <script src="vendor/cytoscape-dagre.js"></script>

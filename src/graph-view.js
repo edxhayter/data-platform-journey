@@ -30,7 +30,7 @@ const LAYOUT = {
   name: 'dagre',
   rankDir: 'LR',
   nodeSep: 28,
-  rankSep: 160, // room for each answer's label on its own run into its set
+  rankSep: 130, // room for each answer's label on its own run into its set
   edgeSep: 14,
   animate: !REDUCED_MOTION,
   animationDuration: 350,
@@ -43,7 +43,8 @@ const LAYOUT = {
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
-const AUTO_ZOOM_MIN = 0.8; // below this, follow the newest nodes instead of fitting everything
+const AUTO_ZOOM_MIN = 0.8;
+const STAGE_GAP = 90; // space between neighbouring stage boxes // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
 
 // Below this zoom, node text is under about 6 px on screen. Zooming out past it
@@ -247,12 +248,12 @@ function buildStyle(t) {
         'font-size': 12.5,
         color: t.muted,
         'text-wrap': 'wrap',
-        'text-max-width': 124,
+        'text-max-width': 104,
         'text-background-color': t.panel,
         'text-background-opacity': 1,
         'text-background-padding': 3,
         'text-background-shape': 'rectangle',
-        'target-text-offset': 70,
+        'target-text-offset': 60,
       },
     },
     // In a wrapped overview, a line to the next row drops through the gap between rows.
@@ -547,6 +548,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         .sort((a, b) => capabilityOrder.get(a.data('capabilityId')) - capabilityOrder.get(b.data('capabilityId')))
         .forEach((c, i) => c.position(slots[i]));
     });
+    closeStageGaps();
     const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
     cy.edges('.wrap').removeClass('wrap');
     if (overview) wrapOverview(after);
@@ -573,6 +575,29 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       else follow(newNodes);
     });
     layout.run();
+  }
+
+  // dagre gives the step into a new stage box an extra rank, so the gap between
+  // stages comes out about twice the gap inside one. Lines between stages carry no
+  // label, so close each gap to STAGE_GAP by sliding everything after it left.
+  function closeStageGaps() {
+    const stages = cy.nodes('.stage').sort((a, b) => a.boundingBox().x1 - b.boundingBox().x1);
+    if (stages.length < 2) return;
+    const leaves = cy.nodes().filter((n) => !n.isParent());
+    let shift = 0;
+    let prevRight = null;
+    const moves = new Map();
+    stages.forEach((st) => {
+      const bb = st.boundingBox({ includeLabels: false });
+      if (prevRight !== null) shift += Math.max(0, bb.x1 - prevRight - STAGE_GAP);
+      prevRight = bb.x2;
+      if (shift) st.descendants().filter((n) => !n.isParent()).forEach((n) => moves.set(n.id(), shift));
+    });
+    // Nodes outside the stages (the End node) follow the last stage.
+    leaves.filter((n) => !n.ancestors('.stage').nonempty()).forEach((n) => {
+      if (n.position('x') > prevRight) moves.set(n.id(), shift);
+    });
+    leaves.forEach((n) => { const d = moves.get(n.id()); if (d) n.position('x', n.position('x') - d); });
   }
 
   // In the overview every stage is one box. When one row would be too small to read,

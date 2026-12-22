@@ -47,10 +47,10 @@ In the overview, every stage is one folded node. When the canvas is narrower tha
 The "SF" and "DB" badge images are removed. A capability node shows "Snowflake only" or "Databricks only" as a second line when one entry is missing, and nothing otherwise. Platform colour appears only in the deep dive, as column-heading underlines and as the platform names in the "in Snowflake and Databricks" line (using the darker text shades). A `SHOW_LOGOS = false` constant in `src/config.js` controls the logo slots in the deep-dive headings; when it is false, no `<img>` is created and no logo path is referenced.
 
 ### 7. Deep dive as a row-aligned matrix
-The columns become one CSS grid with two columns. Each row label spans both columns and is followed by the two cells, so rows line up whatever the text lengths. A row is left out when both cells are empty. The "As of end of 2026" line is removed from the deep dive, since the footer now carries it. The panel stays beside the graph at 1000 px and wider, as now, with width `clamp(360px, 34vw, 470px)`.
+The columns become one CSS grid with two columns. Each row label spans both columns and is followed by the two cells, so rows line up whatever the text lengths. A row is left out when both cells are empty. The "As of end of 2026" line is removed from the deep dive, since the footer now carries it. The panel stays beside the graph at 1000 px and wider, at half the work area (`max(420px, 50%)`): at 34% the two columns were too narrow to read, and the owner chose half over a third. A note is a callout: a tinted box with a 3 px bar in its platform's colour.
 
 ### 8. Page structure, footer and frame
-`index.html` gains a title bar (title, Diagram/List switch, "Open in new tab" when framed), a footer, and a standalone frame (introduction, byline slot, how-it-works and sources note, trademark notice). `main.js` already detects an iframe; it now also sets `class="in-frame"` on `<html>`, and CSS hides the frame parts under that class. The footer is in the normal flow below the work area, so the 600 px fit still holds: the work area is the flexible row, and the footer is one or two short lines.
+`index.html` gains a title bar (title, Diagram/List switch, "Open in new tab" when framed), a footer, and a standalone frame (a one-sentence introduction and the byline). How it works, sources and the trademark notice move into an "About and sources" `<dialog>` opened from the footer: as a section below the tool they made the page scroll. `main.js` already detects an iframe; it now also sets `class="in-frame"` on `<html>`, and CSS hides the frame parts under that class. The footer is in the normal flow below the work area, so the 600 px fit still holds: the work area is the flexible row, and the footer is one or two short lines.
 
 ### 9. Question panel layout from the worktop starter
 The panel uses the mock-up's grid: a scope line (question number, stage, progress strip, "Choose one" or "Choose all that apply") across the top, the headline below it, then the options on the left with Back and Next on the right. Below 800 px, the options become a two-column grid without descriptions, and Back and Next form a full-width row. The headline is set from the prompt, wrapping the content's key phrase, if any, in `<strong>`. The progress strip is `aria-hidden`, with a visually hidden "Stage 7 of 7: Watch it" beside it.
@@ -66,6 +66,12 @@ Interface labels change to: "Open in new tab", "Zoom to fit", "Start over", "Edi
 - The browser checks are updated for the new labels and extended with style checks: square corners on the main panels, Lexend in use, the overview wrapping into rows in a 760 × 600 frame, the footer visible in the frame, and the frame parts hidden in an iframe.
 - The design skill's `look.mjs` runs at its standard sizes, and its contrast and clipped-text findings are fixed or explained.
 - Screenshots at 1440 px, 760 × 600 in the iframe host and 390 px are compared with the mock-up before the owner review.
+
+### 13. The tour: a native dialog with captured frame loops
+"How to use this guide" is a `<dialog>` opened with `showModal()` on the first visit (a `localStorage` flag; if storage is blocked, as in some third-party iframes, the tour shows once per page load). There is no video encoder on the build machine and a GIF is large, so each step is a short sequence of WebP screenshots of the real site, captured by a script and shown in turn with CSS, like a GIF. Frames live in `assets/tour/`. The capture script sits with the browser checks and is re-run when the look changes. With reduced motion, only the last frame of each step shows.
+
+### 14. Tighter graph spacing
+Rank spacing drops so a whole unfolded journey fits more often before stages fold: the gap between ranks falls to fit an answer label of at most 100 px, and edges between stages carry no label, so they need no extra room.
 
 ## Risks / Trade-offs
 

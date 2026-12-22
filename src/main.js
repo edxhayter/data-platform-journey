@@ -6,6 +6,7 @@ import { mountGraphView } from './graph-view.js';
 import { mountDeepDive } from './deep-dive.js';
 import { mountJourneyList, mountViewSwitch } from './journey-list.js';
 import { decodeJourney, encodeJourney, journeyFromHash } from './engine.js';
+import { mountDialogs } from './tour.js';
 
 /** True when the page is shown inside a frame (including a cross-origin one). */
 function inFrame() {
@@ -93,6 +94,15 @@ async function main() {
   });
 
   mountFullScreenLink(document.getElementById('full-screen-link'), store);
+
+  mountDialogs({
+    tourDialog: document.getElementById('tour-dialog'),
+    aboutDialog: document.getElementById('about-dialog'),
+    openTour: document.getElementById('open-tour'),
+    openAbout: document.getElementById('open-about'),
+    // After the tour, put the reader on the question to answer.
+    returnFocus: () => document.querySelector('#question-panel input, #question-panel .qp-title')?.focus({ preventScroll: true }),
+  });
 
   // Debug handle for the browser console and automated checks.
   window.dataPlatformJourney = { store, cy: graph.cy };
