@@ -17,13 +17,26 @@
   <main class="app">
     <aside id="question-panel" class="question-panel" aria-label="Questions" aria-live="polite"></aside>
 
-    <section class="graph-area" aria-label="Journey graph">
-      <div id="graph" class="graph"></div>
-      <div class="graph-controls">
-        <button type="button" id="fit-button" class="button button-secondary">Fit to view</button>
+    <section class="view-area" aria-label="Your journey">
+      <div class="view-bar">
+        <div class="view-switch" role="tablist" aria-label="Show the journey as">
+          <button type="button" role="tab" id="tab-diagram" aria-controls="panel-diagram" aria-selected="true">Diagram</button>
+          <button type="button" role="tab" id="tab-list" aria-controls="panel-list" aria-selected="false" tabindex="-1">List</button>
+        </div>
+        <a id="full-screen-link" class="view-bar-link" href="./" target="_blank" rel="noopener" hidden>Open full screen</a>
       </div>
-      <aside id="deep-dive" class="deep-dive" aria-label="Capability deep dive" hidden></aside>
+      <div class="views">
+        <div id="panel-diagram" class="graph-area" role="tabpanel" aria-labelledby="tab-diagram">
+          <div id="graph" class="graph"></div>
+          <div class="graph-controls">
+            <button type="button" id="fit-button" class="button button-secondary">Fit to view</button>
+          </div>
+        </div>
+        <div id="panel-list" class="journey-list" role="tabpanel" aria-labelledby="tab-list" tabindex="0" hidden></div>
+      </div>
     </section>
+
+    <aside id="deep-dive" class="deep-dive" aria-label="Capability deep dive" hidden></aside>
   </main>
 
   <script src="vendor/cytoscape.min.js"></script>

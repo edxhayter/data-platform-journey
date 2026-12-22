@@ -7,10 +7,10 @@ Defines the content that drives a journey: the questions, the answers and the ta
 ## Requirements
 
 ### Requirement: Questions are defined in content
-Each question SHALL have a unique id, a prompt, a selection mode of single or multi, and at least two answers. A question MAY have a show-if rule. A question MAY have a hint: a short, plain-English explanation of the jargon in the question. If present, a hint SHALL be a non-empty string. Questions SHALL be kept in an authored order.
+Each question SHALL have a unique id, a prompt, a selection mode of single or multi, a stage, and at least two answers. The stage SHALL be a non-empty string naming the lifecycle stage the question belongs to. Questions in the same stage SHALL be next to each other in the authored order. A question MAY have a show-if rule. A question MAY have a hint: a short, plain-English explanation of the jargon in the question. If present, a hint SHALL be a non-empty string. Questions SHALL be kept in an authored order.
 
 #### Scenario: Valid question
-- **WHEN** a question has a unique id, a prompt, a selection mode of `single` or `multi`, and two or more answers
+- **WHEN** a question has a unique id, a prompt, a selection mode of `single` or `multi`, a stage, and two or more answers
 - **THEN** the content check accepts it
 
 #### Scenario: Question with too few answers
@@ -24,6 +24,14 @@ Each question SHALL have a unique id, a prompt, a selection mode of single or mu
 #### Scenario: Empty hint
 - **WHEN** a question has a hint that is an empty string or is not a string
 - **THEN** the content check reports an error naming that question
+
+#### Scenario: Missing stage
+- **WHEN** a question has no stage, or its stage is an empty string
+- **THEN** the content check reports an error naming that question
+
+#### Scenario: Stage split by another stage
+- **WHEN** two questions in the stage "Prepare it" have a question from the stage "Store it" between them
+- **THEN** the content check reports an error naming the stage "Prepare it"
 
 ### Requirement: Answers add tags
 Each answer SHALL have an id that is unique within its question, a label of at most 30 characters, and a list of zero or more tags that are added to the journey when the answer is chosen. An answer MAY have a description: a sentence that describes the situation the answer fits. If present, a description SHALL be a non-empty string.

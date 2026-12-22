@@ -8,9 +8,11 @@ import * as engine from './engine.js';
  *   journey     { steps } from the engine
  *   editing     id of an earlier question open for re-answering, or null
  *   deepDive    id of the capability shown in the deep-dive panel, or null
+ *   stageOverrides  { [stage]: 'open' | 'folded' }: the reader's own fold choices,
+ *                   which beat automatic folding until Restart
  */
-export function createStore(content) {
-  let state = { content, journey: engine.startJourney(), editing: null, deepDive: null };
+export function createStore(content, { journey = engine.startJourney() } = {}) {
+  let state = { content, journey, editing: null, deepDive: null, stageOverrides: {} };
   const listeners = new Set();
 
   const set = (patch) => {
@@ -50,11 +52,17 @@ export function createStore(content) {
     },
 
     restart() {
-      set({ journey: engine.restart(), editing: null, deepDive: null });
+      set({ journey: engine.restart(), editing: null, deepDive: null, stageOverrides: {} });
     },
 
     openDeepDive(capabilityId) {
       set({ deepDive: capabilityId });
+    },
+
+    /** The reader folds ('folded') or unfolds ('open') a stage in the graph. */
+    setStageFold(stage, mode) {
+      if (state.stageOverrides[stage] === mode) return;
+      set({ stageOverrides: { ...state.stageOverrides, [stage]: mode } });
     },
 
     closeDeepDive() {

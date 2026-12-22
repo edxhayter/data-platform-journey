@@ -10,6 +10,7 @@ function validContent() {
       {
         id: 'q1',
         prompt: 'Which workloads?',
+        stage: 'Get it in',
         selection: 'multi',
         answers: [
           { id: 'a', label: 'Analytics', tags: ['analytics'] },
@@ -19,6 +20,7 @@ function validContent() {
       {
         id: 'q2',
         prompt: 'How fresh?',
+        stage: 'Keep it fresh',
         selection: 'single',
         showIf: { any: ['streaming'] },
         answers: [
@@ -277,4 +279,24 @@ test('a note of 30 words is allowed and 31 is reported', () => {
   assert.deepEqual(checkContent(c), []);
   c.capabilities[0].databricks.note = words(31);
   assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'note', '31 words'));
+});
+
+test('question without a stage is reported', () => {
+  for (const stage of [undefined, '', 7]) {
+    const c = validContent();
+    c.questions[0].stage = stage;
+    assert.ok(hasProblem(checkContent(c), 'Question "q1"', 'stage'), String(stage));
+  }
+});
+
+test('a stage split by another stage is reported', () => {
+  const c = validContent();
+  c.questions.push({ ...c.questions[0], id: 'q3', stage: 'Get it in', showIf: undefined });
+  assert.ok(hasProblem(checkContent(c), 'Stage "Get it in"', 'next to each other'));
+});
+
+test('consecutive questions may share a stage', () => {
+  const c = validContent();
+  c.questions[1].stage = 'Get it in';
+  assert.deepEqual(checkContent(c), []);
 });

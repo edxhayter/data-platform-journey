@@ -8,3 +8,7 @@ node_modules/
 .vscode/
 .idea/
 *.swp
+
+# Locally installed agent skills
+.agents/
+skills-lock.json
