@@ -7,7 +7,7 @@ Shows the detail for one capability: how Snowflake and Databricks each provide i
 ## Requirements
 
 ### Requirement: Deep dive shows the capability
-The deep-dive panel SHALL show the capability's name and one-line summary.
+The deep-dive panel SHALL show the capability's name and its summary, as a paragraph, above the platform columns.
 
 #### Scenario: Panel opened
 - **WHEN** the user opens the deep dive for a capability
@@ -26,6 +26,17 @@ The deep-dive panel SHALL show a Snowflake column and a Databricks column. Each 
 #### Scenario: Both platforms present
 - **WHEN** a capability has a Snowflake entry and a Databricks entry
 - **THEN** the panel shows both columns, each with its own product names, write-up and links
+
+### Requirement: Platform note is shown
+If a platform entry has a note, that platform's column in the deep-dive panel SHALL show the note, marked as a note, after the write-up.
+
+#### Scenario: Entry with a note
+- **WHEN** the Snowflake entry for a capability has a note
+- **THEN** the Snowflake column shows the note after the write-up, and the Databricks column is unchanged
+
+#### Scenario: Entry without a note
+- **WHEN** a platform entry has no note
+- **THEN** that column shows no note
 
 ### Requirement: Missing platform is stated
 If a capability has no entry for a platform, that platform's column SHALL say "No direct equivalent".
