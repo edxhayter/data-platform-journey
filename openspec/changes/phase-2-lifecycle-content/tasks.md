@@ -37,7 +37,7 @@ Drafts are written with the `ed-writing-style` skill from the agreed points only
 - [ ] 6.2 Drafts for Keep it fresh and Prepare it, edited and approved.
 - [ ] 6.3 Drafts for Query it and Protect it, edited and approved.
 - [ ] 6.4 Drafts for Use it and Watch it, edited and approved. Dashboards kept to the summary and one sentence per platform.
-- [ ] 6.5 Every documentation link opens a live vendor page about that product. Done when: `npm run check` passes with no placeholder text left.
+- [x] 6.5 Every documentation link opens a live vendor page about that product. Done when: `npm run check` passes with no placeholder text left.
 
 ## 7. Review
 
@@ -46,7 +46,7 @@ Drafts are written with the `ed-writing-style` skill from the agreed points only
 
 ## 8. Verify
 
-- [ ] 8.1 Browser check of the busiest journey (every multi-select answer ticked): the graph lays out without overlaps, "Fit to view" shows it all, and no console errors. Record a screenshot and any readability problems as phase 3 notes in this design.
-- [ ] 8.2 Browser check of the shortest journey, and of re-answering the storage question (the catalog stays; open table formats come and go).
-- [ ] 8.3 Browser check inside the 600px-high test iframe.
-- [ ] 8.4 Update `README.md` for the new content fields, the word limits and `research/fact-cards/`. Done when: `npm test` and `npm run check` pass.
+- [x] 8.1 Browser check of the busiest journey (every multi-select answer ticked): the graph lays out without overlaps, "Fit to view" shows it all, and no console errors. Record a screenshot and any readability problems as phase 3 notes in this design.
+- [x] 8.2 Browser check of the shortest journey, and of re-answering the storage question (the catalog stays; open table formats come and go).
+- [x] 8.3 Browser check inside the 600px-high test iframe.
+- [x] 8.4 Update `README.md` for the new content fields, the word limits and `research/fact-cards/`. Done when: `npm test` and `npm run check` pass.

@@ -188,7 +188,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   const cy = window.cytoscape({
     container,
     style,
-    minZoom: 0.2,
+    minZoom: 0.05, // low enough for "Fit to view" to show the busiest journey
     maxZoom: 2.5,
     wheelSensitivity: 0.3,
     boxSelectionEnabled: false,

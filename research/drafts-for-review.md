@@ -1,10 +1,10 @@
 # Deep-dive drafts for review
 
-Every capability's text as it appears in the deep dive. Edit the text directly in this file (or reply in chat), and I'll copy your changes back into `content/capabilities.json`.
+Every capability's text as it appears in the deep dive, grouped by the first question that unlocks it. Generated from `content/capabilities.json` by `npm run drafts`: edit the JSON (or mark up this file and copy the changes across), then run it again.
 
 Limits: summary 60 words, platform write-up 40, note 30. The numbers in brackets are the current word counts.
 
-## Get it in and store it
+## How does your data arrive?
 
 ### 1. File loading
 
@@ -74,6 +74,8 @@ Links: [Lakeflow Connect](https://docs.databricks.com/aws/en/ingestion/lakeflow-
 
 ---
 
+## Will other tools need to read the same tables?
+
 ### 4. Catalog
 
 **Summary** (41/60)
@@ -130,7 +132,7 @@ Links: [Iceberg on Databricks](https://docs.databricks.com/aws/en/iceberg/) · [
 
 ---
 
-## Keep it fresh and prepare it
+## How should your tables stay up to date?
 
 ### 6. Declarative pipelines
 
@@ -192,6 +194,8 @@ Links: [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/)
 
 ---
 
+## What matters when you prepare the data?
+
 ### 9. Data quality rules
 
 **Summary** (48/60)
@@ -232,6 +236,8 @@ Links: [PySpark on Databricks](https://docs.databricks.com/aws/en/pyspark/)
 
 ---
 
+## Is your team allowed to use AI tools on your data?
+
 ### 11. AI-assisted development
 
 **Summary** (49/60)
@@ -252,7 +258,7 @@ Links: [Genie Code](https://docs.databricks.com/aws/en/genie-code/)
 
 ---
 
-## Query it and protect it
+## Which safety nets do you want?
 
 ### 12. Warehouse
 
@@ -330,6 +336,8 @@ Links: [Clone a table](https://docs.databricks.com/aws/en/tables/operations/clon
 
 ---
 
+## Is there data that not everyone should see?
+
 ### 15. Masking and row filters
 
 **Summary** (43/60)
@@ -350,7 +358,7 @@ Links: [Row filters and column masks](https://docs.databricks.com/aws/en/data-go
 
 ---
 
-## Use it and watch it
+## What will people do with the data?
 
 ### 16. Dashboards
 
@@ -471,6 +479,8 @@ OpenSharing is an open protocol, so recipients can read shared data with or with
 Links: [OpenSharing](https://docs.databricks.com/aws/en/opensharing/)
 
 ---
+
+## Once it's running, what do you want to keep an eye on?
 
 ### 22. Cost management
 

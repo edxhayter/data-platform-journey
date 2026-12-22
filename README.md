@@ -21,13 +21,16 @@ Both need Node 20 or later and install nothing.
 ```sh
 npm test               # unit tests for the engine and the content check
 npm run check          # checks content/*.json; exits non-zero if there are problems
+npm run drafts         # writes research/drafts-for-review.md from the content
 ```
 
 Run `npm run check` after every content edit.
 
 ## Editing content
 
-All content is in two JSON files. Changing it needs no code changes.
+All content is in two JSON files. Changing it needs no code changes. Run `npm run check` after every edit.
+
+The content follows the data lifecycle: get it in, store it, keep it fresh, prepare it, query it, protect it, use it, watch it. It is as of the end of 2026.
 
 ### `content/questions.json`
 
@@ -35,13 +38,18 @@ Questions are asked in the order they appear in this file. Each one is skipped u
 
 ```json
 {
-  "id": "freshness",
-  "prompt": "How fresh does your data need to be?",
+  "id": "sensitive-data",
+  "prompt": "Is there data that not everyone should see?",
   "selection": "single",
-  "showIf": { "any": ["streaming", "data-eng"] },
+  "hint": "Hiding values or rows from some users is called masking or row-level security.",
   "answers": [
-    { "id": "seconds", "label": "Seconds", "tags": ["real-time"] },
-    { "id": "daily", "label": "Daily is fine", "tags": ["batch"] }
+    {
+      "id": "yes",
+      "label": "Yes, limit who sees it",
+      "description": "For example email addresses, salaries or health data.",
+      "tags": ["masking"]
+    },
+    { "id": "no", "label": "No, everyone sees it all", "description": "Everyone who can use a table can see all of it.", "tags": [] }
   ]
 }
 ```
@@ -52,24 +60,29 @@ Questions are asked in the order they appear in this file. Each one is skipped u
 | `prompt` | The question text. |
 | `selection` | `"single"` (choose exactly one) or `"multi"` (choose one or more). |
 | `showIf` | Optional. `any`: at least one of these tags. `all`: every one of these tags. With both, both must hold. With no `showIf`, the question is always asked. |
-| `answers` | At least two. Each answer needs an `id` (unique within its question), a `label`, and `tags` (a list, which can be empty). |
+| `hint` | Optional. A plain-English explanation of the jargon, shown only when the reader opens the (i) button. |
+| `answers` | At least two. Each answer needs an `id` (unique within its question), a `label` of at most 30 characters (it is drawn on the graph edge), and `tags` (a list, which can be empty). |
+| `description` | Optional, on an answer. A situational sentence shown under the option. |
 
 When someone chooses an answer, its tags are added to their journey. The next question is the first one in file order that hasn't been asked yet and whose `showIf` is met.
 
+**Capabilities every journey needs.** The catalog, orchestration and the warehouse appear whatever the reader picks. Every answer of the question they belong to carries a shared tag for them (`stored`, `orchestration`, `queried`). Keep that tag on every answer if you add one to those questions.
+
 ### `content/capabilities.json`
 
-A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to a dashed box (a capability set) holding the capabilities it unlocks, and the box leads on to the next question. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question.
+A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to a dashed box (a capability set) holding the capabilities it unlocks, and the box leads on to the next question. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question. Answers, and the capabilities inside a box, are drawn top to bottom in file order.
 
 ```json
 {
-  "id": "streaming-ingestion",
-  "name": "Streaming ingestion",
-  "summary": "Continuous, low-latency loading of event data.",
-  "tags": ["streaming", "real-time"],
+  "id": "masking",
+  "name": "Masking and row filters",
+  "summary": "Up to 60 words that explain the idea once, for both platforms.",
+  "tags": ["masking"],
   "snowflake": {
-    "products": ["Snowpipe Streaming"],
-    "summary": "Two to four sentences on how Snowflake does this.",
-    "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+    "products": ["Masking policies", "Row access policies"],
+    "summary": "Up to 40 words on how Snowflake does it.",
+    "note": "Optional, up to 30 words: a related feature or a difference.",
+    "links": [{ "label": "Column-level security", "url": "https://docs.snowflake.com/en/user-guide/security-column-intro" }]
   },
   "databricks": { "products": ["..."], "summary": "...", "links": [{ "label": "...", "url": "https://..." }] }
 }
@@ -78,13 +91,24 @@ A chosen answer **unlocks** a capability when the answer adds at least one of th
 | Field | Rules |
 |---|---|
 | `id` | Unique across all capabilities. |
-| `name`, `summary` | Shown on the node and at the top of the deep dive. |
+| `name` | Shown on the node and at the top of the deep dive. |
+| `summary` | At most 60 words. Explains the idea once, for both platforms. |
 | `tags` | At least one, and each must be added by some answer. |
 | `snowflake`, `databricks` | At least one is required. A missing one shows "No direct equivalent". |
-| `products` | One or more product names. |
-| `links` | One to three, each with a `label` and an `https://` URL. |
+| `products` | One or more product names, using current names only. |
+| `summary` (platform) | At most 40 words: what is different on this platform. |
+| `note` | Optional, at most 30 words. Shown as an aside in that platform's column. |
+| `links` | One or two, each with a `label` and an `https://` URL to the vendor's documentation. |
 
-The current content is **dummy data for phase 1**. Real content arrives in phase 2.
+### Writing rules
+
+- State facts. Never say one platform is better.
+- Where both platforms have an equivalent, mention it on both sides. The two columns don't have to match point for point.
+- Use current product names only, with no "formerly" and no release status (such as GA).
+
+### Research behind the content
+
+`research/fact-cards/` holds one file per lifecycle stage. Each card lists the facts found in the vendor documentation, which of them were chosen for the write-up, and why. Check the cards before changing what a deep dive says. `npm run drafts` writes `research/drafts-for-review.md`: every deep dive's text with word counts, for reviewing outside the JSON.
 
 ## Project layout
 
@@ -92,12 +116,14 @@ The current content is **dummy data for phase 1**. Real content arrives in phase
 index.html, styles.css   page shell and styles
 src/engine.js            journey logic and graph building (pure functions, unit tested)
 src/content-check.js     content rules (shared by `npm run check` and the tests)
+scripts/                 command-line entry points for the check and the drafts file
 src/content.js           loads content in the browser
 src/state.js             journey state store
 src/question-panel.js    question panel view
 src/graph-view.js        Cytoscape graph view
 src/deep-dive.js         deep-dive panel view
 content/                 questions and capabilities
+research/                fact cards and the drafts-for-review file
 vendor/                  pinned Cytoscape and cytoscape-dagre (see vendor/README.md)
 openspec/                specs, design and tasks (OpenSpec)
 ```
