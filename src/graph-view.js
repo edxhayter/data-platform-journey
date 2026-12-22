@@ -255,6 +255,8 @@ function buildStyle(t) {
         'target-text-offset': 70,
       },
     },
+    // In a wrapped overview, a line to the next row drops through the gap between rows.
+    { selector: 'edge.wrap', style: { 'taxi-direction': 'downward', 'taxi-turn': '50%' } },
     // Hover cue for clickable nodes.
     { selector: 'node.clickable.hover', style: { 'overlay-color': t.ink, 'overlay-opacity': 0.06, 'overlay-padding': 3 } },
   ];
@@ -546,6 +548,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         .forEach((c, i) => c.position(slots[i]));
     });
     const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
+    cy.edges('.wrap').removeClass('wrap');
     if (overview) wrapOverview(after);
     cy.nodes().forEach((n) => { if (!n.isParent() && before.has(n.id())) n.position(before.get(n.id())); });
     layout = cy.layout({
@@ -579,11 +582,22 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const boxes = order.map((id) => cy.getElementById(id)).filter((n) => n.nonempty());
     wrapped = false;
     if (boxes.length < 2) return;
-    const grid = overviewGrid(boxes.length, OVERVIEW_SIZE,
+    // The End node, once shown, takes the cell after the last stage.
+    const end = cy.nodes('.end');
+    const cells = boxes.length + (end.nonempty() ? 1 : 0);
+    const grid = overviewGrid(cells, OVERVIEW_SIZE,
       { w: Math.max(cy.width() - 2 * PADDING, 1), h: Math.max(cy.height() - 2 * PADDING, 1) }, OVERVIEW_GAP);
     if (grid.rows <= 1) return;
     wrapped = true;
     boxes.forEach((n, i) => positions.set(n.id(), grid.positions[i]));
+    if (end.nonempty()) positions.set(end.id(), grid.positions[boxes.length]);
+    // A line that runs from the end of one row to the start of the next drops down
+    // through the gap between the rows.
+    const cellNodes = [...boxes, ...(end.nonempty() ? [end] : [])];
+    cellNodes.forEach((n, i) => {
+      const next = cellNodes[i + 1];
+      if (next && grid.positions[i + 1].y !== grid.positions[i].y) n.edgesTo(next).addClass('wrap');
+    });
   }
 
   // Keep the newest nodes in view: fit the whole graph if it stays readable,
@@ -661,6 +675,11 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   });
   cy.on('tap', 'node.capability', (evt) => store.openDeepDive(evt.target.data('capabilityId')));
   // A folded stage unfolds when clicked; an open stage folds when its title is clicked.
+  // A stage folded or unfolded by a click stays where it was on screen, at the same zoom.
+  function keepInPlace(node) {
+    anchor = { focus: 'keep', stage: node.data('stage'), rendered: { ...node.renderedPosition() }, zoom: cy.zoom() };
+  }
+
   cy.on('tap', 'node.stage', (evt) => {
     const node = evt.target;
     const stage = node.data('stage');
@@ -672,10 +691,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         if (store.get().stageOverrides[stage] === 'open') sync(store.get(), { relayout: true });
         else store.setStageFold(stage, 'open');
       } else {
+        keepInPlace(node);
         store.setStageFold(stage, 'open');
       }
     } else if (evt.position.y < node.boundingBox({ includeLabels: false }).y1) {
       if (protectedStages(store.get()).has(stage)) return;
+      keepInPlace(node);
       store.setStageFold(stage, 'folded');
     }
   });

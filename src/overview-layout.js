@@ -20,9 +20,9 @@ export function overviewGrid(count, box, canvas, gap, comfortable = 0.75) {
   let chosen = null;
   for (let cols = count; cols >= 1; cols -= 1) {
     const rows = Math.ceil(count / cols);
-    // Rows of a wrapped grid should be full except the last: skip a column count that
-    // gives the same number of rows as one more column (it only adds empty space).
-    if (cols < count && Math.ceil(count / (cols + 1)) === rows) continue;
+    // For each number of rows, use the fewest columns that still give it: a wider
+    // grid with the same rows only adds empty cells to the last row.
+    if (cols > 1 && Math.ceil(count / (cols - 1)) === rows) continue;
     const width = cols * box.w + (cols - 1) * gap.x;
     const height = rows * box.h + (rows - 1) * gap.y;
     const zoom = Math.min(canvas.w / width, canvas.h / height);

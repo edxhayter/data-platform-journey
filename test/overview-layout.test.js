@@ -32,11 +32,13 @@ test('boxes read left to right, then down', () => {
   assert.equal(g.positions[cols].x, g.positions[0].x);
 });
 
-test('no column count that only leaves empty space', () => {
+test('uses the fewest columns for its number of rows, so rows stay balanced', () => {
   for (let w = 300; w <= 2400; w += 50) {
     const g = overviewGrid(7, box, { w, h: 400 }, gap);
-    if (g.cols < 7) assert.notEqual(Math.ceil(7 / (g.cols + 1)), g.rows);
+    if (g.cols > 1) assert.notEqual(Math.ceil(7 / (g.cols - 1)), g.rows);
   }
+  // Seven boxes on two rows go four and three, not six and one.
+  assert.equal(overviewGrid(7, box, { w: 1180, h: 414 }, gap).cols, 4);
 });
 
 test('no stages', () => {
