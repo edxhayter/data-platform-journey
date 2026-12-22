@@ -2,8 +2,8 @@
 
 ## 1. Stages in the content
 
-- [ ] 1.1 Require `stage` in `src/content-check.js`: a non-empty string on every question, with each stage's questions next to each other. Add tests for a missing stage, an empty stage and a split stage. Done when: `npm test` passes.
-- [ ] 1.2 Add `stage` to every question in `content/questions.json` (Get it in, Store it, Keep it fresh, Prepare it, Query and protect it, Use it, Watch it). Done when: `npm run check` passes.
+- [x] 1.1 Require `stage` in `src/content-check.js`: a non-empty string on every question, with each stage's questions next to each other. Add tests for a missing stage, an empty stage and a split stage. Done when: `npm test` passes.
+- [x] 1.2 Add `stage` to every question in `content/questions.json` (Get it in, Store it, Keep it fresh, Prepare it, Query and protect it, Use it, Watch it). Done when: `npm run check` passes.
 
 ## 2. Engine
 
