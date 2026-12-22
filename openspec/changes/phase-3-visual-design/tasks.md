@@ -12,7 +12,7 @@
 - [x] 2.1 Rebuild the title bar: "Data Platform Journey" with "Journey" picked out, the Diagram/List switch, the corner dot grid, and "Open in new tab" when framed; remove the header date; verify the link text and that it opens a new tab with the journey in the address
 - [x] 2.2 Add the footer ("Features as of end of 2026." and the not-affiliated note) below the work area, shown in and out of an iframe; verify in a 760 × 600 iframe that the footer is visible and the page still fits the frame
 - [x] 2.3 Set `class="in-frame"` on `<html>` when framed, and add the standalone frame: introduction, byline slot, how-it-works and sources note, and the trademark notice, all hidden under `.in-frame`; verify both cases with browser checks
-- [ ] 2.4 Agree the introduction wording with the owner (no byline, at the owner's choice); verify the owner has approved the text
+- [x] 2.4 Agree the introduction wording with the owner (no byline, at the owner's choice); verify the owner has approved the text
 
 ## 3. Question panel
 
@@ -51,7 +51,7 @@
 - [x] 8.1 Update every browser check that asserts old labels, then run all browser checks, `npm test` and `npm run check`; verify all pass
 - [x] 8.2 Run the design skill's `look.mjs` on the site and on the iframe host page; fix every contrast and clipped-text finding, or record why it is expected (for example, a stage panned off the canvas edge)
 - [x] 8.3 Take screenshots at 1440 px, in the 760 × 600 iframe and at 390 px, and compare them with the B2 mock-up; fix differences that are not explained by design Decision 3's canvas limits
-- [ ] 8.4 Owner review of the running site at all three sizes; verify the owner approves
+- [x] 8.4 Owner review of the running site at all three sizes; verify the owner approves
 
 ## 9. Owner review changes
 
