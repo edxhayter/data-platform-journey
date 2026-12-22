@@ -57,6 +57,9 @@ const LAYOUT = {
   // An answer that goes straight on skips the set column, so give it two ranks
   // of length: every answer label then gets the same room.
   minLen: (edge) => (edge.data('skip') ? 2 : 1),
+  // dagre stacks a question's answers bottom to top; mirror the graph so they
+  // read top to bottom in the order the question lists them.
+  transform: (node, pos) => ({ x: pos.x, y: -pos.y }),
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey

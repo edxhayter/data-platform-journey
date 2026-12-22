@@ -44,8 +44,8 @@ Each stage has one question (Prepare it and Protect it have two). The brainstorm
 |---|---|---|---|---|
 | 1 | Get it in | How does your data arrive? | multi | Files through the day -> file loading (landing areas as a platform note); Records within seconds -> streaming ingestion; In tools someone else runs -> managed connectors |
 | 2 | Store it | Will other tools need the same tables? | single | Yes, keep it open -> catalog, open table formats; No, just this platform -> catalog |
-| 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; On a schedule or trigger -> orchestration |
-| 4 | Prepare it | What matters when preparing data? | multi | Only what changed -> change tracking; Stop bad rows -> data quality rules; We write Python -> Python on the platform |
+| 3 | Keep it fresh | How should tables stay up to date? | multi | Update themselves -> declarative pipelines; Only what changed -> change tracking; On a schedule or trigger -> orchestration |
+| 4 | Prepare it | What matters when preparing data? | multi | Stop bad rows -> data quality rules; We write Python -> Python on the platform |
 | 5 | Prepare it | Do you have approval to use AI tools on your data? | single | Yes -> AI-assisted development; Not yet -> (straight on) |
 | 6 | Query it | How many people query, and how fast? | single | Every answer -> warehouse (automatic sizing is a platform note in its deep dive) |
 | 7 | Protect it | Which safety nets do you want? | multi | Go back to an earlier version -> time travel; Test on a copy -> efficient cloning |

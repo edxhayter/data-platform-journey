@@ -427,7 +427,7 @@
           "Time Travel",
           "Fail-safe"
         ],
-        "summary": "Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database.",
+        "summary": "Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database. The default window is 1 day (up to 90 on Enterprise edition).",
         "links": [
           {
             "label": "Time Travel",

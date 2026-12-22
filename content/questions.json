@@ -6,9 +6,30 @@
       "selection": "multi",
       "hint": "Getting data into the platform is called ingestion.",
       "answers": [
-        {"id": "files", "label": "Files through the day", "description": "Files land in cloud storage a few at a time through the day, and need loading as they arrive.", "tags": ["files"]},
-        {"id": "records", "label": "Records within seconds", "description": "Data arrives one record at a time from apps or devices, and needs to be there within seconds.", "tags": ["streaming"]},
-        {"id": "other-tools", "label": "In tools someone else runs", "description": "The data lives in a tool or database someone else runs, like Salesforce or a company database.", "tags": ["connectors"]}
+        {
+          "id": "files",
+          "label": "Files through the day",
+          "description": "Files land in cloud storage a few at a time through the day, and need loading as they arrive.",
+          "tags": [
+            "files"
+          ]
+        },
+        {
+          "id": "records",
+          "label": "Records within seconds",
+          "description": "Data arrives one record at a time from apps or devices, and needs to be there within seconds.",
+          "tags": [
+            "streaming"
+          ]
+        },
+        {
+          "id": "other-tools",
+          "label": "In tools someone else runs",
+          "description": "The data lives in a tool or database someone else runs, like Salesforce or a company database.",
+          "tags": [
+            "connectors"
+          ]
+        }
       ]
     },
     {
@@ -17,8 +38,23 @@
       "selection": "single",
       "hint": "Open table formats, like Apache Iceberg and Delta Lake, store tables as open files that more than one tool can use. A catalog keeps track of every table and who can use it.",
       "answers": [
-        {"id": "open", "label": "Yes, keep it open", "description": "Other tools or teams outside this platform need to use the same tables.", "tags": ["stored", "open-format"]},
-        {"id": "this-platform", "label": "No, just this platform", "description": "Only this platform reads and writes the tables.", "tags": ["stored"]}
+        {
+          "id": "open",
+          "label": "Yes, keep it open",
+          "description": "Other tools or teams outside this platform need to use the same tables.",
+          "tags": [
+            "stored",
+            "open-format"
+          ]
+        },
+        {
+          "id": "this-platform",
+          "label": "No, just this platform",
+          "description": "Only this platform reads and writes the tables.",
+          "tags": [
+            "stored"
+          ]
+        }
       ]
     },
     {
@@ -27,8 +63,30 @@
       "selection": "multi",
       "hint": "Turning raw data into useful tables is called transformation. Running the steps in the right order is called orchestration.",
       "answers": [
-        {"id": "automatic", "label": "Tables update themselves", "description": "Tables keep themselves up to date from their sources, without you scheduling anything.", "tags": ["declarative"]},
-        {"id": "scheduled", "label": "On a schedule or trigger", "description": "Something runs at a set time, when another job finishes, or when a file lands.", "tags": ["orchestration"]}
+        {
+          "id": "automatic",
+          "label": "Tables update themselves",
+          "description": "Tables keep themselves up to date from their sources, without you scheduling anything.",
+          "tags": [
+            "declarative"
+          ]
+        },
+        {
+          "id": "changes",
+          "label": "Only what changed",
+          "description": "Process only the rows that changed since last time, not the whole table again.",
+          "tags": [
+            "cdc"
+          ]
+        },
+        {
+          "id": "scheduled",
+          "label": "On a schedule or trigger",
+          "description": "Something runs at a set time, when another job finishes, or when a file lands.",
+          "tags": [
+            "orchestration"
+          ]
+        }
       ]
     },
     {
@@ -36,10 +94,28 @@
       "prompt": "What matters when you prepare the data?",
       "selection": "multi",
       "answers": [
-        {"id": "changes", "label": "Only what changed", "description": "Process only the rows that changed since last time, not the whole table again.", "tags": ["cdc"]},
-        {"id": "quality", "label": "Stop bad rows", "description": "When a bad row turns up, like a blank customer ID, something should catch it.", "tags": ["quality"]},
-        {"id": "python", "label": "We write Python", "description": "Someone on the team would rather write Python than SQL.", "tags": ["python"]},
-        {"id": "none", "label": "None of these", "description": "Plain SQL that rebuilds the tables is enough for now.", "tags": []}
+        {
+          "id": "quality",
+          "label": "Stop bad rows",
+          "description": "When a bad row turns up, like a blank customer ID, something should catch it.",
+          "tags": [
+            "quality"
+          ]
+        },
+        {
+          "id": "python",
+          "label": "We write Python",
+          "description": "Someone on the team would rather write Python than SQL.",
+          "tags": [
+            "python"
+          ]
+        },
+        {
+          "id": "none",
+          "label": "None of these",
+          "description": "Plain SQL that rebuilds the tables is enough for now.",
+          "tags": []
+        }
       ]
     },
     {
@@ -48,8 +124,20 @@
       "selection": "single",
       "hint": "Both platforms include AI assistants that write code and build pipelines with you. Many companies need to approve them first.",
       "answers": [
-        {"id": "yes", "label": "Yes, we have approval", "description": "Your company lets the team use AI assistants with its data.", "tags": ["ai-build"]},
-        {"id": "not-yet", "label": "Not yet", "description": "AI tools need an approval you don't have yet, or aren't allowed.", "tags": []}
+        {
+          "id": "yes",
+          "label": "Yes, we have approval",
+          "description": "Your company lets the team use AI assistants with its data.",
+          "tags": [
+            "ai-build"
+          ]
+        },
+        {
+          "id": "not-yet",
+          "label": "Not yet",
+          "description": "AI tools need an approval you don't have yet, or aren't allowed.",
+          "tags": []
+        }
       ]
     },
     {
@@ -58,9 +146,30 @@
       "selection": "single",
       "hint": "Queries run on compute: machines the platform starts for you. You pay while they run.",
       "answers": [
-        {"id": "few", "label": "A few people, can wait", "description": "A small team runs queries now and then. Waiting a few seconds for the first answer is fine.", "tags": ["queried"]},
-        {"id": "many", "label": "Many people at once", "description": "Lots of people or dashboards query at the same time and expect quick answers.", "tags": ["queried"]},
-        {"id": "hands-off", "label": "Don't want to size machines", "description": "You'd rather the platform picks and scales the machines, so you never think about sizes.", "tags": ["queried"]}
+        {
+          "id": "few",
+          "label": "A few people, can wait",
+          "description": "A small team runs queries now and then. Waiting a few seconds for the first answer is fine.",
+          "tags": [
+            "queried"
+          ]
+        },
+        {
+          "id": "many",
+          "label": "Many people at once",
+          "description": "Lots of people or dashboards query at the same time and expect quick answers.",
+          "tags": [
+            "queried"
+          ]
+        },
+        {
+          "id": "hands-off",
+          "label": "Don't want to size machines",
+          "description": "You'd rather the platform picks and scales the machines, so you never think about sizes.",
+          "tags": [
+            "queried"
+          ]
+        }
       ]
     },
     {
@@ -68,9 +177,28 @@
       "prompt": "Which safety nets do you want?",
       "selection": "multi",
       "answers": [
-        {"id": "history", "label": "Go back to an earlier version", "description": "If someone deletes the wrong rows on Tuesday, you can look at or restore Monday's version.", "tags": ["time-travel"]},
-        {"id": "copy", "label": "Test on a copy", "description": "Try a change on a copy of live data, without risking the real thing or paying to store it twice.", "tags": ["clone"]},
-        {"id": "none", "label": "None of these", "description": "Mistakes can be fixed by reloading from the source.", "tags": []}
+        {
+          "id": "history",
+          "label": "Go back to an earlier version",
+          "description": "If someone deletes the wrong rows on Tuesday, you can look at or restore Monday's version.",
+          "tags": [
+            "time-travel"
+          ]
+        },
+        {
+          "id": "copy",
+          "label": "Test on a copy",
+          "description": "Try a change on a copy of live data, without risking the real thing or paying to store it twice.",
+          "tags": [
+            "clone"
+          ]
+        },
+        {
+          "id": "none",
+          "label": "None of these",
+          "description": "Mistakes can be fixed by reloading from the source.",
+          "tags": []
+        }
       ]
     },
     {
@@ -78,8 +206,20 @@
       "prompt": "Is there data that not everyone should see?",
       "selection": "single",
       "answers": [
-        {"id": "yes", "label": "Yes", "description": "For example email addresses, salaries or health data.", "tags": ["masking"]},
-        {"id": "no", "label": "No", "description": "Everyone who can use a table can see all of it.", "tags": []}
+        {
+          "id": "yes",
+          "label": "Yes",
+          "description": "For example email addresses, salaries or health data.",
+          "tags": [
+            "masking"
+          ]
+        },
+        {
+          "id": "no",
+          "label": "No",
+          "description": "Everyone who can use a table can see all of it.",
+          "tags": []
+        }
       ]
     },
     {
@@ -87,11 +227,48 @@
       "prompt": "What will people do with the data?",
       "selection": "multi",
       "answers": [
-        {"id": "dashboards", "label": "Dashboards and reports", "description": "People read charts and reports built on the data.", "tags": ["dashboards", "semantic"]},
-        {"id": "ask", "label": "Ask questions in plain English", "description": "Someone types a question like \"What were sales last week?\" and gets an answer.", "tags": ["nl-questions", "semantic"]},
-        {"id": "simple-app", "label": "A simple app or form", "description": "Someone needs a small app or form on top of the data, not just a report.", "tags": ["data-apps"]},
-        {"id": "records-app", "label": "An app that saves records", "description": "You're building an app that saves and updates records quickly, like orders or bookings.", "tags": ["operational"]},
-        {"id": "share", "label": "Share outside the team", "description": "Another team, a customer or a partner needs to see this data.", "tags": ["sharing"]}
+        {
+          "id": "dashboards",
+          "label": "Dashboards and reports",
+          "description": "People read charts and reports built on the data.",
+          "tags": [
+            "dashboards",
+            "semantic"
+          ]
+        },
+        {
+          "id": "ask",
+          "label": "Ask questions in plain English",
+          "description": "Someone types a question like \"What were sales last week?\" and gets an answer.",
+          "tags": [
+            "nl-questions",
+            "semantic"
+          ]
+        },
+        {
+          "id": "simple-app",
+          "label": "A simple app or form",
+          "description": "Someone needs a small app or form on top of the data, not just a report.",
+          "tags": [
+            "data-apps"
+          ]
+        },
+        {
+          "id": "records-app",
+          "label": "An app that saves records",
+          "description": "You're building an app that saves and updates records quickly, like orders or bookings.",
+          "tags": [
+            "operational"
+          ]
+        },
+        {
+          "id": "share",
+          "label": "Share outside the team",
+          "description": "Another team, a customer or a partner needs to see this data.",
+          "tags": [
+            "sharing"
+          ]
+        }
       ]
     },
     {
@@ -100,8 +277,22 @@
       "selection": "multi",
       "hint": "Keeping an eye on a running platform is called observability.",
       "answers": [
-        {"id": "spend", "label": "Spending", "description": "How much the platform costs, with warnings before a budget runs out.", "tags": ["cost"]},
-        {"id": "jobs", "label": "Jobs failing or running slow", "description": "Know when a pipeline fails or slows down, and find out why.", "tags": ["monitoring"]}
+        {
+          "id": "spend",
+          "label": "Spending",
+          "description": "How much the platform costs, with warnings before a budget runs out.",
+          "tags": [
+            "cost"
+          ]
+        },
+        {
+          "id": "jobs",
+          "label": "Jobs failing or running slow",
+          "description": "Know when a pipeline fails or slows down, and find out why.",
+          "tags": [
+            "monitoring"
+          ]
+        }
       ]
     }
   ]

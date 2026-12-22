@@ -288,9 +288,9 @@ Links: [SQL warehouses](https://docs.databricks.com/aws/en/compute/sql-warehouse
 
 Deleted the wrong rows on Tuesday? Time travel lets you look at a table as it was on Monday, or roll it back. A dropped table can be brought back within a recovery window too. It's a safety net for mistakes, not a long-term backup.
 
-**Snowflake: Time Travel, Fail-safe** (28/40)
+**Snowflake: Time Travel, Fail-safe** (40/40)
 
-Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database.
+Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database. The default window is 1 day (up to 90 on Enterprise edition).
 
 *Note* (27/30)
 
