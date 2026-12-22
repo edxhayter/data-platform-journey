@@ -78,8 +78,9 @@ button { font: inherit; color: inherit; }
 .cap.sel { background: var(--ink); color: #fff; }
 .hint { position: absolute; font-size: 13px; color: var(--muted); }
 
-/* Source note: what is compared and when, set like a chart's source line */
-.source { position: absolute; left: 16px; bottom: 14px; margin: 0; max-width: calc(100% - 200px); font-size: 12px; color: var(--muted); line-height: 1.3; }
+/* Footer: the date and the independence note, on every page and in the iframe */
+.foot { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px 12px; margin-top: -4px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.foot b { font-weight: 500; color: var(--ink); }
 /* Tools at the working edge of the canvas */
 .zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); }
 .zoom button { width: 38px; height: 36px; border: 0; background: none; cursor: pointer; font-size: 18px; }
@@ -129,7 +130,6 @@ button { font: inherit; color: inherit; }
 <div class="work">
   <section class="canvas" id="canvas" aria-label="Journey diagram">
     <div class="world" id="world"><svg id="wires" aria-hidden="true"></svg></div>
-    <p class="source">Comparing Snowflake and Databricks · as of end of 2026</p>
     <div class="zoom" role="group" aria-label="Zoom">
       <button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button>
       <button id="zfit" aria-label="Zoom to fit" style="font-size:14px">⤢</button><output id="level" aria-live="polite"></output>
@@ -137,6 +137,10 @@ button { font: inherit; color: inherit; }
   </section>
   <aside class="dd" id="dd" aria-label="Deep dive"></aside>
 </div>
+<footer class="foot">
+  <span>Features <b>as of end of 2026</b>.</span>
+  <span>An independent guide, not affiliated with or endorsed by Snowflake or Databricks.</span>
+</footer>
 <script src="data.js"></script>
 <script src="shared.js"></script>
 <script>
