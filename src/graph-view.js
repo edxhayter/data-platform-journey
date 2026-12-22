@@ -44,7 +44,10 @@ const LAYOUT = {
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
 const AUTO_ZOOM_MIN = 0.8;
-const STAGE_GAP = 90; // space between neighbouring stage boxes // below this, follow the newest nodes instead of fitting everything
+const STAGE_GAP = 90; // space between neighbouring stage boxes
+const SET_GAP = 28; // space between stacked answer sets
+const SKIP_SLOT = 36; // room kept on the centre line for an answer that goes straight on
+const TAXI_TURN = 22; // how far after its source an edge turns // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
 
 // Below this zoom, node text is under about 6 px on screen. Zooming out past it
@@ -232,7 +235,7 @@ function buildStyle(t) {
         width: 1.4,
         'curve-style': 'taxi',
         'taxi-direction': 'rightward',
-        'taxi-turn': 22,
+        'taxi-turn': TAXI_TURN,
         'taxi-turn-min-distance': 8,
         'line-color': t.wire,
         'target-arrow-shape': 'none',
@@ -253,7 +256,8 @@ function buildStyle(t) {
         'text-background-opacity': 1,
         'text-background-padding': 3,
         'text-background-shape': 'rectangle',
-        'target-text-offset': 60,
+        // Set after each layout so the label sits halfway along its own run.
+        'target-text-offset': (ele) => ele.data('labelOffset') ?? 60,
       },
     },
     // In a wrapped overview, a line to the next row drops through the gap between rows.
@@ -548,7 +552,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         .sort((a, b) => capabilityOrder.get(a.data('capabilityId')) - capabilityOrder.get(b.data('capabilityId')))
         .forEach((c, i) => c.position(slots[i]));
     });
+    alignSpine();
     closeStageGaps();
+    centreAnswerLabels();
     const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
     cy.edges('.wrap').removeClass('wrap');
     if (overview) wrapOverview(after);
@@ -575,6 +581,41 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       else follow(newNodes);
     });
     layout.run();
+  }
+
+  // dagre puts each question at its own height, and not always in the middle of its
+  // answers. Put the questions, folded stages and End on one line, and stack each
+  // question's answer sets evenly above and below it. An answer that goes straight
+  // on keeps the middle slot, so its line runs straight.
+  function alignSpine() {
+    const Y = 0;
+    cy.nodes('.question, .end, .stage.folded').forEach((n) => { if (!n.isParent()) n.position('y', Y); });
+    cy.nodes('.question').forEach((q) => {
+      const out = q.outgoers('edge.answer');
+      const sets = out.targets('.set').sort((a, b) => a.position('y') - b.position('y'));
+      if (sets.empty()) return;
+      const items = sets.map((set) => ({ set, h: set.boundingBox({ includeLabels: false }).h }));
+      if (out.some((e) => e.data('skip'))) items.splice(Math.floor(items.length / 2), 0, { h: SKIP_SLOT });
+      const total = items.reduce((sum, it) => sum + it.h, 0) + SET_GAP * (items.length - 1);
+      let top = Y - total / 2;
+      for (const it of items) {
+        if (it.set) {
+          const dy = top + it.h / 2 - it.set.position('y');
+          it.set.children().forEach((c) => c.position('y', c.position('y') + dy));
+        }
+        top += it.h + SET_GAP;
+      }
+    });
+  }
+
+  // Each answer label sits halfway along its own run: from the trunk the edge turns
+  // down at, to the target.
+  function centreAnswerLabels() {
+    cy.edges('.answer').forEach((e) => {
+      const from = e.source().boundingBox({ includeLabels: false }).x2 + TAXI_TURN;
+      const to = e.target().boundingBox({ includeLabels: false }).x1;
+      e.data('labelOffset', Math.max(24, (to - from) / 2));
+    });
   }
 
   // dagre gives the step into a new stage box an extra rank, so the gap between
