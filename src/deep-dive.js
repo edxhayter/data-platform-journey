@@ -1,5 +1,7 @@
 // Deep-dive panel: side-by-side Snowflake and Databricks detail for one capability.
-import { capabilityReasons } from './engine.js';
+import { capabilityReasons, everyAnswerQuestions } from './engine.js';
+
+export const EVERY_JOURNEY = 'Every data platform needs this, so it\u2019s part of every journey.';
 
 const PLATFORMS = [
   { key: 'snowflake', name: 'Snowflake' },
@@ -46,7 +48,11 @@ export function mountDeepDive(root, store) {
       return;
     }
 
-    const reasons = capabilityReasons(state.content, state.journey, capability.id);
+    // A capability every answer of some question brings in is one every journey has:
+    // say so, rather than list answers that look unrelated to it.
+    const everyAnswer = new Set(everyAnswerQuestions(state.content, state.journey, capability.id));
+    const reasons = capabilityReasons(state.content, state.journey, capability.id)
+      .filter((r) => !everyAnswer.has(r.questionId));
     const closeButton = el('button', {
       type: 'button', class: 'dd-close', 'aria-label': 'Close', onclick: () => store.closeDeepDive(),
     }, '\u00d7');
@@ -58,8 +64,9 @@ export function mountDeepDive(root, store) {
       el('p', { class: 'dd-intro' }, capability.summary),
       el('div', { class: 'dd-why' },
         el('h3', {}, 'Why it\u2019s here'),
-        el('ul', {},
-          ...reasons.map((r) => el('li', {}, `${r.prompt} `, el('strong', {}, r.label))))),
+        everyAnswer.size ? el('p', { class: 'dd-every' }, EVERY_JOURNEY) : null,
+        reasons.length ? el('ul', {},
+          ...reasons.map((r) => el('li', {}, `${r.prompt} `, el('strong', {}, r.label)))) : null),
       el('div', { class: 'dd-columns' },
         ...PLATFORMS.map((p) => renderPlatform(p, capability[p.key]))),
       el('p', { class: 'dd-date' }, 'As of end of 2026'),

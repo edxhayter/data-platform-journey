@@ -1,4 +1,4 @@
-/* Phase 1: functional layout only. Visual design comes in phase 3. */
+/* Functional layout only. The visual design comes in the phase-3-visual-design change. */
 
 :root {
   --bg: #f7f7f5;
@@ -42,8 +42,9 @@ body {
 .app-title { font-size: 1.1rem; margin: 0; }
 .app-date { font-size: 0.8rem; color: var(--muted); margin: 0; }
 
-/* Main layout: question panel beside the graph */
+/* Main layout: question panel, the active view, and the deep dive */
 .app {
+  position: relative;
   flex: 1;
   display: flex;
   min-height: 0; /* lets children scroll inside a fixed-height iframe */
@@ -58,12 +59,49 @@ body {
   background: var(--panel-bg);
 }
 
-.graph-area {
-  position: relative;
+.view-area {
   flex: 1;
   min-width: 0;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
+
+.view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+.view-switch { display: inline-flex; border: 1px solid var(--accent); border-radius: var(--radius); overflow: hidden; }
+.view-switch [role="tab"] {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.8rem;
+  border: none;
+  background: var(--panel-bg);
+  color: var(--accent);
+  cursor: pointer;
+}
+.view-switch [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.view-switch [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.view-bar-link { font-size: 0.85rem; color: var(--accent); }
+.view-bar-link[hidden] { display: none; }
+
+.views {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.graph-area {
+  position: absolute;
+  inset: 0;
+}
+.graph-area[hidden] { display: none; }
 
 .graph {
   position: absolute;
@@ -77,7 +115,7 @@ body {
   z-index: 2;
 }
 
-/* Deep-dive panel slides over the graph from the right */
+/* Deep dive: covers the view on narrower screens */
 .deep-dive {
   position: absolute;
   top: 0;
@@ -93,7 +131,17 @@ body {
 }
 .deep-dive[hidden] { display: none; }
 
-/* Narrow screens: stack the question panel above the graph */
+/* Wide screens: the deep dive takes its own column and the view shrinks */
+@media (min-width: 1000px) {
+  .deep-dive {
+    position: static;
+    flex: 0 0 clamp(380px, 36vw, 520px);
+    width: auto;
+    box-shadow: none;
+  }
+}
+
+/* Phones: stack the question panel above the view */
 @media (max-width: 700px) {
   .app { flex-direction: column; }
   .question-panel {
@@ -102,7 +150,7 @@ body {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
-  .graph-area { min-height: 300px; }
+  .view-area { min-height: 320px; }
 }
 
 /* Buttons */
@@ -206,6 +254,8 @@ body {
 .dd-why { margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-radius: var(--radius); background: #f3f4f1; font-size: 0.88rem; }
 .dd-why h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.3rem; }
 .dd-why ul { margin: 0; padding-left: 1.1rem; }
+.dd-every { margin: 0; }
+.dd-every + ul { margin-top: 0.3rem; }
 .dd-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
 .dd-platform { border: 1px solid var(--border); border-top-width: 4px; border-radius: var(--radius); padding: 0.6rem 0.8rem; }
 .dd-snowflake { border-top-color: var(--snowflake); }

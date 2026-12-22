@@ -21,8 +21,8 @@
 
 ## 4. Deep dive
 
-- [ ] 4.1 Show "Every data platform needs this, so it's part of every journey." in "Why it's here" for capabilities from task 2.3, instead of that question's answers. Done when: a browser check on the warehouse shows the sentence and no safety-nets answers.
-- [ ] 4.2 At widths of 1000 px and above, put the open deep dive in its own grid column, resize the graph, and centre the chosen capability in the remaining area. Fit and follow use the remaining area. Below 1000 px, keep the overlay. Done when: a browser check at 1280 px shows the chosen node inside the narrowed canvas, not under the panel, and a check at 600 px shows the overlay.
+- [x] 4.1 Show "Every data platform needs this, so it's part of every journey." in "Why it's here" for capabilities from task 2.3, instead of that question's answers. Done when: a browser check on the warehouse shows the sentence and no safety-nets answers.
+- [x] 4.2 At widths of 1000 px and above, put the open deep dive in its own grid column, resize the graph, and centre the chosen capability in the remaining area. Fit and follow use the remaining area. Below 1000 px, keep the overlay. Done when: a browser check at 1280 px shows the chosen node inside the narrowed canvas, not under the panel, and a check at 600 px shows the overlay.
 
 ## 5. List view
 

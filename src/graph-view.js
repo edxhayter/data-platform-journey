@@ -483,6 +483,20 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: 300, easing: 'ease-out' });
   }
 
+  // When the deep dive opens beside the graph, the canvas narrows: once it has,
+  // bring the chosen capability back into view if it is now outside it.
+  function keepSelectedInView(capabilityId) {
+    if (!capabilityId) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      cy.resize();
+      const node = cy.getElementById(`c:${capabilityId}`);
+      if (node.empty() || !container.offsetWidth) return;
+      const bb = node.renderedBoundingBox();
+      const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
+      if (!inside) cy.animate({ center: { eles: node } }, { duration: 300, easing: 'ease-out' });
+    }));
+  }
+
   function fitAll() {
     cy.animate({ fit: { eles: cy.elements(), padding: PADDING } }, { duration: 300, easing: 'ease-out' });
   }
@@ -525,6 +539,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     if (state.journey !== prev.journey || state.stageOverrides !== prev.stageOverrides || state.editing !== prev.editing) {
       sync(state, { relayout: false });
     } else if (state.deepDive !== prev.deepDive) {
+      keepSelectedInView(state.deepDive);
       // Only classes change: no layout needed.
       cy.nodes().forEach((ele) => {
         const n = ele.data();
