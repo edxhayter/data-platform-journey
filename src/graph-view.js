@@ -550,5 +550,13 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   });
 
   sync(store.get(), { relayout: true });
-  return { cy, fitAll };
+
+  // Called when the diagram is shown again after the list: the canvas had no size
+  // while hidden, so fold and lay out again for the space it has now.
+  function show() {
+    cy.resize();
+    sync(store.get(), { relayout: true });
+  }
+
+  return { cy, fitAll, show };
 }

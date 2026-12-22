@@ -4,6 +4,7 @@ import { createStore } from './state.js';
 import { mountQuestionPanel } from './question-panel.js';
 import { mountGraphView } from './graph-view.js';
 import { mountDeepDive } from './deep-dive.js';
+import { mountJourneyList, mountViewSwitch } from './journey-list.js';
 
 function showError(message, detail) {
   const app = document.querySelector('.app');
@@ -42,6 +43,12 @@ async function main() {
     fitButton: document.getElementById('fit-button'),
   });
   mountDeepDive(document.getElementById('deep-dive'), store);
+  mountJourneyList(document.getElementById('panel-list'), store);
+  mountViewSwitch({
+    tabs: { diagram: document.getElementById('tab-diagram'), list: document.getElementById('tab-list') },
+    panels: { diagram: document.getElementById('panel-diagram'), list: document.getElementById('panel-list') },
+    onShow: (name) => { if (name === 'diagram') graph.show(); },
+  });
 
   // Debug handle for the browser console and automated checks.
   window.dataPlatformJourney = { store, cy: graph.cy };

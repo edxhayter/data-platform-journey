@@ -26,8 +26,8 @@
 
 ## 5. List view
 
-- [ ] 5.1 Add `src/journey-list.js`: stage headings, questions with a re-answer button, chosen answers, and capability buttons that open the deep dive, re-rendered on every store change. Done when: a browser check covers Enter on a capability and re-answer from the list.
-- [ ] 5.2 Add the "Diagram / List" switch as an ARIA tab list, with the list as the default under 700 px and the diagram above. Switching leaves the journey unchanged. Done when: a browser check switches both ways mid-journey and finds the same answers.
+- [x] 5.1 Add `src/journey-list.js`: stage headings, questions with a re-answer button, chosen answers, and capability buttons that open the deep dive, re-rendered on every store change. Done when: a browser check covers Enter on a capability and re-answer from the list.
+- [x] 5.2 Add the "Diagram / List" switch as an ARIA tab list, with the list as the default under 700 px and the diagram above. Switching leaves the journey unchanged. Done when: a browser check switches both ways mid-journey and finds the same answers.
 
 ## 6. Embedding and phone
 
