@@ -1,6 +1,6 @@
 // Journey graph view: draws buildGraph() output with Cytoscape and the dagre layout.
 // Updates by diffing element ids, so the graph grows and prunes instead of redrawing.
-import { buildGraph, nextQuestion } from './engine.js';
+import { buildGraph, nextQuestion, stageNodeId } from './engine.js';
 
 const COLORS = {
   question: '#2f5d8a',
@@ -66,8 +66,11 @@ const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
 const AUTO_ZOOM_MIN = 0.65; // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
 
-// Below this zoom, 12 px node text is under about 5.5 px on screen: show stage titles only.
+// Below this zoom, 12 px node text is under about 5.5 px on screen. Zooming out past
+// it collapses the graph into the stage overview; zooming back in past
+// OVERVIEW_EXIT opens the stages again (the gap stops it flipping back and forth).
 const READABLE_ZOOM = 0.45;
+const OVERVIEW_EXIT = 0.7;
 // Size of a folded stage box, used to predict how wide the graph will be after folding.
 const FOLDED_SIZE = { w: 240, h: 90 };
 const UNMEASURED_STAGE = { w: 600, h: 400 }; // a guess for a stage not yet laid out
@@ -138,11 +141,12 @@ const style = [
       'border-width': 2,
     },
   },
-  // Zoomed out: stage titles large, everything else faded and unlabelled.
-  { selector: 'node.stage.far', style: { 'font-size': 120, 'text-valign': 'center', 'text-margin-y': 0, 'text-max-width': 2000 } },
-  { selector: 'node.stage.folded.far', style: { 'font-size': 40, 'text-max-width': FOLDED_SIZE.w } },
-  { selector: 'node.far[type != "stage"]', style: { 'text-opacity': 0, opacity: 0.25 } },
-  { selector: 'edge.far', style: { 'text-opacity': 0, opacity: 0.25 } },
+  // Stage overview (zoomed out): every stage is a box with large text; edges are unlabelled.
+  {
+    selector: 'node.stage.folded.overview',
+    style: { height: 130, 'font-size': 28, 'line-height': 1.25, 'text-max-width': FOLDED_SIZE.w - 20 },
+  },
+  { selector: 'edge.overview', style: { 'text-opacity': 0 } },
   {
     // A capability set: a group box around the capabilities one answer unlocks.
     selector: 'node.set',
@@ -253,6 +257,8 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   let correcting = false; // one correction pass is allowed after a layout
   const stageSizes = new Map(); // stage -> { w, h } measured while open
   let stageGap = DEFAULT_STAGE_GAP;
+  let overview = false; // zoomed out: every stage folded into one box
+  let anchor = null; // after the next layout, where to put the view (see setOverview)
 
   // The stages that must stay open: the current question's (the last stage once the
   // journey is complete) and the stage of a question being re-answered.
@@ -284,6 +290,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   // readable zoom (design Decision 4). The reader's own choices always win.
   function chooseFolded(state) {
     const stages = journeyStages(state);
+    if (overview) return stages;
     const overrides = state.stageOverrides ?? {};
     const keep = protectedStages(state);
     const result = new Set(stages.filter((st) => overrides[st] === 'folded' && !keep.has(st)));
@@ -323,15 +330,68 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-  // Zoomed out: switch every element to the far style. Only when the threshold is crossed.
-  let far = false;
-  const applyFar = (force) => {
-    const now = cy.zoom() < READABLE_ZOOM;
-    if (now === far && !force) return;
-    far = now;
-    cy.batch(() => cy.elements().toggleClass('far', far));
-  };
-  cy.on('zoom', () => applyFar(false));
+  const markOverview = () => cy.batch(() => cy.elements().toggleClass('overview', overview));
+
+  // The stage box nearest the middle of the canvas: the one the reader is looking at.
+  function stageInView() {
+    const mid = { x: cy.width() / 2, y: cy.height() / 2 };
+    let best = null;
+    let bestDist = Infinity;
+    cy.nodes('.stage').forEach((n) => {
+      const bb = n.renderedBoundingBox({ includeLabels: false });
+      const dx = Math.max(bb.x1 - mid.x, 0, mid.x - bb.x2);
+      const dy = Math.max(bb.y1 - mid.y, 0, mid.y - bb.y2);
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist) { bestDist = d; best = n; }
+    });
+    return best;
+  }
+
+  // Switch the stage overview on or off, then lay out again without animation.
+  // `focus` says where the view goes afterwards:
+  //   'keep'  the stage in view stays at the same spot on screen, at the same zoom
+  //   'fit'   fit the whole graph
+  //   a stage name: fit that stage
+  function setOverview(on, focus = 'keep') {
+    const node = focus === 'keep' ? stageInView() : null;
+    anchor = {
+      focus,
+      stage: node?.data('stage'),
+      rendered: node ? { ...node.renderedPosition() } : null,
+      zoom: cy.zoom(),
+    };
+    overview = on;
+    sync(store.get(), { relayout: true });
+  }
+
+  function applyAnchor() {
+    const a = anchor;
+    anchor = null;
+    if (a.focus === 'fit') return fitAll();
+    if (a.focus !== 'keep') {
+      const node = cy.getElementById(stageNodeId(a.focus));
+      if (node.empty()) return fitAll();
+      const bb = node.boundingBox();
+      const w = cy.width();
+      const h = cy.height();
+      let zoom = Math.min((w - 2 * PADDING) / bb.w, (h - 2 * PADDING) / bb.h, AUTO_ZOOM_MAX);
+      zoom = Math.max(zoom, READABLE_ZOOM);
+      cy.animate({ zoom, center: { eles: node } }, { duration: 300, easing: 'ease-out' });
+      return;
+    }
+    const node = a.stage ? cy.getElementById(stageNodeId(a.stage)) : cy.collection();
+    if (node.empty() || !a.rendered) return;
+    const p = node.position();
+    cy.viewport({ zoom: a.zoom, pan: { x: a.rendered.x - a.zoom * p.x, y: a.rendered.y - a.zoom * p.y } });
+  }
+
+  // Zooming with the wheel or a pinch crosses into and out of the overview.
+  cy.on('scrollzoom pinchzoom', () => {
+    if (anchor) return; // a switch is already under way
+    const zoom = cy.zoom();
+    if (!overview && zoom < READABLE_ZOOM && cy.nodes('.stage').nonempty()) setOverview(true);
+    else if (overview && zoom > OVERVIEW_EXIT) setOverview(false);
+  });
 
   // Structural fields can't be changed through ele.data(); handled separately below.
   const STRUCTURAL = new Set(['id', 'parent', 'source', 'target']);
@@ -396,7 +456,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       if (edgesToAdd.length || added.length) changed = true;
     });
     const newNodes = added;
-    applyFar(true);
+    markOverview();
 
     if (!changed && !relayout) return;
 
@@ -412,6 +472,9 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   }
 
   function runLayout(newNodes) {
+    // Switching the overview is instant: the view is then moved to keep the
+    // reader's place, which an animation would fight.
+    const animate = LAYOUT.animate && !anchor;
     layout?.stop();
     // dagre stacks a question's answers bottom to top in the order it receives
     // them, but keeps the cards inside a set in order. So feed it the top-level
@@ -438,7 +501,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     layout = cy.layout({
       name: 'preset',
       positions: (n) => after.get(n.id()),
-      animate: LAYOUT.animate,
+      animate,
       animationDuration: LAYOUT.animationDuration,
       animationEasing: LAYOUT.animationEasing,
       fit: false,
@@ -453,7 +516,8 @@ export function mountGraphView(container, store, { fitButton } = {}) {
         correcting = false;
         return;
       }
-      follow(newNodes);
+      if (anchor) applyAnchor();
+      else follow(newNodes);
     });
     layout.run();
   }
@@ -497,7 +561,14 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     }));
   }
 
+  // Fit the whole graph. If it would be too small to read, show the stage overview instead.
   function fitAll() {
+    const bb = cy.elements().boundingBox();
+    const zoom = Math.min((cy.width() - 2 * PADDING) / bb.w, (cy.height() - 2 * PADDING) / bb.h);
+    if (!overview && zoom < READABLE_ZOOM && cy.nodes('.stage').nonempty()) {
+      setOverview(true, 'fit');
+      return;
+    }
     cy.animate({ fit: { eles: cy.elements(), padding: PADDING } }, { duration: 300, easing: 'ease-out' });
   }
 
@@ -513,7 +584,15 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     const node = evt.target;
     const stage = node.data('stage');
     if (node.data('folded')) {
-      store.setStageFold(stage, 'open');
+      if (overview) {
+        // Leave the overview and open this stage, fitted to the canvas.
+        overview = false;
+        anchor = { focus: stage };
+        if (store.get().stageOverrides[stage] === 'open') sync(store.get(), { relayout: true });
+        else store.setStageFold(stage, 'open');
+      } else {
+        store.setStageFold(stage, 'open');
+      }
     } else if (evt.position.y < node.boundingBox({ includeLabels: false }).y1) {
       if (protectedStages(store.get()).has(stage)) return;
       store.setStageFold(stage, 'folded');
@@ -537,6 +616,8 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   store.subscribe((state, prev) => {
     if (state.journey !== prev.journey || state.stageOverrides !== prev.stageOverrides || state.editing !== prev.editing) {
+      // Answering, re-answering or folding a stage leaves the overview.
+      overview = false;
       sync(state, { relayout: false });
     } else if (state.deepDive !== prev.deepDive) {
       keepSelectedInView(state.deepDive);
@@ -545,7 +626,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
         const n = ele.data();
         ele.classes(classesFor(n, state));
       });
-      applyFar(true);
+      markOverview();
     }
   });
 

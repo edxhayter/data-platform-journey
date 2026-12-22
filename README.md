@@ -9,7 +9,7 @@ It's a static site with no build step and no backend, served by GitHub Pages.
 The page loads its content with `fetch`, so it has to be served over HTTP. Opening `index.html` directly won't work.
 
 ```sh
-npm run serve          # or: python3 -m http.server 8000
+npm run serve          # or: python3 scripts/serve.py 8000 (turns off browser caching)
 ```
 
 Then open <http://localhost:8000>.
@@ -17,7 +17,8 @@ Then open <http://localhost:8000>.
 ## Using it
 
 - **Diagram and List.** The switch above the view swaps between the graph and a text list of the same journey. The list works with a keyboard and a screen reader, and it is shown first on screens narrower than 700 px.
-- **Stages.** The graph groups questions into lifecycle stages, each a labelled box. Zoomed out, only the stage titles show. When the graph gets too wide to read, the oldest stages fold into single boxes ("Keep it fresh · 3 capabilities"). Click a folded stage to open it, or an open stage's title to fold it. Your choice stays until Restart.
+- **Stages.** The graph groups questions into lifecycle stages, each a labelled box. When the graph gets too wide to read, the oldest stages fold into single boxes ("Keep it fresh · 3 capabilities"). Click a folded stage to open it, or an open stage's title to fold it. Your choice stays until Restart.
+- **Stage overview.** Zoom out far enough and every stage collapses into its box, giving a one-line view of the whole journey. Zoom back in, or click a box, to open the stages again. "Fit to view" shows the overview when the whole graph would be too small to read.
 - **Deep dive.** On screens 1000 px and wider it opens as a column beside the graph. On narrower screens it covers the view.
 - **Embedding.** The page fits a fixed-height iframe (600 px or taller). Inside an iframe it shows an "Open full screen" link, which opens a new tab with the same answers.
 - **Links with answers.** An address ending in `#j=` followed by answers, for example `#j=arrival:files,records;storage:open`, opens with those answers in place. Each part is `question:answer,answer`, and parts are separated by `;`. Loading stops at the first part that names a question or answer the content doesn't have, or a question that isn't next, and keeps the answers before it.

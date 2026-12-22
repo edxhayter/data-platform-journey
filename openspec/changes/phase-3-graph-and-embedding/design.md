@@ -17,7 +17,7 @@ See proposal.md for why. The current state:
 ## Goals / Non-Goals
 
 **Goals:**
-- The busiest journey can be read at every zoom: stage titles when far out, nodes when near.
+- The busiest journey can be read at every zoom: a stage overview when far out, nodes when near.
 - The graph's model stays in the engine, as pure functions, so the list view and the graph share the same rules.
 - No new libraries.
 
@@ -39,13 +39,16 @@ The content check requires `stage` on every question, and requires each stage's 
 
 The stages are: Get it in, Store it, Keep it fresh, Prepare it, Query and protect it, Use it, Watch it.
 
-### 2. Zoom changes the detail, not the layout
+### 2. Zooming out collapses the graph into a stage overview
 
-The graph view listens for zoom changes. Below a threshold it adds a `far` class to every element: stage titles become large, and questions, sets, capabilities and edges fade with their text hidden. Above it, the class goes.
+*Revised after the owner's review.* The first build only changed the detail when zoomed out: stage titles grew and everything else faded, with nothing moving. The owner expected the stages to nest into higher-level boxes, so zoom now changes the structure.
 
-The threshold is where 12 px node text drops below about 5.5 px on screen (zoom 0.45). Class changes don't move nodes, so nothing jumps.
-
-- *Alternative:* swap to a separate overview graph when zoomed out. Rejected: two graphs to keep in step for no gain.
+- **Into the overview.** When the reader zooms out with the wheel or a pinch (Cytoscape's `scrollzoom` and `pinchzoom` events) below 0.45, where 12 px node text drops below about 5.5 px on screen, the view folds every stage. The overview ignores the reader's own fold choices and the protected stages. It uses the same folding step as Decision 3, with no second graph.
+- **Out of the overview.** Zooming in past 0.7 opens the stages again: automatic folding and the reader's choices apply as before. The gap between 0.45 and 0.7 stops it flipping back and forth.
+- **Keeping the reader's place.** Before the switch, the view records the stage box nearest the middle of the canvas and where it is on screen. The switch lays out without animation, then pans so that stage is in the same place at the same zoom.
+- **Other ways in and out.** "Fit to view" shows the overview when fitting the open graph would be below 0.45. Clicking a box opens the stages and fits that stage. Answering, re-answering and folding or unfolding a stage leave the overview, so the view can follow the journey.
+- In the overview, boxes use larger text (28 px) and edges lose their labels.
+- Only gestures switch the overview. Zooming done by the view itself (following the journey, fitting) never does.
 
 ### 3. Folding is a pure step after the graph is built
 

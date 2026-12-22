@@ -50,12 +50,24 @@ Clicking an answered question node SHALL open it for re-answering. Clicking a ca
 
 ## ADDED Requirements
 
-### Requirement: Zoomed out, the graph shows stages only
-When the graph is zoomed out so far that node text would be too small to read, it SHALL show each stage's title in large text and fade the questions, capabilities and edges inside it, so the stages can still be read. Changing the level of detail SHALL NOT move any node.
+### Requirement: Zoomed out, the graph collapses into a stage overview
+When the user zooms out so far that node text would be too small to read, the graph SHALL collapse into a stage overview, with every stage as one box showing its title and capability count. Zooming back in past a higher threshold, or clicking a box, SHALL open the stages again. Both switches SHALL keep the reader's place. Answering, re-answering, or folding or unfolding a stage SHALL leave the overview.
+
+#### Scenario: Zooming out
+- **WHEN** the user zooms out with the mouse wheel or a pinch past the readable threshold
+- **THEN** every stage becomes one labelled box, no questions or capabilities are drawn, and the box text can be read
+
+#### Scenario: Zooming back in
+- **WHEN** the user zooms in on the overview past the higher threshold
+- **THEN** the stages open again and their questions and capabilities are drawn
+
+#### Scenario: Clicking a box
+- **WHEN** the user clicks a stage box in the overview
+- **THEN** the stages open and that stage is fitted to the view
 
 #### Scenario: Busiest journey fitted
-- **WHEN** the busiest journey is fitted to a laptop-sized canvas
-- **THEN** every stage title can be read, and the nodes are in the same places as when zoomed in
+- **WHEN** the user uses "Fit to view" on a journey that would not be readable when fitted
+- **THEN** the graph shows the stage overview, fitted to the view
 
 ### Requirement: Earlier stages fold to fit the screen
 When the open graph would not fit the visible area at a readable zoom, the graph SHALL fold earlier stages into single labelled boxes, oldest first, until it fits or only the stage of the current question is still open. A completed journey keeps its last stage open. The graph SHALL NOT fold the stage of a question being re-answered. Edges that enter or leave a folded stage SHALL connect to its box.
