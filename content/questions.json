@@ -3,6 +3,7 @@
     {
       "id": "arrival",
       "prompt": "How does your data arrive?",
+      "stage": "Get it in",
       "selection": "multi",
       "hint": "Getting data into the platform is called ingestion.",
       "answers": [
@@ -35,6 +36,7 @@
     {
       "id": "storage",
       "prompt": "Will other tools need to read the same tables?",
+      "stage": "Store it",
       "selection": "single",
       "hint": "Open table formats, like Apache Iceberg and Delta Lake, store tables as open files that more than one tool can use. A catalog keeps track of every table and who can use it.",
       "answers": [
@@ -60,6 +62,7 @@
     {
       "id": "freshness",
       "prompt": "How should your tables stay up to date?",
+      "stage": "Keep it fresh",
       "selection": "multi",
       "hint": "Turning raw data into useful tables is called transformation. Processing only the changed rows is called change data capture (CDC). Whatever you choose, something runs the steps in the right order: that's orchestration.",
       "answers": [
@@ -94,6 +97,7 @@
     {
       "id": "preparation",
       "prompt": "What matters when you prepare the data?",
+      "stage": "Prepare it",
       "selection": "multi",
       "answers": [
         {
@@ -123,6 +127,7 @@
     {
       "id": "ai-approval",
       "prompt": "Is your team allowed to use AI tools on your data?",
+      "stage": "Prepare it",
       "selection": "single",
       "hint": "Both platforms include AI assistants that write code and build pipelines with you. Many companies need to approve them first.",
       "answers": [
@@ -145,6 +150,7 @@
     {
       "id": "safety-nets",
       "prompt": "Which safety nets do you want?",
+      "stage": "Query and protect it",
       "selection": "multi",
       "answers": [
         {
@@ -178,6 +184,7 @@
     {
       "id": "sensitive-data",
       "prompt": "Is there data that not everyone should see?",
+      "stage": "Query and protect it",
       "selection": "single",
       "answers": [
         {
@@ -200,6 +207,7 @@
     {
       "id": "use",
       "prompt": "What will people do with the data?",
+      "stage": "Use it",
       "selection": "multi",
       "answers": [
         {
@@ -249,6 +257,7 @@
     {
       "id": "watch",
       "prompt": "Once it's running, what do you want to keep an eye on?",
+      "stage": "Watch it",
       "selection": "multi",
       "hint": "Keeping an eye on a running platform is called observability.",
       "answers": [

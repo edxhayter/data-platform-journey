@@ -48,6 +48,7 @@ export function checkContent(content) {
     }
 
     if (!isNonEmptyString(q.prompt)) problems.push(`${where}: missing prompt.`);
+    if (!isNonEmptyString(q.stage)) problems.push(`${where}: missing stage.`);
     if (q.hint !== undefined && !isNonEmptyString(q.hint)) {
       problems.push(`${where}: hint must be a non-empty string if present.`);
     }
@@ -106,6 +107,19 @@ export function checkContent(content) {
       }
     }
   });
+
+  // A stage's questions must be next to each other, or the graph would draw two boxes for it.
+  const closedStages = new Set();
+  let previousStage;
+  for (const q of questions) {
+    const stage = isNonEmptyString(q?.stage) ? q.stage : undefined;
+    if (stage === previousStage) continue;
+    if (previousStage !== undefined) closedStages.add(previousStage);
+    if (stage !== undefined && closedStages.has(stage)) {
+      problems.push(`Stage "${stage}": its questions must be next to each other.`);
+    }
+    previousStage = stage;
+  }
 
   // Capabilities
   const capabilityIds = new Set();
