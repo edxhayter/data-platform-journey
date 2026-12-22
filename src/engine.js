@@ -78,6 +78,9 @@ export function answer(content, journey, questionId, answerIds) {
   if (ids.length === 0) {
     throw new Error(`Question "${questionId}" needs at least one answer.`);
   }
+  if (ids.length > 1 && ids.some((id) => question.answers.find((a) => a.id === id)?.exclusive)) {
+    throw new Error(`Question "${questionId}": an exclusive answer can't be combined with another.`);
+  }
   // Keep answers in authored order, so the graph and its ids are stable.
   const ordered = question.answers.map((a) => a.id).filter((id) => ids.includes(id));
 

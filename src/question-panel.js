@@ -135,7 +135,18 @@ export function mountQuestionPanel(root, store) {
 
     const selected = () => [...form.querySelectorAll('input:checked')].map((i) => i.value);
     const sync = () => { submit.disabled = selected().length === 0; };
-    form.addEventListener('change', sync);
+    // An exclusive answer ("None of these") stands alone: ticking it clears the
+    // others, and ticking another clears it.
+    const exclusive = new Set(question.answers.filter((a) => a.exclusive).map((a) => a.id));
+    form.addEventListener('change', (e) => {
+      const input = e.target;
+      if (multi && input.checked && exclusive.size) {
+        for (const other of form.querySelectorAll('input:checked')) {
+          if (other !== input && (exclusive.has(input.value) || exclusive.has(other.value))) other.checked = false;
+        }
+      }
+      sync();
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const ids = selected();

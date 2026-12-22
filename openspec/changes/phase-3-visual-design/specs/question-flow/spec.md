@@ -33,3 +33,18 @@ Above the question, the panel SHALL show the question's number, its stage, a pro
 #### Scenario: Screen reader
 - **WHEN** a screen reader reads the progress strip
 - **THEN** it hears the current stage and how many stages there are, for example "Stage 7 of 7: Watch it"
+
+### Requirement: An exclusive answer stands alone
+In a multi question, choosing an exclusive answer SHALL clear the other answers, and choosing any other answer SHALL clear the exclusive one. A journey that combines an exclusive answer with another answer SHALL be refused.
+
+#### Scenario: Choose "None of these" after an option
+- **WHEN** a reader has ticked "Stop bad rows" and then ticks "None of these"
+- **THEN** only "None of these" is ticked
+
+#### Scenario: Choose an option after "None of these"
+- **WHEN** a reader has ticked "None of these" and then ticks "We write Python"
+- **THEN** only "We write Python" is ticked
+
+#### Scenario: Combined selection refused
+- **WHEN** a journey link or a stored journey answers "preparation" with both "quality" and "none"
+- **THEN** that answer is refused as invalid

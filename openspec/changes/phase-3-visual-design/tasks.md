@@ -60,6 +60,7 @@
 - [ ] 9.3 Widen the deep dive to half the work area (at least 420 px) at 1000 px and wider, and set notes as footnotes (run-in "Note", smaller muted text, no box); verify at 1440 px
 - [ ] 9.4 Tighten the graph's rank spacing; verify answer labels still overlap nothing on the busiest journey at all three sizes
 - [ ] 9.5 Capture the tour frames from the site into `assets/tour/` with a script, and build the "How to use this guide" dialog: three steps, looping frames, Back, Next, Skip tour, Escape, shown once, reopened from the footer, still frames with reduced motion; verify each scenario in a browser check
+- [x] 9.7 Mark "Neither of these" and "None of these" as exclusive answers; the panel clears the other answers when one is ticked, and the engine and content check refuse a mix; verify with unit tests and a browser check
 - [ ] 9.6 Rerun all browser checks, `npm test` and `npm run check`; verify all pass
 
 ## Workflow follow-up

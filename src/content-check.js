@@ -91,6 +91,11 @@ export function checkContent(content) {
       if (a.description !== undefined && !isNonEmptyString(a.description)) {
         problems.push(`${aWhere}: description must be a non-empty string if present.`);
       }
+      if (a.exclusive !== undefined && a.exclusive !== true) {
+        problems.push(`${aWhere}: exclusive must be true if present.`);
+      } else if (a.exclusive === true && q.selection !== 'multi') {
+        problems.push(`${aWhere}: only an answer in a multi question can be exclusive.`);
+      }
       if (!Array.isArray(a.tags) || !a.tags.every(isNonEmptyString)) {
         problems.push(`${aWhere}: tags must be a list of non-empty strings (it can be empty).`);
       } else {

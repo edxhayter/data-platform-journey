@@ -90,7 +90,8 @@
           "description": "Steps you write rebuild the tables, run at a set time or when something else finishes.",
           "tags": [
             "orchestration"
-          ]
+          ],
+          "exclusive": true
         }
       ]
     },
@@ -120,7 +121,8 @@
           "id": "none",
           "label": "None of these",
           "description": "Plain SQL that rebuilds the tables is enough for now.",
-          "tags": []
+          "tags": [],
+          "exclusive": true
         }
       ]
     },
@@ -177,7 +179,8 @@
           "description": "Mistakes can be fixed by reloading from the source.",
           "tags": [
             "queried"
-          ]
+          ],
+          "exclusive": true
         }
       ]
     },
