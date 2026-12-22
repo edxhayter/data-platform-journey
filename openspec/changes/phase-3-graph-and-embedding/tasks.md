@@ -39,7 +39,7 @@
 ## 7. Verify and document
 
 - [x] 7.1 Re-run every browser check (phase 1 and phase 2 checks updated for stage boxes, plus this change's checks) with no console errors, including the busiest journey in the 600 px iframe. Done when: all checks pass and screenshots are reviewed.
-- [ ] 7.2 The project owner tries the site at full width, in the iframe and on a phone-sized window. Apply their changes. Done when: the owner approves.
+- [x] 7.2 The project owner tries the site at full width, in the iframe and on a phone-sized window. Apply their changes. Done when: the owner approves.
 - [x] 7.3 Update `README.md` for `stage`, folding, the list view and the `#j=` link. Done when: `npm test` and `npm run check` pass.
 
 ## Workflow follow-up
