@@ -14,7 +14,7 @@ The page SHALL offer a control to switch between the diagram view and the list v
 - **THEN** the list shows those three questions and their answers, and switching back shows the same graph
 
 ### Requirement: The list follows the journey's stages
-The list view SHALL group the journey by lifecycle stage, in journey order. Under each stage it SHALL show each answered question's prompt, the chosen answers, and the capabilities each answer brings in for the first time. It SHALL mark the question being asked. When the journey is complete, it SHALL say so.
+The list view SHALL group the journey by lifecycle stage, in journey order. Under each stage it SHALL show each answered question's prompt, the chosen answers, and the capabilities each answer brings in for the first time. It SHALL mark the question being asked. When the journey is complete, it SHALL say "All questions answered".
 
 #### Scenario: Stage with two questions
 - **WHEN** the user has answered both Prepare it questions, choosing "Stop bad rows" for the first
@@ -24,6 +24,10 @@ The list view SHALL group the journey by lifecycle stage, in journey order. Unde
 - **WHEN** an answer brings in no capability that is not already listed
 - **THEN** the list shows the answer with no capabilities under it
 
+#### Scenario: Journey complete
+- **WHEN** every eligible question has been answered
+- **THEN** the list ends with "All questions answered"
+
 ### Requirement: Capabilities in the list open the deep dive
 Each capability in the list SHALL be a control that opens its deep dive, by mouse or keyboard.
 
@@ -32,11 +36,15 @@ Each capability in the list SHALL be a control that opens its deep dive, by mous
 - **THEN** the deep dive opens for that capability
 
 ### Requirement: Questions in the list can be re-answered
-Each answered question in the list SHALL offer a control that opens it for re-answering, as clicking its node does in the graph.
+Each answered question in the list SHALL offer an "Edit" control that opens it for re-answering, as clicking its node does in the graph. The control's accessible name SHALL include the question, for example "Edit: How does your data arrive?".
 
 #### Scenario: Re-answer from the list
-- **WHEN** the user activates the re-answer control of an answered question in the list
+- **WHEN** the user activates the "Edit" control of an answered question in the list
 - **THEN** the question panel opens that question with its current answers chosen
+
+#### Scenario: Screen reader name
+- **WHEN** a screen reader reads the "Edit" control for the question "How does your data arrive?"
+- **THEN** it hears "Edit: How does your data arrive?"
 
 ### Requirement: The list uses meaningful structure
 The list view SHALL use headings for stages, and list markup for questions, answers and capabilities, so that assistive technology can navigate it.

@@ -4,40 +4,91 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Data Platform Journey</title>
-  <meta name="description" content="Answer a few questions and watch a graph of the relevant Snowflake and Databricks capabilities grow.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='3' r='2.5' fill='%232f5d8a'/%3E%3Ccircle cx='3' cy='13' r='2.5' fill='%236b7f3a'/%3E%3Ccircle cx='13' cy='13' r='2.5' fill='%237a4fa0'/%3E%3Cpath d='M8 3L3 13M8 3l5 10' stroke='%23555' stroke-width='1'/%3E%3C/svg%3E">
+  <meta name="description" content="Answer a few questions. See the Snowflake and Databricks features that fit.">
+  <!-- Link previews. The image URL becomes absolute in the deploy change, once the live address is known. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Data Platform Journey">
+  <meta property="og:description" content="Answer a few questions. See the Snowflake and Databricks features that fit.">
+  <meta property="og:image" content="assets/cover.png">
+  <meta property="og:image:width" content="780">
+  <meta property="og:image:height" content="440">
+  <meta property="og:image:alt" content="Data Platform Journey: a row of lifecycle stages joined left to right">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Data Platform Journey">
+  <meta name="twitter:description" content="Answer a few questions. See the Snowflake and Databricks features that fit.">
+  <meta name="twitter:image" content="assets/cover.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23262b3a'/%3E%3Crect x='3' y='6' width='4' height='4' fill='%23fff'/%3E%3Crect x='9.5' y='6.5' width='3' height='3' fill='none' stroke='%23fff'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/lexend.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Mark a framed page before it draws, so the standalone-only parts never flash.
+    try { if (window.self !== window.top) document.documentElement.classList.add('in-frame'); }
+    catch { document.documentElement.classList.add('in-frame'); }
+  </script>
 </head>
 <body>
-  <header class="app-header">
-    <h1 class="app-title">Data Platform Journey</h1>
-    <p class="app-date">As of end of 2026</p>
-  </header>
-
-  <main class="app">
-    <aside id="question-panel" class="question-panel" aria-label="Questions" aria-live="polite"></aside>
-
-    <section class="view-area" aria-label="Your journey">
-      <div class="view-bar">
+  <div class="page">
+    <header class="mast">
+      <h1 class="app-title">Data Platform <em>Journey</em></h1>
+      <div class="mast-tools">
+        <a id="full-screen-link" class="mast-link" href="./" target="_blank" rel="noopener" hidden>Open in new tab</a>
         <div class="view-switch" role="tablist" aria-label="Show the journey as">
           <button type="button" role="tab" id="tab-diagram" aria-controls="panel-diagram" aria-selected="true">Diagram</button>
           <button type="button" role="tab" id="tab-list" aria-controls="panel-list" aria-selected="false" tabindex="-1">List</button>
         </div>
-        <a id="full-screen-link" class="view-bar-link" href="./" target="_blank" rel="noopener" hidden>Open full screen</a>
       </div>
-      <div class="views">
-        <div id="panel-diagram" class="graph-area" role="tabpanel" aria-labelledby="tab-diagram">
-          <div id="graph" class="graph"></div>
-          <div class="graph-controls">
-            <button type="button" id="fit-button" class="button button-secondary">Fit to view</button>
-          </div>
-        </div>
-        <div id="panel-list" class="journey-list" role="tabpanel" aria-labelledby="tab-list" tabindex="0" hidden></div>
-      </div>
+    </header>
+
+    <section class="intro standalone-only" aria-label="About this guide">
+      <p class="intro-text">Answer a few questions to see the Snowflake and Databricks features that fit your data.</p>
     </section>
 
-    <aside id="deep-dive" class="deep-dive" aria-label="Capability deep dive" hidden></aside>
-  </main>
+    <main class="app">
+      <section id="question-panel" class="question-panel" aria-label="Questions" aria-live="polite"></section>
+
+      <div class="work">
+        <section class="view-area" aria-label="Your journey">
+          <div id="panel-diagram" class="graph-area" role="tabpanel" aria-labelledby="tab-diagram">
+            <div id="graph" class="graph"></div>
+            <div class="zoom" role="group" aria-label="Zoom">
+              <button type="button" id="zoom-out" class="zoom-button" aria-label="Zoom out">&minus;</button>
+              <button type="button" id="zoom-in" class="zoom-button" aria-label="Zoom in">+</button>
+              <button type="button" id="fit-button" class="zoom-button zoom-fit">Zoom to fit</button>
+              <output id="zoom-level" class="zoom-level" aria-live="polite"></output>
+            </div>
+          </div>
+          <div id="panel-list" class="journey-list" role="tabpanel" aria-labelledby="tab-list" tabindex="0" hidden></div>
+        </section>
+
+        <aside id="deep-dive" class="deep-dive" aria-label="Capability deep dive" hidden></aside>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <span>Features <strong>as of end of 2026</strong>.</span>
+      <span>An independent guide, not affiliated with or endorsed by Snowflake or Databricks.</span>
+      <span class="foot-links">
+        <button type="button" class="link-button" id="open-tour">How to use</button>
+        <button type="button" class="link-button" id="open-about">About and sources</button>
+      </span>
+    </footer>
+  </div>
+
+  <dialog id="about-dialog" class="dialog about" aria-labelledby="about-title">
+    <div class="dialog-head">
+      <h2 id="about-title">About and sources</h2>
+      <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <h3>How this works</h3>
+      <p>Each answer adds the capabilities a data platform needs for it. The diagram groups them by lifecycle stage, from getting data in to watching it run. Click any capability to see how Snowflake and Databricks each provide it, or click an earlier question to change your answer.</p>
+      <h3>Sources</h3>
+      <p>Every platform write-up is based on Snowflake's and Databricks' own documentation, linked in each deep dive. The products change often, so the comparison describes them as of end of 2026.</p>
+      <p class="trademarks">Snowflake is a trademark of Snowflake Inc. Databricks is a trademark of Databricks, Inc.</p>
+    </div>
+  </dialog>
+
+  <dialog id="tour-dialog" class="dialog tour" aria-labelledby="tour-title"></dialog>
 
   <script src="vendor/cytoscape.min.js"></script>
   <script src="vendor/cytoscape-dagre.js"></script>

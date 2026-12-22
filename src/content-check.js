@@ -52,6 +52,14 @@ export function checkContent(content) {
     if (q.hint !== undefined && !isNonEmptyString(q.hint)) {
       problems.push(`${where}: hint must be a non-empty string if present.`);
     }
+    // The key phrase is picked out in the question's headline, so it must be part of the prompt, once.
+    if (q.keyPhrase !== undefined) {
+      if (!isNonEmptyString(q.keyPhrase)) {
+        problems.push(`${where}: keyPhrase must be a non-empty string if present.`);
+      } else if (typeof q.prompt === 'string' && q.prompt.split(q.keyPhrase).length !== 2) {
+        problems.push(`${where}: keyPhrase "${q.keyPhrase}" must appear exactly once in the prompt.`);
+      }
+    }
 
     if (!SELECTION_MODES.includes(q.selection)) {
       problems.push(`${where}: selection must be "single" or "multi".`);
@@ -82,6 +90,11 @@ export function checkContent(content) {
       }
       if (a.description !== undefined && !isNonEmptyString(a.description)) {
         problems.push(`${aWhere}: description must be a non-empty string if present.`);
+      }
+      if (a.exclusive !== undefined && a.exclusive !== true) {
+        problems.push(`${aWhere}: exclusive must be true if present.`);
+      } else if (a.exclusive === true && q.selection !== 'multi') {
+        problems.push(`${aWhere}: only an answer in a multi question can be exclusive.`);
       }
       if (!Array.isArray(a.tags) || !a.tags.every(isNonEmptyString)) {
         problems.push(`${aWhere}: tags must be a list of non-empty strings (it can be empty).`);

@@ -495,3 +495,29 @@ describe('journey in the address', () => {
     assert.equal(journeyFromHash(''), null);
   });
 });
+
+describe('exclusive answers', () => {
+  const excl = {
+    questions: [{
+      id: 'prep', prompt: 'Prep?', selection: 'multi',
+      answers: [
+        { id: 'quality', label: 'Quality', tags: ['quality'] },
+        { id: 'python', label: 'Python', tags: ['python'] },
+        { id: 'none', label: 'None of these', tags: [], exclusive: true },
+      ],
+    }],
+    capabilities: [],
+  };
+  test('an exclusive answer on its own is accepted', () => {
+    assert.deepEqual(answer(excl, startJourney(), 'prep', ['none']).steps, [{ questionId: 'prep', answerIds: ['none'] }]);
+  });
+  test('other answers can still be combined', () => {
+    assert.equal(answer(excl, startJourney(), 'prep', ['quality', 'python']).steps[0].answerIds.length, 2);
+  });
+  test('an exclusive answer combined with another is refused', () => {
+    assert.throws(() => answer(excl, startJourney(), 'prep', ['quality', 'none']), /exclusive/);
+  });
+  test('a journey link that combines them stops there', () => {
+    assert.deepEqual(decodeJourney(excl, 'prep:quality,none').steps, []);
+  });
+});
