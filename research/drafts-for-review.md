@@ -4,33 +4,31 @@ Every capability's text as it appears in the deep dive. Edit the text directly i
 
 Limits: summary 60 words, platform write-up 40, note 30. The numbers in brackets are the current word counts.
 
-Flagged for you: **Managed connectors, Snowflake note** says Openflow 'replaces Snowflake's older connectors'. That leans on old names, which breaks our current-names rule. I suggest cutting it unless you want it.
-
 ## Get it in and store it
 
 ### 1. File loading
 
-**Summary** (59/60)
+**Summary** (48/60)
 
-Files land in cloud storage all day (a CSV export here, a batch of JSON there). File loading picks each new file up and loads it into a table shortly after it arrives, so nobody has to run the load by hand. It also keeps track of what it has already loaded, so the same file isn't loaded twice.
+Files (JSON, text files) land in cloud storage (AWS S3, Google Cloud Storage etc.). File loading picks each new file up and loads it into a table shortly after it arrives. Both platforms also keep track of what they've already loaded, so the same file isn't loaded twice.
 
-**Snowflake: Snowpipe** (38/40)
+**Snowflake: Snowpipe** (40/40)
 
-Snowpipe starts a load from a storage event or an API call, on compute Snowflake manages. It skips files already loaded. With schema evolution switched on, it adds new columns automatically (files with errors are skipped by default).
+Snowpipe starts a load from a storage event (like an AWS S3 notification that a file has arrived) or an API call, using compute Snowflake manages. It skips files already loaded. With schema evolution on, it adds new columns automatically.
 
-*Note* (22/30)
+*Note* (19/30)
 
-Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through an identity rather than stored keys.
+Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration.
 
 Links: [Snowpipe](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro)
 
 **Databricks: Auto Loader** (39/40)
 
-Auto Loader records each file in a checkpoint, so every file loads exactly once and a failed run picks up where it stopped. It works out the schema, adapts when it changes, and keeps ('rescues') data that doesn't fit.
+Auto Loader finds new files by listing the folder or by file notifications. A checkpoint records each file, so files load exactly once and failed runs resume. It adapts to schema changes and keeps ('rescues') data that doesn't fit.
 
-*Note* (20/30)
+*Note* (22/30)
 
-Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered with it.
+Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location.
 
 Links: [Auto Loader](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/)
 
@@ -38,27 +36,19 @@ Links: [Auto Loader](https://docs.databricks.com/aws/en/ingestion/cloud-object-s
 
 ### 2. Streaming ingestion
 
-**Summary** (54/60)
+**Summary** (58/60)
 
-Some data arrives one record at a time (clicks in an app, readings from a sensor) and needs to be usable within seconds. Streaming ingestion lets apps and devices send those records straight into tables, with no files in between and no extra system in the middle for you to set up and run.
+Some pipelines have data 'pushed' from a system one record at a time (clicks in an app, readings from a sensor), ready for real-time analysis. Streaming ingestion lets apps and devices send those records straight into tables, with no files in between. Both platforms can also take in data already flowing through Kafka (a widely used streaming system).
 
 **Snowflake: Snowpipe Streaming** (25/40)
 
 Snowpipe Streaming writes rows straight into Snowflake tables or Snowflake-managed Iceberg tables. Apps send data through SDKs (Java, Python, Node.js, C++) or a REST API.
 
-*Note* (12/30)
-
-Data already in Kafka comes in through the Snowflake Connector for Kafka.
-
 Links: [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview)
 
-**Databricks: Zerobus Ingest** (34/40)
+**Databricks: Zerobus Ingest** (32/40)
 
-Zerobus Ingest writes records straight into Unity Catalog Delta tables. Producers send data through SDKs, a REST API, OpenTelemetry, MQTT or Kafka-compatible APIs, so many existing app and device protocols work as they are.
-
-*Note* (15/30)
-
-Data already in Kafka can also be read with Structured Streaming in a Lakeflow pipeline.
+Zerobus Ingest writes records straight into Unity Catalog Delta tables. Producers send data through SDKs, a REST API, OpenTelemetry or MQTT, so many existing app and device protocols work as they are.
 
 Links: [Zerobus Ingest](https://docs.databricks.com/aws/en/ingestion/zerobus-overview)
 
@@ -73,10 +63,6 @@ Ready-made connectors copy data from business apps (Salesforce, Workday) and dat
 **Snowflake: Snowflake Openflow** (32/40)
 
 Snowflake Openflow moves data in batches or as a stream, from databases, business apps, file stores (SharePoint, Google Drive) and streams. It can run in your own cloud account or inside Snowflake.
-
-*Note* (11/30)
-
-Openflow replaces Snowflake's older connectors, which now point users to it.
 
 Links: [Snowflake Openflow](https://docs.snowflake.com/en/user-guide/data-integration/openflow/about)
 
@@ -136,9 +122,9 @@ Links: [Apache Iceberg tables](https://docs.snowflake.com/en/user-guide/tables-i
 
 Databricks supports Delta Lake tables (which Iceberg tools can read through UniForm) and managed Iceberg tables, which other engines can read and write through Unity Catalog's Iceberg catalog.
 
-*Note* (19/30)
+*Note* (20/30)
 
-Databricks can read Iceberg tables from other catalogs (such as AWS Glue or Snowflake Horizon), but not write them.
+Databricks can read Iceberg tables from other catalogs (such as AWS Glue or Snowflake Horizon), but not write to them.
 
 Links: [Iceberg on Databricks](https://docs.databricks.com/aws/en/iceberg/) · [Iceberg reads of Delta tables](https://docs.databricks.com/aws/en/delta/iceberg-reads)
 
@@ -158,35 +144,15 @@ A dynamic table stores the result of a query. You set a 'target lag' (how out of
 
 Links: [Dynamic tables](https://docs.snowflake.com/en/user-guide/dynamic-tables/overview)
 
-**Databricks: Lakeflow pipelines** (30/40)
+**Databricks: Lakeflow pipelines** (28/40)
 
-Lakeflow pipelines build and update tables you describe in SQL or Python, for batch and streaming data. Streaming tables suit data that keeps arriving; materialized views suit transformations and summaries.
+Lakeflow pipelines build and update tables you describe in SQL or Python, for batch and streaming data. Streaming tables in particular are suited to data that keeps arriving.
 
 Links: [Lakeflow pipelines](https://docs.databricks.com/aws/en/ldp/)
 
 ---
 
-### 7. Orchestration
-
-**Summary** (45/60)
-
-Orchestration runs the steps of a pipeline in the right order: on a schedule, after another step finishes, or when something happens (like new data arriving). Steps can run one after another or side by side, forming a graph (the same idea as this diagram).
-
-**Snowflake: Tasks** (38/40)
-
-A task runs SQL or a stored procedure (which can be Python) on a schedule, and task graphs chain tasks together. A triggered task runs when a stream has new data, and is skipped when nothing has changed.
-
-Links: [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro)
-
-**Databricks: Lakeflow Jobs** (36/40)
-
-Lakeflow Jobs run tasks (notebooks, pipelines, Python scripts, dbt and more) that can depend on each other and branch. A job starts on a schedule, when files arrive, when source tables update, continuously or by hand.
-
-Links: [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/)
-
----
-
-### 8. Change tracking
+### 7. Change tracking
 
 **Summary** (27/60)
 
@@ -206,15 +172,35 @@ Links: [Change data feed](https://docs.databricks.com/aws/en/tables/features/cha
 
 ---
 
+### 8. Orchestration
+
+**Summary** (45/60)
+
+Orchestration runs the steps of a pipeline in the right order: on a schedule, after another step finishes, or when something happens (like new data arriving). Steps can run one after another or side by side, forming a graph (the same idea as this diagram).
+
+**Snowflake: Tasks** (39/40)
+
+A task runs SQL or a stored procedure (including Python) on a schedule, and task graphs chain tasks together. For data arriving, a triggered task might run when a stream has new data, and skip when nothing has changed.
+
+Links: [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro)
+
+**Databricks: Lakeflow Jobs** (36/40)
+
+Lakeflow Jobs run tasks (notebooks, pipelines, Python scripts, dbt and more) that can depend on each other and branch. A job starts on a schedule, when files arrive, when source tables update, continuously or by hand.
+
+Links: [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/)
+
+---
+
 ### 9. Data quality rules
 
 **Summary** (48/60)
 
 Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as a pipeline writes it) and in what can happen to a bad row.
 
-**Snowflake: Data metric functions** (40/40)
+**Snowflake: Data metric functions** (38/40)
 
-Data metric functions measure things like how many blanks a column has; expectations turn a measure into a pass or fail with alerts. Checks run after data lands, and can also trigger a violation action (such as running a task).
+Data metric functions measure things like blank values; expectations turn a measure into a pass or fail with alerts. Checks run after data lands and can trigger a violation action (such as a task that quarantines bad data).
 
 Links: [Data quality checks](https://docs.snowflake.com/en/user-guide/data-quality-intro)
 
@@ -228,13 +214,13 @@ Links: [Expectations](https://docs.databricks.com/aws/en/ldp/expectations) · [D
 
 ### 10. Python on the platform
 
-**Summary** (46/60)
+**Summary** (57/60)
 
-Write Python as well as SQL, and run it on the platform's compute (next to the data) instead of pulling data down to a laptop. Both platforms offer a DataFrame style (tables you transform in code) and a pandas-style option for people who already know pandas.
+Write Python as well as SQL, and run it on the platform's compute (next to the data) instead of pulling data down to a laptop or moving the data back and forth with a cloud provider. Both platforms offer a DataFrame style (tables you transform in code) and a pandas-style option for people who already know pandas.
 
-**Snowflake: Snowpark** (32/40)
+**Snowflake: Snowpark** (25/40)
 
-Snowpark turns Python DataFrame code into work that runs inside Snowflake, and custom functions and stored procedures run there too. pandas on Snowflake runs ordinary pandas code once you change the import.
+Snowpark turns Python DataFrame code into work that runs inside Snowflake, and custom functions and stored procedures run there too. Snowflake also has pandas support.
 
 Links: [Snowpark](https://docs.snowflake.com/en/developer-guide/snowpark/index)
 
@@ -248,19 +234,19 @@ Links: [PySpark on Databricks](https://docs.databricks.com/aws/en/pyspark/)
 
 ### 11. AI-assisted development
 
-**Summary** (40/60)
+**Summary** (49/60)
 
-An AI assistant that writes, explains and fixes SQL and Python alongside your team, and can carry out several steps on its own (an 'agent'). It works within the user's existing permissions and can ask for approval before it acts.
+Both platforms offer AI assistance that writes, explains and fixes SQL and Python alongside your team, and can carry out several steps on its own. It works within the user's existing permissions, only reaching data and assets they can already reach, and can ask for approval before it acts.
 
-**Snowflake: Snowflake CoCo** (34/40)
+**Snowflake: Snowflake CoCo** (23/40)
 
-Snowflake CoCo works in Snowsight, in a desktop app and in a command-line tool that can work with your own files and git. It asks for approval before risky actions and respects role-based access.
+Snowflake CoCo works in Snowsight, in a desktop app and in a command-line tool that can work with your own files and git.
 
 Links: [Snowflake CoCo](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code)
 
-**Databricks: Genie Code** (32/40)
+**Databricks: Genie Code** (23/40)
 
-Genie Code works inside notebooks, the SQL editor, the pipelines editor, dashboards and MLflow. It uses the catalog's metadata and lineage for context, and only reaches data the user can already see.
+Genie Code works inside notebooks, the SQL editor, the pipelines editor, dashboards and MLflow. It uses the catalog's metadata and lineage for context.
 
 Links: [Genie Code](https://docs.databricks.com/aws/en/genie-code/)
 
@@ -270,9 +256,9 @@ Links: [Genie Code](https://docs.databricks.com/aws/en/genie-code/)
 
 ### 12. Warehouse
 
-**Summary** (50/60)
+**Summary** (56/60)
 
-A warehouse is the compute that runs queries, dashboards and reports. It's separate from where the data is stored, switches itself off when idle and back on when a query arrives. When many people query at once it adds compute side by side (which fixes queuing, not one slow query).
+A warehouse is the compute that runs queries, dashboards and reports. It's separate from where the data is stored, so it can scale separately from storage. It switches itself off when idle and back on when a query arrives. When many people query at once it adds compute side by side, which can help fight bottlenecks.
 
 **Snowflake: Virtual warehouses, Adaptive warehouses** (33/40)
 
@@ -316,7 +302,11 @@ Links: [Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel) 
 
 Every change creates a new table version, and you can query any version by number or time. RESTORE rolls a table back, and UNDROP recovers a dropped table, materialized view or streaming table.
 
-Links: [Table history](https://docs.databricks.com/aws/en/tables/history)
+*Note* (25/30)
+
+By default, time travel and UNDROP cover the past 7 days, and table history is kept for 30 days. Table settings can extend time travel.
+
+Links: [Table history](https://docs.databricks.com/aws/en/tables/history) · [UNDROP TABLE](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-undrop-table)
 
 ---
 
@@ -394,9 +384,9 @@ A semantic view stores metrics, dimensions and the relationships between tables.
 
 Links: [Semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/overview)
 
-**Databricks: Unity Catalog metric views** (36/40)
+**Databricks: Unity Catalog metric views** (37/40)
 
-A metric view defines a measure once, separately from the dimensions used to slice it, and row filters and masks still apply. Dashboards, Genie Agents, notebooks and external BI tools (Power BI, Tableau, Sigma) use it.
+A metric view defines a measure once, separately from the dimensions used to slice it, and row filters and masks still apply. Dashboards, Genie Agents, notebooks and external BI tools (Power BI, Tableau, Sigma) can use it.
 
 Links: [Metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views)
 
@@ -428,9 +418,9 @@ Links: [Genie One](https://docs.databricks.com/aws/en/genie-one/) · [Genie Agen
 
 Sometimes a report isn't enough and someone needs a small app (a form, a tool, a chat) on top of the data. Both platforms host these apps themselves, next to the data and under its access rules, with no separate servers to run.
 
-**Snowflake: Streamlit in Snowflake** (23/40)
+**Snowflake: Streamlit in Snowflake** (24/40)
 
-Developers write Python Streamlit apps that run inside Snowflake, on compute Snowflake manages. Viewers need a Snowflake sign-in and access to the app.
+Developers can write Python Streamlit apps that run inside Snowflake, on compute Snowflake manages. Viewers need a Snowflake sign-in and access to the app.
 
 Links: [Streamlit in Snowflake](https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit)
 
@@ -444,9 +434,9 @@ Links: [Databricks Apps](https://docs.databricks.com/aws/en/dev-tools/databricks
 
 ### 20. Operational database
 
-**Summary** (48/60)
+**Summary** (47/60)
 
-Analytics reads lots of rows at once. An app that takes orders or bookings saves and updates one record at a time, quickly, and that needs a different kind of database. Both platforms now include a managed Postgres database, so standard Postgres apps and tools work with it.
+Analytics is primarily optimised for reads. An app that takes orders or bookings saves and updates one record at a time, quickly, so it needs to be optimised for writes. Both platforms now include a managed Postgres database, allowing operational databases to live on the same platform.
 
 **Snowflake: Snowflake Postgres** (21/40)
 
