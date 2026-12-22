@@ -31,12 +31,13 @@ function renderMatrix(capability) {
     const value = {
       product: () => el('p', { class: 'dd-products' }, entry.products.join(', ')),
       how: () => el('p', { class: 'dd-summary' }, entry.summary),
-      note: () => (entry.note ? el('p', { class: 'dd-note' }, entry.note) : null),
+      // A note reads like a footnote: a run-in label, then the note.
+      note: () => (entry.note ? el('p', { class: 'dd-note' }, el('span', { class: 'dd-note-label' }, 'Note'), entry.note) : null),
       docs: () => el('ul', { class: 'dd-links' },
         ...entry.links.map((link) => el('li', {}, el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, link.label)))),
     }[row]();
     // Read in order, a cell would not say whose it is: name the platform for screen readers.
-    return el('div', { class: `dd-cell dd-${key}` }, el('span', { class: 'visually-hidden' }, `${name}: `), value);
+    return el('div', { class: `dd-cell dd-${key}${row === 'note' ? ' dd-cell-note' : ''}` }, el('span', { class: 'visually-hidden' }, `${name}: `), value);
   };
   const has = (row) => PLATFORMS.some(({ key }) => {
     const e = capability[key];
@@ -47,7 +48,8 @@ function renderMatrix(capability) {
     .filter(([row]) => row === 'product' || has(row));
   return el('div', { class: 'dd-matrix' },
     ...PLATFORMS.map(heading),
-    ...rows.flatMap(([row, label]) => [el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))]));
+    // The Note row needs no spanning label: each note starts with its own.
+    ...rows.flatMap(([row, label]) => [row === 'note' ? null : el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))].filter(Boolean)));
 }
 
 // The stage where the capability first comes into this journey, for the crumbs.

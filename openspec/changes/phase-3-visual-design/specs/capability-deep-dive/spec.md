@@ -14,7 +14,7 @@ Under the heading "Why you're seeing this", the deep-dive panel SHALL list each 
 - **THEN** the panel says that every data platform needs it, and does not list the safety-nets answers
 
 ### Requirement: Platforms are shown side by side
-The deep-dive panel SHALL show a Snowflake column and a Databricks column under headings that name each platform. Both columns SHALL use the same rows, in this order: Product, How it works, Note and Docs. Each row SHALL be labelled once across both columns, and the two cells of a row SHALL start at the same height. A row SHALL be left out only when neither platform has a value for it.
+The deep-dive panel SHALL show a Snowflake column and a Databricks column under headings that name each platform. Both columns SHALL use the same rows, in this order: Product, How it works, Note and Docs. The Product, How it works and Docs rows SHALL each be labelled once across both columns; the Note row is labelled inside each cell. The two cells of a row SHALL start at the same height. A row SHALL be left out only when neither platform has a value for it.
 
 #### Scenario: Both platforms present
 - **WHEN** a capability has a Snowflake entry and a Databricks entry
@@ -31,15 +31,15 @@ The deep-dive panel SHALL show a Snowflake column and a Databricks column under 
 ## ADDED Requirements
 
 ### Requirement: Deep dive width and notes
-At 1000 px wide and more, the deep-dive panel SHALL take half the width of the work area, and never less than 420 px. A platform's note SHALL be shown as a callout: a tinted box with a bar in that platform's colour.
+At 1000 px wide and more, the deep-dive panel SHALL take half the width of the work area, and never less than 420 px. A platform's note SHALL be set like a footnote: the word "Note" run in at the start in the ink colour, then the note in smaller, muted text, with no box, tint or coloured bar.
 
 #### Scenario: Wide screen
 - **WHEN** the deep dive is open on a window 1440 px wide
 - **THEN** the panel is half the width of the work area
 
-#### Scenario: Note callout
+#### Scenario: Note as a footnote
 - **WHEN** the Snowflake entry has a note
-- **THEN** the note is a tinted box with a blue bar on its left
+- **THEN** its cell starts with "Note" in the ink colour, followed by the note in smaller muted text, with no background or coloured bar
 
 ## REMOVED Requirements
 

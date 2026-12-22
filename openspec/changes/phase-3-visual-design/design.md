@@ -20,7 +20,7 @@ See proposal.md for why. The agreed reference is `mockups/b2-worktop-map.html`, 
 - No change to the journey engine or to how questions, answers and capabilities relate. The only content change is the optional key-phrase field.
 - No dark mode, no new animation, no new interactions beyond the zoom buttons.
 - No logo files. The setting exists, but stays off and the files are not added.
-- The byline text is not decided here. The frame has a slot for it, agreed with the owner during the build.
+- No byline: the owner chose to leave it out.
 
 ## Decisions
 
@@ -47,10 +47,10 @@ In the overview, every stage is one folded node. When the canvas is narrower tha
 The "SF" and "DB" badge images are removed. A capability node shows "Snowflake only" or "Databricks only" as a second line when one entry is missing, and nothing otherwise. Platform colour appears only in the deep dive, as column-heading underlines and as the platform names in the "in Snowflake and Databricks" line (using the darker text shades). A `SHOW_LOGOS = false` constant in `src/config.js` controls the logo slots in the deep-dive headings; when it is false, no `<img>` is created and no logo path is referenced.
 
 ### 7. Deep dive as a row-aligned matrix
-The columns become one CSS grid with two columns. Each row label spans both columns and is followed by the two cells, so rows line up whatever the text lengths. A row is left out when both cells are empty. The "As of end of 2026" line is removed from the deep dive, since the footer now carries it. The panel stays beside the graph at 1000 px and wider, at half the work area (`max(420px, 50%)`): at 34% the two columns were too narrow to read, and the owner chose half over a third. A note is a callout: a tinted box with a 3 px bar in its platform's colour.
+The columns become one CSS grid with two columns. Each row label spans both columns and is followed by the two cells, so rows line up whatever the text lengths. A row is left out when both cells are empty. The "As of end of 2026" line is removed from the deep dive, since the footer now carries it. The panel stays beside the graph at 1000 px and wider, at half the work area (`max(420px, 50%)`): at 34% the two columns were too narrow to read, and the owner chose half over a third. A note is set like a footnote: a run-in "Note" in ink, then smaller muted text, with no box or colour bar. A tinted box with a coloured bar was tried and rejected by the owner as generic AI styling; the Note row's spanning label goes, since the run-in names it.
 
 ### 8. Page structure, footer and frame
-`index.html` gains a title bar (title, Diagram/List switch, "Open in new tab" when framed), a footer, and a standalone frame (a one-sentence introduction and the byline). How it works, sources and the trademark notice move into an "About and sources" `<dialog>` opened from the footer: as a section below the tool they made the page scroll. `main.js` already detects an iframe; it now also sets `class="in-frame"` on `<html>`, and CSS hides the frame parts under that class. The footer is in the normal flow below the work area, so the 600 px fit still holds: the work area is the flexible row, and the footer is one or two short lines.
+`index.html` gains a title bar (title, Diagram/List switch, "Open in new tab" when framed), a footer, and a standalone frame (a one-sentence introduction). How it works, sources and the trademark notice move into an "About and sources" `<dialog>` opened from the footer: as a section below the tool they made the page scroll. `main.js` already detects an iframe; it now also sets `class="in-frame"` on `<html>`, and CSS hides the frame parts under that class. The footer is in the normal flow below the work area, so the 600 px fit still holds: the work area is the flexible row, and the footer is one or two short lines.
 
 ### 9. Question panel layout from the worktop starter
 The panel uses the mock-up's grid: a scope line (question number, stage, progress strip, "Choose one" or "Choose all that apply") across the top, the headline below it, then the options on the left with Back and Next on the right. Below 800 px, the options become a two-column grid without descriptions, and Back and Next form a full-width row. The headline is set from the prompt, wrapping the content's key phrase, if any, in `<strong>`. The progress strip is `aria-hidden`, with a visually hidden "Stage 7 of 7: Watch it" beside it.
@@ -83,5 +83,4 @@ Rank spacing drops so a whole unfolded journey fits more often before stages fol
 
 ## Open Questions
 
-- Byline wording, agreed with the owner during the build. It fills a slot and does not change the layout.
 - Exact brand hex values, if the owner later supplies a brand kit. They change only the token values.

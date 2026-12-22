@@ -117,7 +117,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 .intro p { margin: 0; }
 .intro-text { max-width: 80ch; }
-.byline { color: var(--ink); }
 
 /* Main: the question strip above the working area */
 .app {
@@ -336,9 +335,9 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .dd-cell { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .dd-cell p { margin: 0; }
 .dd-products { font-weight: 500; }
-.dd-note { padding: 8px 12px; background: var(--ground); border-left: 3px solid var(--line-strong); color: var(--ink); }
-.dd-snowflake .dd-note { border-left-color: var(--sf); }
-.dd-databricks .dd-note { border-left-color: var(--db); }
+.dd-cell-note { padding-top: 12px; }
+.dd-note { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.dd-note-label { margin-right: 6px; font-weight: 500; color: var(--ink); }
 .dd-links { margin: 0; padding: 0; list-style: none; }
 .dd-links li + li { margin-top: 4px; }
 .dd-none { font-style: italic; color: var(--muted); }

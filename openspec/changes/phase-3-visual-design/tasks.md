@@ -12,7 +12,7 @@
 - [x] 2.1 Rebuild the title bar: "Data Platform Journey" with "Journey" picked out, the Diagram/List switch, the corner dot grid, and "Open in new tab" when framed; remove the header date; verify the link text and that it opens a new tab with the journey in the address
 - [x] 2.2 Add the footer ("Features as of end of 2026." and the not-affiliated note) below the work area, shown in and out of an iframe; verify in a 760 × 600 iframe that the footer is visible and the page still fits the frame
 - [x] 2.3 Set `class="in-frame"` on `<html>` when framed, and add the standalone frame: introduction, byline slot, how-it-works and sources note, and the trademark notice, all hidden under `.in-frame`; verify both cases with browser checks
-- [ ] 2.4 Agree the byline and introduction wording with the owner and fill the slots; verify the owner has approved the text
+- [ ] 2.4 Agree the introduction wording with the owner (no byline, at the owner's choice); verify the owner has approved the text
 
 ## 3. Question panel
 
@@ -55,9 +55,9 @@
 
 ## 9. Owner review changes
 
-- [ ] 9.1 Cut the introduction to one sentence; verify the standalone page shows it with the byline
+- [ ] 9.1 Cut the introduction to one sentence; remove the byline; verify the standalone page shows the introduction and no byline
 - [ ] 9.2 Move how it works, sources and the trademark notice into an "About and sources" dialog opened from the footer; verify no page scroll at 1280 x 800 and that the dialog opens and closes with Escape
-- [ ] 9.3 Widen the deep dive to half the work area (at least 420 px) at 1000 px and wider, and show notes as callouts with a platform-colour bar; verify at 1440 px
+- [ ] 9.3 Widen the deep dive to half the work area (at least 420 px) at 1000 px and wider, and set notes as footnotes (run-in "Note", smaller muted text, no box); verify at 1440 px
 - [ ] 9.4 Tighten the graph's rank spacing; verify answer labels still overlap nothing on the busiest journey at all three sizes
 - [ ] 9.5 Capture the tour frames from the site into `assets/tour/` with a script, and build the "How to use this guide" dialog: three steps, looping frames, Back, Next, Skip tour, Escape, shown once, reopened from the footer, still frames with reduced motion; verify each scenario in a browser check
 - [ ] 9.6 Rerun all browser checks, `npm test` and `npm run check`; verify all pass
