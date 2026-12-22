@@ -141,7 +141,7 @@ body {
 .qp-hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.75rem; }
 .qp-option {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.6rem;
   padding: 0.5rem 0.6rem;
   margin-bottom: 0.4rem;
@@ -151,7 +151,35 @@ body {
 }
 .qp-option:hover { border-color: var(--accent); }
 .qp-option:has(input:checked) { border-color: var(--accent); background: #eef3f8; }
-.qp-option input { margin: 0; accent-color: var(--accent); }
+.qp-option input { margin: 0.2rem 0 0; accent-color: var(--accent); }
+.qp-option-text { display: flex; flex-direction: column; gap: 0.15rem; }
+.qp-option-label { font-weight: 500; }
+.qp-option-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+.qp-title { display: flex; align-items: flex-start; gap: 0.4rem; }
+.qp-info-button {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.05rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel-bg);
+  color: var(--accent);
+  font: italic 600 0.75rem/1 Georgia, serif;
+  cursor: pointer;
+}
+.qp-info-button[aria-expanded="true"] { background: var(--accent); color: var(--accent-text); }
+.qp-info-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qp-info-text {
+  margin: 0.25rem 0 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: #eef3f8;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
 .qp-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .qp-complete p { font-size: 0.9rem; color: var(--muted); }
 .qp-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
@@ -174,7 +202,7 @@ body {
 }
 .dd-close:hover { color: var(--text); border-color: var(--text); }
 .dd-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dd-intro { margin: 0 0 1rem; color: var(--muted); }
+.dd-intro { margin: 0 0 1rem; line-height: 1.5; max-width: 60ch; }
 .dd-why { margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-radius: var(--radius); background: #f3f4f1; font-size: 0.88rem; }
 .dd-why h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.3rem; }
 .dd-why ul { margin: 0; padding-left: 1.1rem; }
@@ -185,6 +213,8 @@ body {
 .dd-platform-name { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 0.4rem; }
 .dd-products { font-weight: 600; margin: 0 0 0.4rem; }
 .dd-summary { font-size: 0.9rem; margin: 0 0 0.5rem; }
+.dd-note { font-size: 0.85rem; line-height: 1.4; margin: 0 0 0.5rem; padding: 0.4rem 0.6rem; border-radius: var(--radius); background: #f3f4f1; }
+.dd-note strong { font-weight: 600; }
 .dd-links { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; }
 .dd-links a { color: var(--accent); }
 .dd-none { font-style: italic; color: var(--muted); margin: 0; }

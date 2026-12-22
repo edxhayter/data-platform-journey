@@ -1,110 +1,816 @@
 {
   "capabilities": [
     {
-      "id": "streaming-ingestion",
-      "name": "Streaming ingestion",
-      "summary": "Continuous, low-latency loading of event data.",
-      "tags": ["streaming", "real-time"],
+      "id": "file-loading",
+      "name": "File loading",
+      "summary": "Files (JSON, text files) land in cloud storage (AWS S3, Google Cloud Storage etc.). File loading picks each new file up and loads it into a table shortly after it arrives. Both platforms also keep track of what they've already loaded, so the same file isn't loaded twice.",
+      "tags": [
+        "files"
+      ],
       "snowflake": {
-        "products": ["Snowpipe Streaming"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Snowpipe"
+        ],
+        "summary": "Snowpipe starts a load from a storage event (like an AWS S3 notification that a file has arrived) or an API call, using compute Snowflake manages. It skips files already loaded. With schema evolution on, it adds new columns automatically.",
+        "links": [
+          {
+            "label": "Snowpipe",
+            "url": "https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro"
+          }
+        ],
+        "note": "Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration."
       },
       "databricks": {
-        "products": ["Structured Streaming"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Auto Loader"
+        ],
+        "summary": "Auto Loader finds new files by listing the folder or by file notifications. A checkpoint records each file, so files load exactly once and failed runs resume. It adapts to schema changes and keeps ('rescues') data that doesn't fit.",
+        "links": [
+          {
+            "label": "Auto Loader",
+            "url": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/"
+          }
+        ],
+        "note": "Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location."
       }
     },
     {
-      "id": "batch-ingestion",
-      "name": "Batch and file ingestion",
-      "summary": "Loading files and periodic extracts on a schedule.",
-      "tags": ["batch"],
+      "id": "streaming-ingestion",
+      "name": "Streaming ingestion",
+      "summary": "Some pipelines have data 'pushed' from a system one record at a time (clicks in an app, readings from a sensor), ready for real-time analysis. Streaming ingestion lets apps and devices send those records straight into tables, with no files in between. Both platforms can also take in data already flowing through Kafka (a widely used streaming system).",
+      "tags": [
+        "streaming"
+      ],
       "snowflake": {
-        "products": ["Snowpipe", "COPY INTO"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Snowpipe Streaming"
+        ],
+        "summary": "Snowpipe Streaming writes rows straight into Snowflake tables or Snowflake-managed Iceberg tables. Apps send data through SDKs (Java, Python, Node.js, C++) or a REST API.",
+        "links": [
+          {
+            "label": "Snowpipe Streaming",
+            "url": "https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Auto Loader"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Zerobus Ingest"
+        ],
+        "summary": "Zerobus Ingest writes records straight into Unity Catalog Delta tables. Producers send data through SDKs, a REST API, OpenTelemetry or MQTT, so many existing app and device protocols work as they are.",
+        "links": [
+          {
+            "label": "Zerobus Ingest",
+            "url": "https://docs.databricks.com/aws/en/ingestion/zerobus-overview"
+          }
+        ]
+      }
+    },
+    {
+      "id": "managed-connectors",
+      "name": "Managed connectors",
+      "summary": "Ready-made connectors copy data from business apps (Salesforce, Workday) and databases (PostgreSQL, SQL Server) into the platform, with no custom code. After the first full copy, they bring across only what has changed. If the connector you need doesn't exist, both platforms let you build your own.",
+      "tags": [
+        "connectors"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake Openflow"
+        ],
+        "summary": "Snowflake Openflow moves data in batches or as a stream, from databases, business apps, file stores (SharePoint, Google Drive) and streams. It can run in your own cloud account or inside Snowflake.",
+        "links": [
+          {
+            "label": "Snowflake Openflow",
+            "url": "https://docs.snowflake.com/en/user-guide/data-integration/openflow/about"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Lakeflow Connect"
+        ],
+        "summary": "Lakeflow Connect connectors create ingestion pipelines that run on serverless compute and are governed by Unity Catalog. Connectors cover business apps, databases, file stores and Kafka, plus community-built ones.",
+        "links": [
+          {
+            "label": "Lakeflow Connect",
+            "url": "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog",
+      "name": "Catalog",
+      "summary": "The catalog is the platform's record of every table, file, model and definition: what exists, who can use it and where it came from (its lineage). Access rules are set once in the catalog and applied wherever the data is queried.",
+      "tags": [
+        "stored"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake Horizon Catalog"
+        ],
+        "summary": "Snowflake Horizon Catalog is built in, and is used to find, describe and govern data inside and outside Snowflake. Masking and row access rules are enforced by the query engine itself.",
+        "links": [
+          {
+            "label": "Snowflake Horizon Catalog",
+            "url": "https://docs.snowflake.com/en/user-guide/snowflake-horizon"
+          }
+        ],
+        "note": "Horizon's Iceberg catalog is built on Apache Polaris, an open-source project."
+      },
+      "databricks": {
+        "products": [
+          "Unity Catalog"
+        ],
+        "summary": "Unity Catalog is one governance layer for data and AI. It covers access control (including row and column filters), lineage, auditing and discovery.",
+        "links": [
+          {
+            "label": "Unity Catalog",
+            "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/"
+          }
+        ],
+        "note": "Unity Catalog also exists as an open-source project, separate from the Databricks service."
+      }
+    },
+    {
+      "id": "open-table-formats",
+      "name": "Open table formats",
+      "summary": "Data can be stored in an open table format (Apache Iceberg or Delta Lake), so other tools can use the same tables without copying them. The catalog is what makes this work: it tells those tools where the tables are and who may use them.",
+      "tags": [
+        "open-format"
+      ],
+      "snowflake": {
+        "products": [
+          "Apache Iceberg tables"
+        ],
+        "summary": "Snowflake supports Apache Iceberg tables, managed by Snowflake or by another catalog. Other engines (Spark, Trino, DuckDB and more) can read and write the Snowflake-managed ones through Horizon's Iceberg catalog.",
+        "links": [
+          {
+            "label": "Apache Iceberg tables",
+            "url": "https://docs.snowflake.com/en/user-guide/tables-iceberg"
+          }
+        ],
+        "note": "Snowflake can read Delta Lake tables, but not write them."
+      },
+      "databricks": {
+        "products": [
+          "Delta Lake",
+          "UniForm",
+          "Managed Iceberg tables"
+        ],
+        "summary": "Databricks supports Delta Lake tables (which Iceberg tools can read through UniForm) and managed Iceberg tables, which other engines can read and write through Unity Catalog's Iceberg catalog.",
+        "links": [
+          {
+            "label": "Iceberg on Databricks",
+            "url": "https://docs.databricks.com/aws/en/iceberg/"
+          },
+          {
+            "label": "Iceberg reads of Delta tables",
+            "url": "https://docs.databricks.com/aws/en/delta/iceberg-reads"
+          }
+        ],
+        "note": "Databricks can read Iceberg tables from other catalogs (such as AWS Glue or Snowflake Horizon), but not write to them."
       }
     },
     {
       "id": "declarative-pipelines",
       "name": "Declarative pipelines",
-      "summary": "Define the tables you want and let the platform keep them up to date.",
-      "tags": ["data-eng", "near-real-time"],
+      "summary": "You describe the table you want (as a query) and the platform keeps it up to date. There's no schedule to write and no update steps to code. Where it can, the platform processes only the data that changed rather than rebuilding everything.",
+      "tags": [
+        "declarative"
+      ],
       "snowflake": {
-        "products": ["Dynamic Tables"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Dynamic Tables"
+        ],
+        "summary": "A dynamic table stores the result of a query. You set a 'target lag' (how out of date it may get) and Snowflake decides when to refresh, working out which tables depend on which.",
+        "links": [
+          {
+            "label": "Dynamic tables",
+            "url": "https://docs.snowflake.com/en/user-guide/dynamic-tables/overview"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Lakeflow Declarative Pipelines"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Lakeflow pipelines"
+        ],
+        "summary": "Lakeflow pipelines build and update tables you describe in SQL or Python, for batch and streaming data. Streaming tables in particular are suited to data that keeps arriving.",
+        "links": [
+          {
+            "label": "Lakeflow pipelines",
+            "url": "https://docs.databricks.com/aws/en/ldp/"
+          }
+        ]
       }
     },
     {
-      "id": "bi-serving",
-      "name": "SQL analytics and BI serving",
-      "summary": "Fast SQL compute for dashboards and ad hoc analysis.",
-      "tags": ["analytics"],
+      "id": "change-tracking",
+      "name": "Change tracking",
+      "summary": "Change tracking keeps a record of which rows were added, changed or deleted, so the next step processes only those rows instead of the whole table again.",
+      "tags": [
+        "cdc"
+      ],
       "snowflake": {
-        "products": ["Virtual warehouses"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Streams"
+        ],
+        "summary": "A stream records the inserts, updates and deletes made to a table since you last processed it. It holds no data of its own, only a bookmark that moves on once you use the changes.",
+        "links": [
+          {
+            "label": "Streams",
+            "url": "https://docs.snowflake.com/en/user-guide/streams-intro"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Databricks SQL"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Delta change data feed"
+        ],
+        "summary": "Change data feed labels each changed row as an insert, update or delete, so later steps read only what changed. In Lakeflow pipelines, AUTO CDC applies incoming changes to a table, overwriting old values or keeping their history.",
+        "links": [
+          {
+            "label": "Change data feed",
+            "url": "https://docs.databricks.com/aws/en/tables/features/change-data-feed"
+          },
+          {
+            "label": "AUTO CDC",
+            "url": "https://docs.databricks.com/aws/en/ldp/cdc"
+          }
+        ]
       }
     },
     {
-      "id": "generative-ai",
-      "name": "Generative AI services",
-      "summary": "Use large language models on your data without moving it.",
-      "tags": ["genai"],
+      "id": "orchestration",
+      "name": "Orchestration",
+      "summary": "Orchestration runs the steps of a pipeline in the right order: on a schedule, after another step finishes, or when something happens (like new data arriving). Steps can run one after another or side by side, forming a graph (the same idea as this diagram).",
+      "tags": [
+        "orchestration"
+      ],
       "snowflake": {
-        "products": ["Cortex AI"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Tasks"
+        ],
+        "summary": "A task runs SQL or a stored procedure (including Python) on a schedule, and task graphs chain tasks together. For data arriving, a triggered task might run when a stream has new data, and skip when nothing has changed.",
+        "links": [
+          {
+            "label": "Tasks",
+            "url": "https://docs.snowflake.com/en/user-guide/tasks-intro"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Mosaic AI"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Lakeflow Jobs"
+        ],
+        "summary": "Lakeflow Jobs run tasks (notebooks, pipelines, Python scripts, dbt and more) that can depend on each other and branch. A job starts on a schedule, when files arrive, when source tables update, continuously or by hand.",
+        "links": [
+          {
+            "label": "Lakeflow Jobs",
+            "url": "https://docs.databricks.com/aws/en/jobs/"
+          }
+        ]
       }
     },
     {
-      "id": "governance",
-      "name": "Governance and access control",
-      "summary": "Central control of who can see and use which data.",
-      "tags": ["governance"],
+      "id": "data-quality",
+      "name": "Data quality rules",
+      "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as a pipeline writes it) and in what can happen to a bad row.",
+      "tags": [
+        "quality"
+      ],
       "snowflake": {
-        "products": ["Horizon Catalog"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Snowflake documentation", "url": "https://docs.snowflake.com/" }]
+        "products": [
+          "Data metric functions"
+        ],
+        "summary": "Data metric functions measure things like blank values; expectations turn a measure into a pass or fail with alerts. Checks run after data lands and can trigger a violation action (such as a task that quarantines bad data).",
+        "links": [
+          {
+            "label": "Data quality checks",
+            "url": "https://docs.snowflake.com/en/user-guide/data-quality-intro"
+          }
+        ]
       },
       "databricks": {
-        "products": ["Unity Catalog"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "Pipeline expectations"
+        ],
+        "summary": "Expectations are rules inside a Lakeflow pipeline. For each rule you choose what happens to a bad row: keep and count it, drop it, or stop the update. Data quality monitoring separately measures freshness and completeness.",
+        "links": [
+          {
+            "label": "Expectations",
+            "url": "https://docs.databricks.com/aws/en/ldp/expectations"
+          },
+          {
+            "label": "Data quality monitoring",
+            "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-quality-monitoring"
+          }
+        ]
       }
     },
     {
-      "id": "placeholder-single-platform",
-      "name": "Placeholder: single-platform capability",
-      "summary": "Dummy capability for testing a capability that only one platform has. Replace in phase 2.",
-      "tags": ["custom-ml"],
+      "id": "python",
+      "name": "Python on the platform",
+      "summary": "Write Python as well as SQL, and run it on the platform's compute (next to the data) instead of pulling data down to a laptop or moving the data back and forth with a cloud provider. Both platforms offer a DataFrame style (tables you transform in code) and a pandas-style option for people who already know pandas.",
+      "tags": [
+        "python"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowpark"
+        ],
+        "summary": "Snowpark turns Python DataFrame code into work that runs inside Snowflake, and custom functions and stored procedures run there too. Snowflake also has pandas support.",
+        "links": [
+          {
+            "label": "Snowpark",
+            "url": "https://docs.snowflake.com/en/developer-guide/snowpark/index"
+          }
+        ]
+      },
       "databricks": {
-        "products": ["Placeholder product"],
-        "summary": "Placeholder write-up. Real content arrives in phase 2.",
-        "links": [{ "label": "Databricks documentation", "url": "https://docs.databricks.com/" }]
+        "products": [
+          "PySpark"
+        ],
+        "summary": "PySpark is Python's interface to Spark, which Databricks is built on, so DataFrames are processed across many machines. The pandas API on Spark runs pandas-style code at the same scale.",
+        "links": [
+          {
+            "label": "PySpark on Databricks",
+            "url": "https://docs.databricks.com/aws/en/pyspark/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ai-assisted-development",
+      "name": "AI-assisted development",
+      "summary": "Both platforms offer AI assistance that writes, explains and fixes SQL and Python alongside your team, and can carry out several steps on its own. It works within the user's existing permissions, only reaching data and assets they can already reach, and can ask for approval before it acts.",
+      "tags": [
+        "ai-build"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake CoCo"
+        ],
+        "summary": "Snowflake CoCo works in Snowsight, in a desktop app and in a command-line tool that can work with your own files and git.",
+        "links": [
+          {
+            "label": "Snowflake CoCo",
+            "url": "https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Genie Code"
+        ],
+        "summary": "Genie Code works inside notebooks, the SQL editor, the pipelines editor, dashboards and MLflow. It uses the catalog's metadata and lineage for context.",
+        "links": [
+          {
+            "label": "Genie Code",
+            "url": "https://docs.databricks.com/aws/en/genie-code/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse",
+      "summary": "A warehouse is the compute that runs queries, dashboards and reports. It's separate from where the data is stored, so it can scale separately from storage. It switches itself off when idle and back on when a query arrives. When many people query at once it adds compute side by side, which can help fight bottlenecks.",
+      "tags": [
+        "queried"
+      ],
+      "snowflake": {
+        "products": [
+          "Virtual warehouses",
+          "Adaptive warehouses"
+        ],
+        "summary": "Virtual warehouses come in T-shirt sizes (X-Small to 6X-Large) and can be resized at any time, even while running. Multi-cluster warehouses add clusters of the same size when many users query at once.",
+        "links": [
+          {
+            "label": "Virtual warehouses",
+            "url": "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+          },
+          {
+            "label": "Adaptive warehouses",
+            "url": "https://docs.snowflake.com/en/user-guide/warehouses-adaptive"
+          }
+        ],
+        "note": "Adaptive warehouses size and scale each query for you, so there's no size or cluster count to choose. You can still cap performance and spend."
+      },
+      "databricks": {
+        "products": [
+          "SQL warehouses"
+        ],
+        "summary": "SQL warehouses come in three types: serverless (runs in Databricks' account, and the type Databricks recommends), or pro and classic (run in your own cloud account). Sizes run from 2X-Small to 5X-Large.",
+        "links": [
+          {
+            "label": "SQL warehouses",
+            "url": "https://docs.databricks.com/aws/en/compute/sql-warehouse/"
+          },
+          {
+            "label": "Serverless compute",
+            "url": "https://docs.databricks.com/aws/en/compute/serverless/"
+          }
+        ],
+        "note": "Serverless SQL warehouses size and scale for you. Serverless compute also runs notebooks, jobs and pipelines, with no clusters to set up."
+      }
+    },
+    {
+      "id": "time-travel",
+      "name": "Time travel",
+      "summary": "Deleted the wrong rows on Tuesday? Time travel lets you look at a table as it was on Monday, or roll it back. A dropped table can be brought back within a recovery window too. It's a safety net for mistakes, not a long-term backup.",
+      "tags": [
+        "time-travel"
+      ],
+      "snowflake": {
+        "products": [
+          "Time Travel",
+          "Fail-safe"
+        ],
+        "summary": "Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database. The default window is 1 day (up to 90 on Enterprise edition).",
+        "links": [
+          {
+            "label": "Time Travel",
+            "url": "https://docs.snowflake.com/en/user-guide/data-time-travel"
+          },
+          {
+            "label": "Fail-safe",
+            "url": "https://docs.snowflake.com/en/user-guide/data-failsafe"
+          }
+        ],
+        "note": "Fail-safe keeps a further 7 days of data after Time Travel ends. You can't query it; only Snowflake Support can recover from it, on a best-effort basis."
+      },
+      "databricks": {
+        "products": [
+          "Table history",
+          "RESTORE",
+          "UNDROP"
+        ],
+        "summary": "Every change creates a new table version, and you can query any version by number or time. RESTORE rolls a table back, and UNDROP recovers a dropped table, materialized view or streaming table.",
+        "links": [
+          {
+            "label": "Table history",
+            "url": "https://docs.databricks.com/aws/en/tables/history"
+          },
+          {
+            "label": "UNDROP TABLE",
+            "url": "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-undrop-table"
+          }
+        ],
+        "note": "By default, time travel and UNDROP cover the past 7 days, and table history is kept for 30 days. Table settings can extend time travel."
+      }
+    },
+    {
+      "id": "cloning",
+      "name": "Efficient cloning",
+      "summary": "Efficient cloning makes a copy of real data to test changes on, without touching the original or storing the data twice. Only the changes you make to the copy take up new space. A copy can also be taken as the data was at an earlier point.",
+      "tags": [
+        "clone"
+      ],
+      "snowflake": {
+        "products": [
+          "Zero-copy cloning"
+        ],
+        "summary": "Zero-copy cloning copies a table, schema or whole database (including everything inside it). The clone shares the original's storage, and only changes made afterwards are stored separately.",
+        "links": [
+          {
+            "label": "Cloning",
+            "url": "https://docs.snowflake.com/en/user-guide/object-clone"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Shallow clone"
+        ],
+        "summary": "A shallow clone copies a table's metadata and points at the original data files, so it's quick to make. Clones are made table by table and can be taken as of an earlier version.",
+        "links": [
+          {
+            "label": "Clone a table",
+            "url": "https://docs.databricks.com/aws/en/tables/operations/clone"
+          }
+        ]
+      }
+    },
+    {
+      "id": "masking",
+      "name": "Masking and row filters",
+      "summary": "Hide sensitive values (emails, salaries) or whole rows from people who shouldn't see them. The stored data doesn't change; what each person sees depends on who they are. Rules are written once, live in the catalog and apply whenever the data is queried.",
+      "tags": [
+        "masking"
+      ],
+      "snowflake": {
+        "products": [
+          "Masking policies",
+          "Row access policies",
+          "Tag-based masking"
+        ],
+        "summary": "A masking policy is written once and attached to any number of columns; a row access policy decides which rows each user sees. With tag-based masking, tagging a column (say 'PII') applies the matching policy automatically.",
+        "links": [
+          {
+            "label": "Column-level security",
+            "url": "https://docs.snowflake.com/en/user-guide/security-column-intro"
+          },
+          {
+            "label": "Row access policies",
+            "url": "https://docs.snowflake.com/en/user-guide/security-row-intro"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Row filters and column masks",
+          "ABAC policies"
+        ],
+        "summary": "Row filters and column masks attach to a table and decide what each user sees. ABAC policies (rules based on tags) attach once to a whole catalog or schema, so new tagged tables are covered automatically.",
+        "links": [
+          {
+            "label": "Row filters and column masks",
+            "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks"
+          },
+          {
+            "label": "ABAC policies",
+            "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dashboards",
+      "name": "Dashboards",
+      "summary": "Charts and reports built on the platform's data, for people who read the numbers rather than write the queries. Most organizations also connect a separate BI tool (Tableau, Power BI and others), and both platforms support that.",
+      "tags": [
+        "dashboards"
+      ],
+      "snowflake": {
+        "products": [
+          "Streamlit in Snowflake"
+        ],
+        "summary": "Streamlit in Snowflake apps are the way to build charts and reports inside Snowflake.",
+        "links": [
+          {
+            "label": "Streamlit in Snowflake",
+            "url": "https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "AI/BI dashboards"
+        ],
+        "summary": "AI/BI dashboards are built into Databricks, with AI-assisted building, and can be shared across the account, scheduled or embedded.",
+        "links": [
+          {
+            "label": "AI/BI dashboards",
+            "url": "https://docs.databricks.com/aws/en/dashboards/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-layer",
+      "name": "Semantic layer",
+      "summary": "Business definitions (what counts as 'revenue' or an 'active customer') are written once and reused everywhere, so dashboards, AI assistants and reports give the same answer. The definitions live in the catalog alongside the tables, and both platforms take part in Apache Ossie, an open standard for sharing them between tools.",
+      "tags": [
+        "semantic"
+      ],
+      "snowflake": {
+        "products": [
+          "Semantic views"
+        ],
+        "summary": "A semantic view stores metrics, dimensions and the relationships between tables. One definition feeds both AI and BI: Snowflake CoWork and Cortex Analyst write their SQL from it.",
+        "links": [
+          {
+            "label": "Semantic views",
+            "url": "https://docs.snowflake.com/en/user-guide/views-semantic/overview"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Unity Catalog metric views"
+        ],
+        "summary": "A metric view defines a measure once, separately from the dimensions used to slice it, and row filters and masks still apply. Dashboards, Genie Agents, notebooks and external BI tools (Power BI, Tableau, Sigma) can use it.",
+        "links": [
+          {
+            "label": "Metric views",
+            "url": "https://docs.databricks.com/aws/en/uc-semantics/metric-views"
+          }
+        ]
+      }
+    },
+    {
+      "id": "natural-language-questions",
+      "name": "Natural-language questions",
+      "summary": "Business users type a question in plain English ('what were sales last week?') and get an answer, table or chart, with the SQL behind it. Answers follow each user's own access rules, and they're better when the data team has set up definitions first (see the semantic layer).",
+      "tags": [
+        "nl-questions"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake CoWork"
+        ],
+        "summary": "Snowflake CoWork is a ready-made chat assistant for business users, giving answers, charts and traceable sources. It respects row access and masking policies, and data teams can add verified answers.",
+        "links": [
+          {
+            "label": "Snowflake CoWork",
+            "url": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Genie One",
+          "Genie Agents"
+        ],
+        "summary": "Genie One is one place to ask questions and find dashboards and apps; it picks the right Genie Agent and cites its sources. Analysts set up Genie Agents per subject area, with chosen tables and example SQL.",
+        "links": [
+          {
+            "label": "Genie One",
+            "url": "https://docs.databricks.com/aws/en/genie-one/"
+          },
+          {
+            "label": "Genie Agents",
+            "url": "https://docs.databricks.com/aws/en/genie-agents/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-apps",
+      "name": "Data apps",
+      "summary": "Sometimes a report isn't enough and someone needs a small app (a form, a tool, a chat) on top of the data. Both platforms host these apps themselves, next to the data and under its access rules, with no separate servers to run.",
+      "tags": [
+        "data-apps"
+      ],
+      "snowflake": {
+        "products": [
+          "Streamlit in Snowflake"
+        ],
+        "summary": "Developers can write Python Streamlit apps that run inside Snowflake, on compute Snowflake manages. Viewers need a Snowflake sign-in and access to the app.",
+        "links": [
+          {
+            "label": "Streamlit in Snowflake",
+            "url": "https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Databricks Apps"
+        ],
+        "summary": "Databricks Apps hosts apps on serverless compute, built in Python (Streamlit, Dash, Gradio) or JavaScript (React, Angular, Svelte, Express). An app runs as itself or as the signed-in user, with Unity Catalog rules applied.",
+        "links": [
+          {
+            "label": "Databricks Apps",
+            "url": "https://docs.databricks.com/aws/en/dev-tools/databricks-apps/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "operational-database",
+      "name": "Operational database",
+      "summary": "Analytics is primarily optimised for reads. An app that takes orders or bookings saves and updates one record at a time, quickly, so it needs to be optimised for writes. Both platforms now include a managed Postgres database, allowing operational databases to live on the same platform.",
+      "tags": [
+        "operational"
+      ],
+      "snowflake": {
+        "products": [
+          "Snowflake Postgres"
+        ],
+        "summary": "Snowflake Postgres is a fully managed, standard Postgres database for app workloads, so existing Postgres apps work with no code changes.",
+        "links": [
+          {
+            "label": "Snowflake Postgres",
+            "url": "https://docs.snowflake.com/en/user-guide/snowflake-postgres/about"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Lakebase Postgres"
+        ],
+        "summary": "Lakebase Postgres is a fully managed Postgres database built into Databricks. Synced tables copy lakehouse tables into it so apps can read them quickly (read-only on the Postgres side).",
+        "links": [
+          {
+            "label": "Lakebase Postgres",
+            "url": "https://docs.databricks.com/aws/en/oltp/projects"
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-sharing",
+      "name": "Data sharing",
+      "summary": "Give another team, customer or partner live, read-only access to data, without copying it or emailing files around. Both platforms also run a marketplace where data can be published as a product.",
+      "tags": [
+        "sharing"
+      ],
+      "snowflake": {
+        "products": [
+          "Secure Data Sharing"
+        ],
+        "summary": "Secure Data Sharing gives another Snowflake account live access with no data copied, and listings reach other regions and clouds. People without Snowflake can use reader accounts, or read Iceberg tables through Open Data Sharing.",
+        "links": [
+          {
+            "label": "Secure Data Sharing",
+            "url": "https://docs.snowflake.com/en/user-guide/data-sharing-intro"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "OpenSharing"
+        ],
+        "summary": "OpenSharing is an open protocol, so recipients can read shared data with or without Databricks (using Spark, pandas or Power BI). Between Databricks accounts it also shares notebooks, files and models, with built-in auditing.",
+        "links": [
+          {
+            "label": "OpenSharing",
+            "url": "https://docs.databricks.com/aws/en/opensharing/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cost-management",
+      "name": "Cost management",
+      "summary": "See where the money goes (by team, project or workload) and get a warning before a budget runs out. Tags on resources let you split costs by team or project.",
+      "tags": [
+        "cost"
+      ],
+      "snowflake": {
+        "products": [
+          "Budgets",
+          "Resource monitors"
+        ],
+        "summary": "Budgets set a monthly limit for the account or a group of objects, alert when spending is forecast to go over, and can act (such as suspending warehouses). Resource monitors can alert or suspend warehouses at a threshold.",
+        "links": [
+          {
+            "label": "Budgets",
+            "url": "https://docs.snowflake.com/en/user-guide/budgets"
+          },
+          {
+            "label": "Controlling cost",
+            "url": "https://docs.snowflake.com/en/user-guide/cost-controlling"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Budgets",
+          "Billing system tables"
+        ],
+        "summary": "Budgets track spend by account, workspace or tag and send email alerts (Databricks notes they aren't a hard cap). Billing system tables record all usage as queryable rows, with ready-made usage dashboards on top.",
+        "links": [
+          {
+            "label": "Budgets",
+            "url": "https://docs.databricks.com/aws/en/admin/account-settings/budgets"
+          },
+          {
+            "label": "Billing system tables",
+            "url": "https://docs.databricks.com/aws/en/admin/system-tables/billing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-monitoring",
+      "name": "Pipeline monitoring",
+      "summary": "See which jobs ran, which failed and how long they took, and get told when something goes wrong (by email, Slack or other tools) rather than finding out when a report comes up empty.",
+      "tags": [
+        "monitoring"
+      ],
+      "snowflake": {
+        "products": [
+          "Event tables",
+          "Snowsight monitoring",
+          "Alerts"
+        ],
+        "summary": "Logs, traces and metrics are collected using the OpenTelemetry standard, so tools like Datadog or Grafana can read them. Snowsight shows task runs and failures, and alerts notify you when a condition is met.",
+        "links": [
+          {
+            "label": "Observability",
+            "url": "https://docs.snowflake.com/en/developer-guide/builders/observability"
+          }
+        ]
+      },
+      "databricks": {
+        "products": [
+          "Jobs & pipelines monitoring",
+          "Job notifications"
+        ],
+        "summary": "One view lists runs across all jobs and pipelines, with a timeline, task graph and the most common errors. Jobs notify on start, success, failure or running too long, by email, Slack, Teams, PagerDuty or webhook.",
+        "links": [
+          {
+            "label": "Monitor jobs and pipelines",
+            "url": "https://docs.databricks.com/aws/en/jobs/monitor"
+          },
+          {
+            "label": "Job notifications",
+            "url": "https://docs.databricks.com/aws/en/jobs/notifications"
+          }
+        ]
       }
     }
   ]

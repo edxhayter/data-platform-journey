@@ -188,7 +188,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   const cy = window.cytoscape({
     container,
     style,
-    minZoom: 0.2,
+    minZoom: 0.05, // low enough for "Fit to view" to show the busiest journey
     maxZoom: 2.5,
     wheelSensitivity: 0.3,
     boxSelectionEnabled: false,
@@ -273,7 +273,14 @@ export function mountGraphView(container, store, { fitButton } = {}) {
 
   function runLayout(newNodes) {
     layout?.stop();
-    layout = cy.layout(LAYOUT);
+    // dagre stacks a question's answers bottom to top in the order it receives
+    // them, but keeps the cards inside a set in order. So feed it the top-level
+    // elements in reverse and each set's cards forwards, next to their set: both
+    // then read top to bottom in content order.
+    const index = new Map(cy.elements().map((ele, i) => [ele.id(), i]));
+    const key = (ele) =>
+      ele.isNode() && ele.isChild() ? -index.get(ele.parent().id()) + index.get(ele.id()) / 1e6 : -index.get(ele.id());
+    layout = cy.layout({ ...LAYOUT, sort: (a, b) => key(a) - key(b) });
     layout.one('layoutstop', () => follow(newNodes));
     layout.run();
   }
