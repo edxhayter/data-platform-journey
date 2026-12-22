@@ -16,11 +16,12 @@ Then open <http://localhost:8000>.
 
 ## Using it
 
+- **Tour.** On a first visit a short "How to use this guide" tour opens. "How to use" in the footer opens it again, and "About and sources" opens how it works, sources and the trademark notice.
 - **Diagram and List.** The switch above the view swaps between the graph and a text list of the same journey. The list works with a keyboard and a screen reader, and it is shown first on screens narrower than 700 px.
-- **Stages.** The graph groups questions into lifecycle stages, each a labelled box. When the graph gets too wide to read, the oldest stages fold into single boxes ("Keep it fresh · 3 capabilities"). Click a folded stage to open it, or an open stage's title to fold it. Your choice stays until Restart.
-- **Stage overview.** Zoom out far enough and every stage collapses into its box, giving a one-line view of the whole journey. Zoom back in, or click a box, to open the stages again. "Fit to view" shows the overview when the whole graph would be too small to read.
-- **Deep dive.** On screens 1000 px and wider it opens as a column beside the graph. On narrower screens it covers the view.
-- **Embedding.** The page fits a fixed-height iframe (600 px or taller). Inside an iframe it shows an "Open full screen" link, which opens a new tab with the same answers.
+- **Stages.** The graph groups questions into lifecycle stages, each a labelled box. When the graph gets too wide to read, the oldest stages fold into single boxes ("Keep it fresh · 3 capabilities"). Click a folded stage to open it, or an open stage's title to fold it. Your choice stays until Start over.
+- **Stage overview.** Zoom out far enough and every stage collapses into its box, giving a one-line view of the whole journey. Zoom back in, or click a box, to open the stages again. The zoom buttons sit at the corner of the graph; "Zoom to fit" shows the overview, wrapped onto rows, when the whole graph would be too small to read.
+- **Deep dive.** On screens 1000 px and wider it opens beside the graph and takes half the width. On narrower screens it covers the view.
+- **Embedding.** The page fits a fixed-height iframe (600 px or taller). Inside an iframe it shows an "Open in new tab" link, which opens a new tab with the same answers. The introduction is hidden in an iframe; the footer shows everywhere.
 - **Links with answers.** An address ending in `#j=` followed by answers, for example `#j=arrival:files,records;storage:open`, opens with those answers in place. Each part is `question:answer,answer`, and parts are separated by `;`. Loading stops at the first part that names a question or answer the content doesn't have, or a question that isn't next, and keeps the answers before it.
 
 ## Tests and content check
@@ -49,6 +50,7 @@ Questions are asked in the order they appear in this file. Each one is skipped u
 {
   "id": "sensitive-data",
   "prompt": "Is there data that not everyone should see?",
+  "keyPhrase": "not everyone should see",
   "stage": "Query and protect it",
   "selection": "single",
   "hint": "Hiding values or rows from some users is called masking or row-level security.",
@@ -71,9 +73,11 @@ Questions are asked in the order they appear in this file. Each one is skipped u
 | `stage` | The lifecycle stage the question belongs to, shown as a box in the graph and a heading in the list. Questions in the same stage must be next to each other in the file. |
 | `selection` | `"single"` (choose exactly one) or `"multi"` (choose one or more). |
 | `showIf` | Optional. `any`: at least one of these tags. `all`: every one of these tags. With both, both must hold. With no `showIf`, the question is always asked. |
+| `keyPhrase` | Optional. Part of the prompt shown in heavier type in the headline. It must appear exactly once in the prompt. |
 | `hint` | Optional. A plain-English explanation of the jargon, shown only when the reader opens the (i) button. |
 | `answers` | At least two. Each answer needs an `id` (unique within its question), a `label` of at most 30 characters (it is drawn on the graph edge), and `tags` (a list, which can be empty). |
 | `description` | Optional, on an answer. A situational sentence shown under the option. |
+| `exclusive` | Optional, on an answer in a `multi` question: `true` for an answer such as "None of these" that can't be chosen with any other. Choosing it clears the others, and choosing another clears it. |
 
 When someone chooses an answer, its tags are added to their journey. The next question is the first one in file order that hasn't been asked yet and whose `showIf` is met.
 
@@ -81,7 +85,7 @@ When someone chooses an answer, its tags are added to their journey. The next qu
 
 ### `content/capabilities.json`
 
-A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to a dashed box (a capability set) holding the capabilities it unlocks, and the box leads on to the next question. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question. Answers, and the capabilities inside a box, are drawn top to bottom in file order.
+A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to the group of capabilities it unlocks, and the group leads on to the next question. Questions sit on one centre line, with their answers stacked evenly around them. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question. Answers, and the capabilities inside a box, are drawn top to bottom in file order.
 
 ```json
 {
@@ -105,10 +109,10 @@ A chosen answer **unlocks** a capability when the answer adds at least one of th
 | `name` | Shown on the node and at the top of the deep dive. |
 | `summary` | At most 60 words. Explains the idea once, for both platforms. |
 | `tags` | At least one, and each must be added by some answer. |
-| `snowflake`, `databricks` | At least one is required. A missing one shows "No direct equivalent". |
+| `snowflake`, `databricks` | At least one is required. A missing one shows "No direct equivalent", and the graph node says "Snowflake only" or "Databricks only". |
 | `products` | One or more product names, using current names only. |
 | `summary` (platform) | At most 40 words: what is different on this platform. |
-| `note` | Optional, at most 30 words. Shown as an aside in that platform's column. |
+| `note` | Optional, at most 30 words. Shown like a footnote in that platform's column. |
 | `links` | One or two, each with a `label` and an `https://` URL to the vendor's documentation. |
 
 ### Writing rules
@@ -124,21 +128,36 @@ A chosen answer **unlocks** a capability when the answer adds at least one of th
 ## Project layout
 
 ```
-index.html, styles.css   page shell and styles
+index.html, styles.css   page shell and styles (brand tokens are CSS custom properties at the top)
 src/engine.js            journey logic and graph building (pure functions, unit tested)
 src/content-check.js     content rules (shared by `npm run check` and the tests)
-scripts/                 command-line entry points for the check and the drafts file
 src/content.js           loads content in the browser
 src/state.js             journey state store
 src/question-panel.js    question panel view
-src/graph-view.js        Cytoscape graph view
+src/graph-view.js        Cytoscape graph view: layout, alignment, folding, overview, zoom
+src/overview-layout.js   where stage boxes go when the overview wraps (unit tested)
 src/deep-dive.js         deep-dive panel view
 src/journey-list.js      list view and the Diagram/List switch
-src/main.js              wires the views together; reads `#j=` and shows "Open full screen"
+src/tour.js              the first-visit tour and the About and sources dialog
+src/config.js            SHOW_LOGOS (off until written permission from both vendors)
+src/main.js              wires the views together; reads `#j=` and shows "Open in new tab"
+scripts/                 the content check, the drafts file, the local server and the tour capture
 content/                 questions and capabilities
 research/                fact cards and the drafts-for-review file
+fonts/                   Lexend, served from the site (SIL Open Font License)
+assets/                  the link-preview cover image and the tour frames
+mockups/                 the approved B2 design mock-up and the cover image source
 vendor/                  pinned Cytoscape and cytoscape-dagre (see vendor/README.md)
 openspec/                specs, design and tasks (OpenSpec)
+```
+
+### Tour frames
+
+The tour shows screenshots of the site in `assets/tour/`. Re-capture them after changing the look. The script needs Chrome and a copy of `puppeteer-core`, which this project does not install:
+
+```sh
+python3 scripts/serve.py 8080 &
+PUPPETEER=/path/to/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js node scripts/capture-tour.mjs
 ```
 
 In the browser console, `window.dataPlatformJourney` gives you `{ store, cy }` for debugging.
