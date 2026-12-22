@@ -25,24 +25,25 @@ The build does not start until these are settled:
 1. **Brand and references:** settled. The owner supplied a LinkedIn promo card, a Tableau dashboard and a blog cover, and approved the B2 mock-up. Exact hex values may be refined if the owner supplies a brand kit. The blog page is not needed before the build.
 2. **Byline:** worked out with the owner during the build.
 3. **Logo permission:** written confirmation from Snowflake and Databricks contacts. Until then the logo setting stays off. Snowflake's Partner Content Guidelines (May 2020) do not allow its icons or logos in partner blogs without a Snowflake co-author and review, but make an exception for its place in architecture diagrams. Databricks' brand portal could not be read and needs checking in a browser.
-4. **Wording:** the owner accepts or changes the label list above.
+4. **Wording:** adopted as listed above; the owner can still change any label during review.
 
 ## Capabilities
 
 ### New Capabilities
-- `platform-identity`: how each platform is shown (name badges in platform colours, optional official logos behind a setting, and the trademark notice).
-- `visual-style`: the design tokens and rules that every view follows: brand colours and type, contrast, focus visibility and reduced motion.
+- `platform-identity`: one reserved colour per platform (blue for Snowflake, coral for Databricks), always with the name in text; official logos behind a setting that stays off; the trademark notice.
+- `visual-style`: the brand look every view follows: tokens, square panels, Lexend served locally, light headlines with a key phrase, navy primary actions, contrast, focus visibility and reduced motion.
 
 ### Modified Capabilities
-- `journey-graph`: capability nodes show platform identity instead of "SF"/"DB" badges; the stage overview wraps onto more than one row on a narrow canvas; the fit control is renamed "Zoom to fit".
-- `capability-deep-dive`: both platform columns use the same rows; the reasons heading becomes "Why you're seeing this".
-- `question-flow`: the panel shows progress through the stages; "Restart" becomes "Start over" and the completion message becomes "All questions answered".
-- `site-layout`: a standalone page frame (introduction, sources note, date, trademark footer) shown only outside an iframe; "Open full screen" becomes "Open in new tab".
-- `journey-list`: "Change answer" becomes "Edit", with the question still named for screen readers.
+- `journey-content`: questions may carry an optional key phrase, checked against the prompt.
+- `journey-graph`: square nodes and straight-run lines; capability nodes drop the badges and name a missing platform in text; zoom buttons and "Zoom to fit" at the canvas edge; the stage overview wraps onto rows on a narrow canvas.
+- `capability-deep-dive`: both platform columns use the same aligned rows; the reasons heading becomes "Why you're seeing this"; the date moves to the footer.
+- `question-flow`: the panel shows the question number, stage, a stage progress strip and the selection mode; "Restart" becomes "Start over" and the completion message becomes "All questions answered".
+- `site-layout`: a footer with the date and independence note, shown everywhere; a standalone frame (introduction, byline, sources note, trademark notice) shown only outside an iframe; link-preview details with the cover image; "Open full screen" becomes "Open in new tab".
+- `journey-list`: "Change answer" becomes "Edit", with the question in its accessible name; the completion line becomes "All questions answered".
 
 ## Impact
 
 - `styles.css` (rewritten around design tokens), `index.html` (page frame), `src/graph-view.js` (Cytoscape styles, overview wrapping, badges), `src/deep-dive.js`, `src/question-panel.js`, `src/journey-list.js` and `src/main.js` (labels and the frame).
 - New font files with their licence, and logo files only once permission is confirmed.
-- No change to the content files or the journey engine.
+- `content/questions.json` gains optional key phrases (agreed with the owner); no change to the journey engine.
 - Browser checks that assert label text are updated, and the skill's visual check runs at phone, iframe and desktop sizes.
