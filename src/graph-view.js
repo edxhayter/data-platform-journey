@@ -1,6 +1,6 @@
 // Journey graph view: draws buildGraph() output with Cytoscape and the dagre layout.
 // Updates by diffing element ids, so the graph grows and prunes instead of redrawing.
-import { buildGraph } from './engine.js';
+import { buildGraph, nextQuestion } from './engine.js';
 
 const COLORS = {
   question: '#2f5d8a',
@@ -13,6 +13,9 @@ const COLORS = {
   edge: '#9aa3ab',
   edgeLabelBg: '#f7f7f5',
   end: '#5c636a',
+  stageFill: '#eef2f6',
+  stageBorder: '#c9d3dd',
+  stageText: '#2f3a44',
   text: '#1f2328',
   snowflake: '#29b5e8',
   databricks: '#ff3621',
@@ -63,6 +66,15 @@ const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
 const AUTO_ZOOM_MIN = 0.65; // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
 
+// Below this zoom, 12 px node text is under about 5.5 px on screen: show stage titles only.
+const READABLE_ZOOM = 0.45;
+// Size of a folded stage box, used to predict how wide the graph will be after folding.
+const FOLDED_SIZE = { w: 240, h: 90 };
+const UNMEASURED_STAGE = { w: 600, h: 400 }; // a guess for a stage not yet laid out
+const DEFAULT_STAGE_GAP = 150;
+
+const capabilityCount = (n) => `${n} ${n === 1 ? 'capability' : 'capabilities'}`;
+
 const style = [
   {
     selector: 'node',
@@ -92,6 +104,45 @@ const style = [
   },
   { selector: 'node.question.current', style: { 'border-color': COLORS.current, 'border-width': 4 } },
   { selector: 'node.question.editing', style: { 'border-color': COLORS.editing, 'border-width': 4 } },
+  {
+    // A lifecycle stage: a box around its questions and capability sets, titled above.
+    selector: 'node.stage',
+    style: {
+      shape: 'round-rectangle',
+      'background-color': COLORS.stageFill,
+      'border-color': COLORS.stageBorder,
+      'border-width': 1,
+      padding: 24,
+      label: 'data(label)',
+      'text-valign': 'top',
+      'text-halign': 'center',
+      'text-margin-y': -8,
+      'text-events': 'yes', // the title can be clicked
+      'font-size': 16,
+      'font-weight': 700,
+      color: COLORS.stageText,
+    },
+  },
+  {
+    selector: 'node.stage.folded',
+    style: {
+      width: FOLDED_SIZE.w,
+      height: FOLDED_SIZE.h,
+      padding: 0,
+      label: (ele) => `${ele.data('label')}\n${capabilityCount(ele.data('capabilityCount'))}`,
+      'text-valign': 'center',
+      'text-margin-y': 0,
+      'text-max-width': FOLDED_SIZE.w - 20,
+      'font-size': 18,
+      'line-height': 1.4,
+      'border-width': 2,
+    },
+  },
+  // Zoomed out: stage titles large, everything else faded and unlabelled.
+  { selector: 'node.stage.far', style: { 'font-size': 120, 'text-valign': 'center', 'text-margin-y': 0, 'text-max-width': 2000 } },
+  { selector: 'node.stage.folded.far', style: { 'font-size': 40, 'text-max-width': FOLDED_SIZE.w } },
+  { selector: 'node.far[type != "stage"]', style: { 'text-opacity': 0, opacity: 0.25 } },
+  { selector: 'edge.far', style: { 'text-opacity': 0, opacity: 0.25 } },
   {
     // A capability set: a group box around the capabilities one answer unlocks.
     selector: 'node.set',
@@ -170,7 +221,8 @@ const style = [
 
 function classesFor(node, state) {
   const c = [node.type];
-  // node.type is one of: question, set, capability, end
+  // node.type is one of: stage, question, set, capability, end
+  if (node.type === 'stage' && node.folded) c.push('folded', 'clickable');
   if (node.type === 'question') {
     if (node.current) c.push('current');
     if (state.editing === node.questionId) c.push('editing');
@@ -197,13 +249,97 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   });
 
   let layout = null;
+  let folded = []; // stages folded in the graph as drawn
+  let correcting = false; // one correction pass is allowed after a layout
+  const stageSizes = new Map(); // stage -> { w, h } measured while open
+  let stageGap = DEFAULT_STAGE_GAP;
+
+  // The stages that must stay open: the current question's (the last stage once the
+  // journey is complete) and the stage of a question being re-answered.
+  function protectedStages(state) {
+    const { content, journey } = state;
+    const stageOf = (id) => content.questions.find((q) => q.id === id)?.stage;
+    const keep = new Set();
+    const current = nextQuestion(content, journey);
+    if (current) keep.add(current.stage);
+    else if (journey.steps.length) keep.add(stageOf(journey.steps.at(-1).questionId));
+    if (state.editing) keep.add(stageOf(state.editing));
+    return keep;
+  }
+
+  function journeyStages(state) {
+    const { content, journey } = state;
+    const ids = journey.steps.map((s) => s.questionId);
+    const current = nextQuestion(content, journey);
+    if (current) ids.push(current.id);
+    const stages = [];
+    for (const id of ids) {
+      const stage = content.questions.find((q) => q.id === id)?.stage;
+      if (stage && stages.at(-1) !== stage) stages.push(stage);
+    }
+    return stages;
+  }
+
+  // Fold the oldest stages until the graph is predicted to fit the canvas at a
+  // readable zoom (design Decision 4). The reader's own choices always win.
+  function chooseFolded(state) {
+    const stages = journeyStages(state);
+    const overrides = state.stageOverrides ?? {};
+    const keep = protectedStages(state);
+    const result = new Set(stages.filter((st) => overrides[st] === 'folded' && !keep.has(st)));
+    const w = cy.width();
+    const h = cy.height();
+    if (!w || !h) return [...result];
+
+    const sizeOf = (st) => (result.has(st) ? FOLDED_SIZE : stageSizes.get(st) ?? UNMEASURED_STAGE);
+    const fits = () => {
+      const width = stages.reduce((sum, st) => sum + sizeOf(st).w, 0) + stageGap * Math.max(stages.length - 1, 0);
+      const height = Math.max(...stages.map((st) => sizeOf(st).h));
+      return Math.min((w - 2 * PADDING) / width, (h - 2 * PADDING) / height) >= READABLE_ZOOM;
+    };
+    for (const st of stages) {
+      if (fits()) break;
+      if (keep.has(st) || overrides[st]) continue;
+      result.add(st);
+    }
+    return stages.filter((st) => result.has(st));
+  }
+
+  // After a layout: remember each open stage's size and the gap between stages.
+  function measureStages() {
+    const boxes = cy.nodes('.stage');
+    if (boxes.empty()) return;
+    let total = 0;
+    boxes.forEach((n) => {
+      const bb = n.boundingBox({ includeLabels: false });
+      total += bb.w;
+      if (!n.data('folded')) stageSizes.set(n.data('stage'), { w: bb.w, h: bb.h });
+    });
+    if (boxes.length > 1) {
+      const all = boxes.boundingBox({ includeLabels: false });
+      stageGap = Math.max(0, (all.w - total) / (boxes.length - 1));
+    }
+  }
+
+  const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+  // Zoomed out: switch every element to the far style. Only when the threshold is crossed.
+  let far = false;
+  const applyFar = (force) => {
+    const now = cy.zoom() < READABLE_ZOOM;
+    if (now === far && !force) return;
+    far = now;
+    cy.batch(() => cy.elements().toggleClass('far', far));
+  };
+  cy.on('zoom', () => applyFar(false));
 
   // Structural fields can't be changed through ele.data(); handled separately below.
   const STRUCTURAL = new Set(['id', 'parent', 'source', 'target']);
   const plainData = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !STRUCTURAL.has(k)));
 
   function sync(state, { relayout }) {
-    const graph = buildGraph(state.content, state.journey);
+    folded = chooseFolded(state);
+    const graph = buildGraph(state.content, state.journey, { folded });
     const wantedNodes = new Map(graph.nodes.map((n) => [n.id, n]));
     const wantedEdges = new Map(graph.edges.map((e) => [e.id, e]));
     let changed = false;
@@ -220,6 +356,9 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       for (const n of graph.nodes) {
         const ele = cy.getElementById(n.id);
         if (added.contains(ele)) continue;
+        // Replace the data, dropping keys the new node no longer has (such as folded).
+        const stale = Object.keys(ele.data()).filter((k) => !STRUCTURAL.has(k) && !(k in n));
+        if (stale.length) ele.removeData(stale.join(' '));
         ele.data(plainData(n));
         ele.classes(classesFor(n, state));
         const parent = ele.parent();
@@ -257,6 +396,7 @@ export function mountGraphView(container, store, { fitButton } = {}) {
       if (edgesToAdd.length || added.length) changed = true;
     });
     const newNodes = added;
+    applyFar(true);
 
     if (!changed && !relayout) return;
 
@@ -280,8 +420,41 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     const index = new Map(cy.elements().map((ele, i) => [ele.id(), i]));
     const key = (ele) =>
       ele.isNode() && ele.isChild() ? -index.get(ele.parent().id()) + index.get(ele.id()) / 1e6 : -index.get(ele.id());
-    layout = cy.layout({ ...LAYOUT, sort: (a, b) => key(a) - key(b) });
-    layout.one('layoutstop', () => follow(newNodes));
+    // Lay out instantly, put each set's cards back in content order (dagre's crossing
+    // heuristics can flip a stack), then animate from the old positions to the new ones.
+    const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+    cy.layout({ ...LAYOUT, animate: false, sort: (a, b) => key(a) - key(b) }).run();
+    const capabilityOrder = new Map(store.get().content.capabilities.map((c, i) => [c.id, i]));
+    cy.nodes('.set').forEach((set) => {
+      const cards = set.children();
+      if (cards.length < 2) return;
+      const slots = cards.map((c) => ({ ...c.position() })).sort((a, b) => a.y - b.y);
+      cards
+        .sort((a, b) => capabilityOrder.get(a.data('capabilityId')) - capabilityOrder.get(b.data('capabilityId')))
+        .forEach((c, i) => c.position(slots[i]));
+    });
+    const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
+    cy.nodes().forEach((n) => { if (!n.isParent() && before.has(n.id())) n.position(before.get(n.id())); });
+    layout = cy.layout({
+      name: 'preset',
+      positions: (n) => after.get(n.id()),
+      animate: LAYOUT.animate,
+      animationDuration: LAYOUT.animationDuration,
+      animationEasing: LAYOUT.animationEasing,
+      fit: false,
+    });
+    layout.one('layoutstop', () => {
+      measureStages();
+      // If the prediction missed, fold or unfold once more, then settle.
+      const state = store.get();
+      if (!correcting && !sameList(chooseFolded(state), folded)) {
+        correcting = true;
+        sync(state, { relayout: true });
+        correcting = false;
+        return;
+      }
+      follow(newNodes);
+    });
     layout.run();
   }
 
@@ -321,6 +494,17 @@ export function mountGraphView(container, store, { fitButton } = {}) {
     else store.openForReanswer(node.data('questionId'));
   });
   cy.on('tap', 'node.capability', (evt) => store.openDeepDive(evt.target.data('capabilityId')));
+  // A folded stage unfolds when clicked; an open stage folds when its title is clicked.
+  cy.on('tap', 'node.stage', (evt) => {
+    const node = evt.target;
+    const stage = node.data('stage');
+    if (node.data('folded')) {
+      store.setStageFold(stage, 'open');
+    } else if (evt.position.y < node.boundingBox({ includeLabels: false }).y1) {
+      if (protectedStages(store.get()).has(stage)) return;
+      store.setStageFold(stage, 'folded');
+    }
+  });
 
   // Pointer cursor and hover cue on clickable nodes.
   cy.on('mouseover', 'node.clickable', (evt) => {
@@ -338,14 +522,15 @@ export function mountGraphView(container, store, { fitButton } = {}) {
   new ResizeObserver(() => cy.resize()).observe(container);
 
   store.subscribe((state, prev) => {
-    if (state.journey !== prev.journey) {
+    if (state.journey !== prev.journey || state.stageOverrides !== prev.stageOverrides || state.editing !== prev.editing) {
       sync(state, { relayout: false });
-    } else if (state.editing !== prev.editing || state.deepDive !== prev.deepDive) {
+    } else if (state.deepDive !== prev.deepDive) {
       // Only classes change: no layout needed.
       cy.nodes().forEach((ele) => {
         const n = ele.data();
         ele.classes(classesFor(n, state));
       });
+      applyFar(true);
     }
   });
 

@@ -14,10 +14,10 @@
 
 ## 3. Graph view
 
-- [ ] 3.1 Draw stage boxes (title at the top, padding around the contents), and keep answers and cards ordered top to bottom inside nested boxes. Done when: a browser check shows both Prepare it questions inside one "Prepare it" box, with no overlapping stages on the busiest journey.
-- [ ] 3.2 Add zoom-based detail: below zoom 0.45 every element gets `far`, stage titles become large and everything else fades. Done when: a browser check at the busiest fit confirms no node moved when the class changed, and a screenshot shows all seven stage titles readable.
-- [ ] 3.3 Add `stageOverrides` to the store (set by clicking a stage; cleared by Restart), and stage clicks: a folded stage unfolds, and an open stage's title folds it. Done when: a browser check folds and unfolds a stage by clicking.
-- [ ] 3.4 Add automatic folding (design Decision 4): record open stage sizes after each layout, predict the fit zoom, fold the oldest stages until it is readable or only the current stage is open, never fold a stage being re-answered, let overrides win, and do one correction pass if the prediction misses. Done when: a browser check in the 600 px iframe shows earlier stages folded on the Use it question with Use it readable, and a check at 1440 px wide shows no folding on a short journey.
+- [x] 3.1 Draw stage boxes (title at the top, padding around the contents), and keep answers and cards ordered top to bottom inside nested boxes. Done when: a browser check shows both Prepare it questions inside one "Prepare it" box, with no overlapping stages on the busiest journey.
+- [x] 3.2 Add zoom-based detail: below zoom 0.45 every element gets `far`, stage titles become large and everything else fades. Done when: a browser check at the busiest fit confirms no node moved when the class changed, and a screenshot shows all seven stage titles readable.
+- [x] 3.3 Add `stageOverrides` to the store (set by clicking a stage; cleared by Restart), and stage clicks: a folded stage unfolds, and an open stage's title folds it. Done when: a browser check folds and unfolds a stage by clicking.
+- [x] 3.4 Add automatic folding (design Decision 4): record open stage sizes after each layout, predict the fit zoom, fold the oldest stages until it is readable or only the current stage is open, never fold a stage being re-answered, let overrides win, and do one correction pass if the prediction misses. Done when: a browser check in the 600 px iframe shows earlier stages folded on the Use it question with Use it readable, and a check at 1440 px wide shows no folding on a short journey.
 
 ## 4. Deep dive
 
