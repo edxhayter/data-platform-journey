@@ -116,11 +116,6 @@ window.MOCK = {
          "db": true
         }
        ]
-      },
-      {
-       "answerId": "neither",
-       "label": "Neither of these",
-       "capabilities": []
       }
      ]
     }
@@ -335,6 +330,7 @@ window.MOCK = {
  "current": {
   "id": "watch",
   "prompt": "Once it's running, what do you want to keep an eye on?",
+  "keyPhrase": "keep an eye on",
   "stage": "Watch it",
   "selection": "multi",
   "hint": "Keeping an eye on a running platform is called observability.",

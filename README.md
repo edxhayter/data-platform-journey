@@ -6,10 +6,10 @@ It's a static site with no build step and no backend, served by GitHub Pages.
 
 ## Run it locally
 
-The page loads its content with `fetch`, so it has to be served over HTTP. Opening `index.html` directly won't work.
+The page loads its content with `fetch`, so it has to be served over HTTP. Opening `site/index.html` directly won't work.
 
 ```sh
-npm run serve          # or: python3 scripts/serve.py 8000 (turns off browser caching)
+npm run serve          # serves site/ with browser caching off
 ```
 
 Then open <http://localhost:8000>.
@@ -30,8 +30,8 @@ Both need Node 20 or later and install nothing.
 
 ```sh
 npm test               # unit tests for the engine and the content check
-npm run check          # checks content/*.json; exits non-zero if there are problems
-npm run drafts         # writes research/drafts-for-review.md from the content
+npm run check          # checks site/content/*.json; exits non-zero if there are problems
+npm run drafts         # writes reference/research/drafts-for-review.md from the content
 ```
 
 Run `npm run check` after every content edit.
@@ -42,7 +42,7 @@ All content is in two JSON files. Changing it needs no code changes. Run `npm ru
 
 The content follows the data lifecycle in seven stages: Get it in, Store it, Keep it fresh, Prepare it, Query and protect it, Use it, Watch it. It is as of the end of 2026.
 
-### `content/questions.json`
+### `site/content/questions.json`
 
 Questions are asked in the order they appear in this file. Each one is skipped unless its `showIf` rule is met.
 
@@ -83,7 +83,7 @@ When someone chooses an answer, its tags are added to their journey. The next qu
 
 **Capabilities every journey needs.** The catalog, orchestration and the warehouse appear whatever the reader picks. Every answer of the question they belong to carries a shared tag for them (`stored`, `orchestration`, `queried`). Keep that tag on every answer if you add one to those questions.
 
-### `content/capabilities.json`
+### `site/content/capabilities.json`
 
 A chosen answer **unlocks** a capability when the answer adds at least one of the capability's `tags`. In the graph, each answer is a labelled edge from its question to the group of capabilities it unlocks, and the group leads on to the next question. Questions sit on one centre line, with their answers stacked evenly around them. A capability appears only once, in the box of the first answer that unlocks it. Later answers that unlock it again don't repeat it, though its deep dive lists every answer that unlocks it. An answer that unlocks nothing new goes straight to the next question. Answers, and the capabilities inside a box, are drawn top to bottom in file order.
 
@@ -123,41 +123,48 @@ A chosen answer **unlocks** a capability when the answer adds at least one of th
 
 ### Research behind the content
 
-`research/fact-cards/` holds one file per lifecycle stage. Each card lists the facts found in the vendor documentation, which of them were chosen for the write-up, and why. Check the cards before changing what a deep dive says. `npm run drafts` writes `research/drafts-for-review.md`: every deep dive's text with word counts, for reviewing outside the JSON.
+`reference/research/fact-cards/` holds one file per lifecycle stage. Each card lists the facts found in the vendor documentation, which of them were chosen for the write-up, and why. Check the cards before changing what a deep dive says. `npm run drafts` writes `reference/research/drafts-for-review.md`: every deep dive's text with word counts, for reviewing outside the JSON.
 
 ## Project layout
 
+Four folders, grouped by purpose. Only `site/` is published.
+
 ```
-index.html, styles.css   page shell and styles (brand tokens are CSS custom properties at the top)
-src/engine.js            journey logic and graph building (pure functions, unit tested)
-src/content-check.js     content rules (shared by `npm run check` and the tests)
-src/content.js           loads content in the browser
-src/state.js             journey state store
-src/question-panel.js    question panel view
-src/graph-view.js        Cytoscape graph view: layout, alignment, folding, overview, zoom
-src/overview-layout.js   where stage boxes go when the overview wraps (unit tested)
-src/deep-dive.js         deep-dive panel view
-src/journey-list.js      list view and the Diagram/List switch
-src/tour.js              the first-visit tour and the About and sources dialog
-src/config.js            SHOW_LOGOS (off until written permission from both vendors)
-src/main.js              wires the views together; reads `#j=` and shows "Open in new tab"
-scripts/                 the content check, the drafts file, the local server and the tour capture
-content/                 questions and capabilities
-research/                fact cards and the drafts-for-review file
-fonts/                   Lexend, served from the site (SIL Open Font License)
-assets/                  the link-preview cover image and the tour frames
-mockups/                 the approved B2 design mock-up and the cover image source
-vendor/                  pinned Cytoscape and cytoscape-dagre (see vendor/README.md)
+site/                    the website: everything GitHub Pages serves
+  index.html             page shell
+  styles.css             styles (brand tokens are CSS custom properties at the top)
+  js/                    the code
+    engine.js            journey logic and graph building (pure functions, unit tested)
+    content-check.js     content rules (shared by `npm run check` and the tests)
+    content.js           loads content in the browser
+    state.js             journey state store
+    question-panel.js    question panel view
+    graph-view.js        Cytoscape graph view: layout, alignment, folding, overview, zoom
+    overview-layout.js   where stage boxes go when the overview wraps (unit tested)
+    deep-dive.js         deep-dive panel view
+    journey-list.js      list view and the Diagram/List switch
+    tour.js              the first-visit tour and the About and sources dialog
+    config.js            SHOW_LOGOS (off until written permission from both vendors)
+    main.js              wires the views together; reads `#j=` and shows "Open in new tab"
+  content/               questions and capabilities
+  assets/                the link-preview cover image, the tour frames and the Lexend font (SIL Open Font License)
+  vendor/                pinned Cytoscape and cytoscape-dagre (see site/vendor/README.md)
+tools/                   not published
+  scripts/               the content check, the drafts file, the local server and the tour capture
+  tests/                 unit tests
+reference/               working material, not published
+  research/              fact cards and the drafts-for-review file
+  design/                the approved B2 design mock-up and the cover image source
 openspec/                specs, design and tasks (OpenSpec)
 ```
 
 ### Tour frames
 
-The tour shows screenshots of the site in `assets/tour/`. Re-capture them after changing the look. The script needs Chrome and a copy of `puppeteer-core`, which this project does not install:
+The tour shows screenshots of the site in `site/assets/tour/`. Re-capture them after changing the look. The script needs Chrome and a copy of `puppeteer-core`, which this project does not install:
 
 ```sh
-python3 scripts/serve.py 8080 &
-PUPPETEER=/path/to/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js node scripts/capture-tour.mjs
+python3 tools/scripts/serve.py 8080 site &
+PUPPETEER=/path/to/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js node tools/scripts/capture-tour.mjs
 ```
 
 In the browser console, `window.dataPlatformJourney` gives you `{ store, cy }` for debugging.

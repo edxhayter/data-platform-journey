@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Runs the content check on content/questions.json and content/capabilities.json.
+// Runs the content check on site/content/questions.json and site/content/capabilities.json.
 // Prints every problem and exits with status 1 if there is at least one.
-// Usage: npm run check  (or: node scripts/check-content.mjs [content-dir])
+// Usage: npm run check  (or: node tools/scripts/check-content.mjs [content-dir])
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkContent } from '../src/content-check.js';
+import { checkContent } from '../../site/js/content-check.js';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const contentDir = path.resolve(process.argv[2] ?? path.join(root, 'content'));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const contentDir = path.resolve(process.argv[2] ?? path.join(root, 'site', 'content'));
 
 async function readJson(file) {
   const full = path.join(contentDir, file);

@@ -4,7 +4,7 @@ import {
   startJourney, restart, tagsOf, eligible, nextQuestion, isComplete, answer, chosenAnswers,
   capabilityReasons, buildGraph, everyAnswerQuestions, buildList,
   encodeJourney, decodeJourney, journeyFromHash,
-} from '../src/engine.js';
+} from '../../site/js/engine.js';
 
 // Fixture covering the awkward cases: multi-select, any/all rules, a skipped
 // question, an answer with no tags, a capability brought in by two answers and

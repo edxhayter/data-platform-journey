@@ -16,5 +16,5 @@ These library files are committed to the repo at pinned versions, so the site ne
 To check a file against its recorded hash:
 
 ```sh
-shasum -a 256 vendor/*.js
+shasum -a 256 site/vendor/*.js
 ```

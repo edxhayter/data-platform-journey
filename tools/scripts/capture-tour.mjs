@@ -1,11 +1,11 @@
-// Capture the tour's frames from the running site into assets/tour/*.webp.
+// Capture the tour's frames from the running site into site/assets/tour/*.webp.
 //
 // Re-run this when the look of the site changes. It needs Chrome and puppeteer-core,
 // which this project does not install: point PUPPETEER at a copy of it.
 //
-//   python3 scripts/serve.py 8080 &
+//   python3 tools/scripts/serve.py 8080 site &
 //   PUPPETEER=/path/to/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js \
-//     node scripts/capture-tour.mjs [http://127.0.0.1:8080/]
+//     node tools/scripts/capture-tour.mjs [http://127.0.0.1:8080/]
 //
 // Frames are 960 x 640 screenshots of the real site, with a ring drawn where a
 // reader would click.
@@ -14,8 +14,8 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const OUT = path.join(ROOT, 'assets', 'tour');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = path.join(ROOT, 'site', 'assets', 'tour');
 const URL = process.argv[2] ?? 'http://127.0.0.1:8080/';
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const puppeteer = (await import(process.env.PUPPETEER ?? 'puppeteer-core')).default;

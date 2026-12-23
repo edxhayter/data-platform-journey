@@ -1,10 +1,10 @@
-// Writes mockups/data.js from the real content and engine, so the mock-ups show
+// Writes reference/design/data.js from the real content and engine, so the mock-ups show
 // what the tool would show for the busiest journey, stopped at the last question.
 import fs from 'node:fs';
-import { startJourney, answer, buildList, nextQuestion } from '../src/engine.js';
-const read = (f) => JSON.parse(fs.readFileSync(new URL(`../content/${f}`, import.meta.url)));
+import { startJourney, answer, buildList, nextQuestion } from '../../site/js/engine.js';
+const read = (f) => JSON.parse(fs.readFileSync(new URL(`../../site/content/${f}`, import.meta.url)));
 const content = { questions: read('questions.json').questions, capabilities: read('capabilities.json').capabilities };
-const plan = [['arrival',['files','records','other-tools']],['storage',['open']],['freshness',['automatic','changes','neither']],
+const plan = [['arrival',['files','records','other-tools']],['storage',['open']],['freshness',['automatic','changes']],
   ['preparation',['quality','python']],['ai-approval',['yes']],['safety-nets',['history','copy']],
   ['sensitive-data',['yes']],['use',['dashboards','ask','simple-app','records-app','share']]];
 let j = startJourney();

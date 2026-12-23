@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkContent } from '../src/content-check.js';
+import { checkContent } from '../../site/js/content-check.js';
 
 // A small valid baseline. Each test copies it and breaks one thing.
 function validContent() {
@@ -58,8 +58,8 @@ test('valid content has no problems', () => {
 });
 
 test('the real content files are valid', () => {
-  const q = JSON.parse(readFileSync(new URL('../content/questions.json', import.meta.url)));
-  const c = JSON.parse(readFileSync(new URL('../content/capabilities.json', import.meta.url)));
+  const q = JSON.parse(readFileSync(new URL('../../site/content/questions.json', import.meta.url)));
+  const c = JSON.parse(readFileSync(new URL('../../site/content/capabilities.json', import.meta.url)));
   assert.deepEqual(checkContent({ questions: q.questions, capabilities: c.capabilities }), []);
 });
 

@@ -1,10 +1,10 @@
 /* Data Platform Journey: the owner's brand look (see openspec phase-3-visual-design).
-   Every colour, the font and the shadow are tokens here; src/graph-view.js reads the
+   Every colour, the font and the shadow are tokens here; js/graph-view.js reads the
    same tokens for the diagram, so this file is the one place to change them. */
 
 @font-face {
   font-family: "Lexend";
-  src: url("fonts/lexend.ttf") format("truetype");
+  src: url("assets/fonts/lexend.ttf") format("truetype");
   font-weight: 100 900;
   font-display: swap;
 }

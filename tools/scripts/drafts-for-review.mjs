@@ -1,12 +1,12 @@
-// Writes research/drafts-for-review.md: every deep dive's text with word counts,
+// Writes reference/research/drafts-for-review.md: every deep dive's text with word counts,
 // grouped under the first question that unlocks each capability.
 // Run: npm run drafts
 import { readFileSync, writeFileSync } from 'node:fs';
-import { wordCount } from '../src/content-check.js';
+import { wordCount } from '../../site/js/content-check.js';
 
-const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url)));
-const { questions } = read('content/questions.json');
-const { capabilities } = read('content/capabilities.json');
+const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url)));
+const { questions } = read('site/content/questions.json');
+const { capabilities } = read('site/content/capabilities.json');
 
 const unlockedBy = (capability) =>
   questions.find((q) => q.answers.some((a) => a.tags.some((t) => capability.tags.includes(t))));
@@ -42,5 +42,5 @@ for (const question of questions) {
   }
 }
 
-writeFileSync(new URL('../research/drafts-for-review.md', import.meta.url), out.join('\n'));
-console.log(`Wrote research/drafts-for-review.md (${n} capabilities).`);
+writeFileSync(new URL('../../reference/research/drafts-for-review.md', import.meta.url), out.join('\n'));
+console.log(`Wrote reference/research/drafts-for-review.md (${n} capabilities).`);

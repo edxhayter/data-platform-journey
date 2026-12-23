@@ -7,7 +7,7 @@ Phase 1 built and tested the walking skeleton locally, but publishing it was del
 ## What Changes
 
 - Create the GitHub repo and push `main` (with the merged feature work).
-- Turn on GitHub Pages from the `main` branch root.
+- Publish the `site/` folder to GitHub Pages with a GitHub Actions workflow on every push to `main`. Only `site/` is served; tools, reference material and plans are not.
 - Run the end-to-end check against the live github.io URL, both on its own and inside a test iframe of fixed height.
 
 This change moves tasks 8.2 and 8.3 out of `phase-1-walking-skeleton` so that change could be archived.
