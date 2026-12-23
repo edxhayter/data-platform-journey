@@ -2,7 +2,7 @@
 
 ## Context
 
-After phase 3, the deep dive takes half the work area at 1000 px and wider, and covers the graph on narrower screens. It shows the crumbs, the name, "in Snowflake and Databricks", the summary, "Why you're seeing this", then the platform rows (Product, How it works, Note, Docs). The look is the phase 3 house style: square boxes, navy for capabilities, no rounded corners, no tinted callout boxes, and no rules between rows. Content is in `content/capabilities.json` and is checked by `src/content-check.js`. The owner decides which facts go in, through fact cards, and reviews wording in the files.
+After phase 3, the deep dive takes half the work area at 1000 px and wider, and covers the graph on narrower screens. It shows the crumbs, the name, "in Snowflake and Databricks", the summary, "Why you're seeing this", then the platform rows (Product, How it works, Note, Docs). The look is the phase 3 house style: square boxes, navy for capabilities, no rounded corners, no tinted callout boxes, and no rules between rows. Content is in `site/content/capabilities.json` and is checked by `site/js/content-check.js`. The owner decides which facts go in, through fact cards, and reviews wording in the files.
 
 ## Goals / Non-Goals
 
@@ -34,9 +34,9 @@ Alternative considered: SVG generated per capability. Rejected: text wrapping in
 Under the summary and before "Why you're seeing this", as the owner chose: the picture backs up the definition before the platform detail. The example follows the diagram under a small "In practice" label in the same style as the row labels (Product, How it works), so it adds no new visual device.
 
 ### 4. Content process, as phase 2
-1. Draft the in and out phrases and the example for all 23 capabilities into `research/fact-cards/05-where-it-fits.md`, with `ed-writing-style` and an ASD-STE100 fallback.
+1. Draft the in and out phrases and the example for all 23 capabilities into `reference/research/fact-cards/05-where-it-fits.md`, with `ed-writing-style` and an ASD-STE100 fallback.
 2. The owner reviews the file and edits it.
-3. The agreed text goes into `content/capabilities.json`, and the check runs.
+3. The agreed text goes into `site/content/capabilities.json`, and the check runs.
 
 The drafts follow the agreed content rules: facts only, no "better", no GA status, current names, and the example describes the capability, not a platform.
 

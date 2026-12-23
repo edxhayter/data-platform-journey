@@ -25,9 +25,9 @@ None.
 
 ## Impact
 
-- `content/capabilities.json`: two new fields on all 23 capabilities.
-- `src/content-check.js` and its tests: rules for the new fields.
-- `src/deep-dive.js` and `styles.css`: the diagram and the example.
-- `research/fact-cards/`: a draft file of the new content for the owner's review.
+- `site/content/capabilities.json`: two new fields on all 23 capabilities.
+- `site/js/content-check.js` and its tests: rules for the new fields.
+- `site/js/deep-dive.js` and `site/styles.css`: the diagram and the example.
+- `reference/research/fact-cards/`: a draft file of the new content for the owner's review.
 - Browser checks: the diagram, its text equivalent, and its layout in a narrow panel.
 - Tour frames: re-captured if the deep dive frame changes.
