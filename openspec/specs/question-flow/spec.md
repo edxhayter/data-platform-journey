@@ -43,7 +43,7 @@ The question panel SHALL show each answer's label as the option text. If an answ
 - **THEN** the panel shows only its label
 
 ### Requirement: Question hint is shown on request
-If the current question has a hint, the question panel SHALL show an information button next to the prompt. The hint SHALL be hidden until the user asks for it. The user SHALL be able to show the hint by pointing at the button, by moving keyboard focus to it, or by tapping or clicking it. If the question has no hint, the panel SHALL NOT show the button.
+If the current question has a hint, the question panel SHALL show an information button next to the prompt. The hint SHALL be hidden until the user asks for it. The user SHALL be able to show the hint by pointing at the button, by moving keyboard focus to it, or by tapping or clicking it. The pointer SHALL be able to move from the button onto the hint without the hint closing. A hint opened by a tap or click SHALL close on a second tap or click, on Escape, on a tap or click elsewhere, or when the user chooses an answer. If the question has no hint, the panel SHALL NOT show the button.
 
 #### Scenario: Pointer over the button
 - **WHEN** the user points at the information button
@@ -56,6 +56,10 @@ If the current question has a hint, the question panel SHALL show an information
 #### Scenario: Tap on a touch screen
 - **WHEN** the user taps the information button
 - **THEN** the panel shows the question's hint, and a second tap hides it
+
+#### Scenario: Answer chosen with the hint open
+- **WHEN** the user has tapped the information button and then chooses an answer
+- **THEN** the hint closes, so it no longer covers the answers
 
 #### Scenario: Question without a hint
 - **WHEN** the current question has no hint
@@ -105,26 +109,26 @@ If the user goes on from an earlier question with a different choice, every answ
 - **THEN** the later answers are kept and the journey is unchanged
 
 ### Requirement: Start over clears the journey
-"Start over" SHALL clear all answers and tags, and SHALL return the journey to its starting state. For six seconds afterwards, until the user answers again, the panel SHALL say "Answers cleared." and offer "Undo", which brings the cleared journey back.
+"Start over" SHALL clear all answers and tags, and SHALL return the journey to its starting state. Until the user answers again, the panel SHALL say "Answers cleared." and offer "Undo", which brings the cleared journey back. The offer SHALL NOT expire on a timer.
 
 #### Scenario: Restart part way through
 - **WHEN** the user has answered three questions and chooses "Start over"
 - **THEN** all answers and tags are cleared and the question panel shows the first eligible question
 
 #### Scenario: Undo Start over
-- **WHEN** the user has chosen "Start over" and, within six seconds and before answering again, chooses "Undo" beside "Answers cleared."
+- **WHEN** the user has chosen "Start over" and, before answering again, chooses "Undo" beside "Answers cleared."
 - **THEN** the answers, and the user's own stage folds, are back as they were before "Start over"
 
 ### Requirement: Question panel shows where the reader is
-Above the question, the panel SHALL show the question's number, its stage, a progress strip with one mark per lifecycle stage, and whether to choose one answer or all that apply. In the strip, stages before the current one SHALL be marked done, the current stage SHALL be marked as current, and later stages SHALL be marked as not reached. The strip SHALL have a text equivalent for screen readers.
+Above the question, the panel SHALL show which stage of how many the question belongs to and the stage's name (for example "Stage 7 of 7 · Watch it"), a progress strip with one mark per lifecycle stage, and whether to choose one answer or all that apply. It SHALL NOT number the questions, as the number of questions depends on the answers. In the strip, stages before the current one SHALL be marked done, the current stage SHALL be marked as current, and later stages SHALL be marked as not reached. The strip SHALL have a text equivalent for screen readers.
 
 #### Scenario: Ninth question
 - **WHEN** the current question is question 9, in the stage "Watch it", and takes several answers
-- **THEN** the panel shows "Question 9", "Watch it", a strip with six stages done and "Watch it" current, and "Choose all that apply"
+- **THEN** the panel shows "Stage 7 of 7 · Watch it", a strip with six stages done and "Watch it" current, and "Choose all that apply"
 
 #### Scenario: Screen reader
-- **WHEN** a screen reader reads the progress strip
-- **THEN** it hears the current stage and how many stages there are, for example "Stage 7 of 7: Watch it"
+- **WHEN** a screen reader reads where the reader is
+- **THEN** it hears the current stage and how many stages there are, for example "Stage 7 of 7 · Watch it", and the strip itself is not read out
 
 ### Requirement: An exclusive answer stands alone
 In a multi question, choosing an exclusive answer SHALL clear the other answers, and choosing any other answer SHALL clear the exclusive one. A journey that combines an exclusive answer with another answer SHALL be refused.

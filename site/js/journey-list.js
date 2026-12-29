@@ -1,17 +1,7 @@
 // List view: the journey as stages, questions, chosen answers and the capabilities
 // they bring in. An accessible alternative to the graph (keyboard, screen reader, phone).
 import { buildList } from './engine.js';
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') node.className = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v != null) node.setAttribute(k, v);
-  }
-  node.append(...children.filter((c) => c != null));
-  return node;
-}
+import { el } from './dom.js';
 
 export function mountJourneyList(root, store) {
   function renderQuestion(q, state) {
@@ -49,12 +39,10 @@ export function mountJourneyList(root, store) {
 
   function render(state) {
     const list = buildList(state.content, state.journey);
-    root.replaceChildren(...[
-      ...list.stages.map((stage) => el('section', { class: 'jl-stage' },
-        el('h2', { class: 'jl-stage-title' }, stage.stage),
-        el('ol', { class: 'jl-questions' }, ...stage.questions.map((q) => renderQuestion(q, state))))),
-      list.complete ? el('p', { class: 'jl-complete' }, 'All questions answered') : null,
-    ].filter(Boolean));
+    // "All questions answered" is said once, in the question panel above.
+    root.replaceChildren(...list.stages.map((stage) => el('section', { class: 'jl-stage' },
+      el('h2', { class: 'jl-stage-title' }, stage.stage),
+      el('ol', { class: 'jl-questions' }, ...stage.questions.map((q) => renderQuestion(q, state))))));
   }
 
   store.subscribe((state, prev) => {

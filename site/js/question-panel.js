@@ -2,18 +2,7 @@
 // (question number, stage, stage progress, selection mode), the question as a
 // headline, its options, and the actions. Also the completion message and Start over.
 import { nextQuestion, chosenAnswers } from './engine.js';
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') node.className = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v === true) node.setAttribute(k, '');
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  node.append(...children.filter((c) => c != null));
-  return node;
-}
+import { el } from './dom.js';
 
 // The long thin arrow on the main action, from the owner's brand.
 function arrow() {
@@ -43,12 +32,8 @@ function stagesOf(content) {
   return [...new Set(content.questions.map((q) => q.stage))];
 }
 
-// How long "Answers cleared" and its Undo stay after Start over.
-const UNDO_MS = 6000;
-
 export function mountQuestionPanel(root, store) {
   let firstRender = true;
-  let undoTimer = null;
   // The panel is redrawn on every change, so the announcement lives outside it.
   const live = el('p', { class: 'visually-hidden', role: 'status' });
   root.after(live);
@@ -69,16 +54,19 @@ export function mountQuestionPanel(root, store) {
 
     let part;
     if (question) {
-      const number = editing ? journey.steps.findIndex((s) => s.questionId === editing) + 1 : asked + 1;
-      part = renderQuestion(state, question, number, startOver);
+      part = renderQuestion(state, question, startOver);
     } else {
       const stages = stagesOf(content);
       part = el('div', { class: 'qp-complete' },
         el('p', { class: 'qp-scope' }, el('span', {}, el('b', {}, `${asked} questions`), ' answered'),
           progress(stages, stages.length), startOver),
         el('h2', { class: 'qp-title', tabindex: '-1' }, 'All questions answered'),
+        // Each view says how it works: the diagram is clicked, the list has Edit.
         el('p', { class: 'qp-complete-text' },
-          'Explore the diagram. Click a capability to compare how each platform provides it, or click a question to change your answer.'));
+          el('span', { class: 'qp-done-diagram' },
+            'Explore the diagram. Click a capability to compare how each platform provides it, or click a question to change your answer.'),
+          el('span', { class: 'qp-done-list' },
+            'Choose a capability to compare how each platform provides it, or use Edit to change an answer.')));
     }
 
     root.replaceChildren(part);
@@ -86,25 +74,23 @@ export function mountQuestionPanel(root, store) {
     firstRender = false;
   }
 
-  // Start over can be undone for a few seconds, and is announced.
+  // Start over is announced, and can be undone until the next answer.
   store.subscribe((state, prev) => {
     if (state.cleared === prev.cleared) return;
-    clearTimeout(undoTimer);
     live.textContent = state.cleared ? 'Answers cleared.' : '';
-    if (state.cleared) undoTimer = setTimeout(() => store.dismissUndo(), UNDO_MS);
   });
 
   // One mark per stage: done, current (doneCount marks the current one), or not reached.
+  // The marks are drawn only: the stage is named in words beside them (or, once the
+  // journey is complete, in words for screen readers).
   function progress(stages, currentIndex, currentName) {
     const marks = el('span', { class: 'qp-steps', 'aria-hidden': 'true' },
       ...stages.map((_, i) => el('i', { class: i < currentIndex ? 'done' : i === currentIndex ? 'now' : '' })));
-    const text = currentName
-      ? `Stage ${currentIndex + 1} of ${stages.length}: ${currentName}`
-      : `All ${stages.length} stages done`;
-    return el('span', {}, marks, el('span', { class: 'visually-hidden' }, text));
+    return currentName ? marks
+      : el('span', {}, marks, el('span', { class: 'visually-hidden' }, `All ${stages.length} stages done`));
   }
 
-  function renderQuestion(state, question, number, startOver) {
+  function renderQuestion(state, question, startOver) {
     const multi = question.selection === 'multi';
     const inputType = multi ? 'checkbox' : 'radio';
     const name = `answer-${question.id}`;
@@ -134,7 +120,7 @@ export function mountQuestionPanel(root, store) {
     const scope = el('p', { class: 'qp-scope' },
       isEditing
         ? el('span', {}, 'Changing an earlier answer. Later answers will be cleared if you change it.')
-        : el('span', {}, 'Question ', el('b', {}, String(number)), ' \u00b7 ', el('b', {}, question.stage)),
+        : el('span', {}, 'Stage ', el('b', {}, String(stages.indexOf(question.stage) + 1)), ` of ${stages.length} \u00b7 `, el('b', {}, question.stage)),
       progress(stages, stages.indexOf(question.stage), question.stage),
       el('span', { class: 'qp-hint' }, multi ? 'Choose all that apply' : 'Choose one'),
       startOver);
@@ -158,6 +144,7 @@ export function mountQuestionPanel(root, store) {
     // others, and ticking another clears it.
     const exclusive = new Set(question.answers.filter((a) => a.exclusive).map((a) => a.id));
     form.addEventListener('change', (e) => {
+      info?.close(); // a choice made: the pinned hint has done its job
       const input = e.target;
       if (multi && input.checked && exclusive.size) {
         for (const other of form.querySelectorAll('input:checked')) {
@@ -177,7 +164,9 @@ export function mountQuestionPanel(root, store) {
   }
 
   // The hint sits behind an (i) button. Pointer hover and keyboard focus show it
-  // for as long as they last; a click or tap pins it open until a second one (or Escape) closes it.
+  // for as long as they last; a click or tap pins it open until a second one, Escape,
+  // a click outside it or a choice closes it. The button and the hint are one hover
+  // area, so the pointer can move onto the hint to read it.
   function renderInfo(question) {
     const id = `qp-info-${question.id}`;
     const text = el('p', { class: 'qp-info-text', id, hidden: true }, question.hint);
@@ -193,13 +182,31 @@ export function mountQuestionPanel(root, store) {
     let pinned = false;
     let hovered = false;
     let focused = false;
+    let leaveTimer = null;
     const update = () => {
       const open = pinned || hovered || focused;
       text.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
     };
-    button.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = true; update(); } });
-    button.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovered = false; update(); } });
+    const enter = (e) => { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); hovered = true; update(); } };
+    // A short grace, so crossing the gap between the button and the hint keeps it open.
+    const leave = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => { hovered = false; update(); }, 200);
+    };
+    for (const target of [button, text]) {
+      target.addEventListener('pointerenter', enter);
+      target.addEventListener('pointerleave', leave);
+    }
+    const close = () => { pinned = false; hovered = false; focused = false; update(); };
+    // A click or tap anywhere else unpins it (the panel is redrawn on each answer, so
+    // the listener goes when the hint does).
+    const outside = (e) => {
+      if (!text.isConnected) { document.removeEventListener('pointerdown', outside, true); return; }
+      if (pinned && !button.contains(e.target) && !text.contains(e.target)) close();
+    };
+    document.addEventListener('pointerdown', outside, true);
     button.addEventListener('focus', () => { focused = button.matches(':focus-visible'); update(); });
     // Blur does not unpin: closing the hint here would move the options while the user is clicking one.
     button.addEventListener('blur', () => { focused = false; update(); });
@@ -209,9 +216,9 @@ export function mountQuestionPanel(root, store) {
       update();
     });
     button.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { pinned = false; hovered = false; focused = false; update(); }
+      if (e.key === 'Escape') close();
     });
-    return { button, text };
+    return { button, text, close };
   }
 
   store.subscribe((state, prev) => {

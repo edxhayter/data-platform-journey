@@ -2,6 +2,7 @@
 import { capabilityReasons, everyAnswerQuestions } from './engine.js';
 import { SHOW_LOGOS, LOGO_FILES } from './config.js';
 import { closeIcon } from './icons.js';
+import { el } from './dom.js';
 import { animateOpen, animateClose, reducedMotion, FADE_MS } from './deep-dive-motion.js';
 
 export const EVERY_JOURNEY = 'Every data platform needs this, so it\u2019s part of every journey.';
@@ -10,17 +11,6 @@ const PLATFORMS = [
   { key: 'snowflake', name: 'Snowflake' },
   { key: 'databricks', name: 'Databricks' },
 ];
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') node.className = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v != null) node.setAttribute(k, v);
-  }
-  node.append(...children.flat().filter((c) => c != null));
-  return node;
-}
 
 // The comparison: one grid of rows (Product, How it works, Step by step, Note, Platform
 // terms, In code, Docs), so each row
@@ -127,14 +117,29 @@ function stageOf(state, capabilityId) {
  *                    still, with true if anything moved
  *   onClosed()       called once the panel has gone, before the question panel opens
  *                    out again; may return a promise to wait for
+ *   coveredParts()   the elements the open panel lies over: made inert while it is
+ *                    open, so keyboard and screen-reader users stay in the panel
+ *   reflow()         brings the graph up to date with a layout change, moving it
+ *                    with its canvas rather than holding it still
  */
 export function mountDeepDive(root, store, {
   originRect = () => null, fallbackRect = () => null, settle = () => {},
   layoutRoot = null, questionPanel = null, returnFocus = () => {}, canFold = () => true,
   onLanded = () => {}, makeRoom = () => Promise.resolve(false), onClosed = () => {},
+  coveredParts = () => [], reflow = settle,
 } = {}) {
   let opener = null; // the element that had focus when the panel opened
   let preparing = false; // the view is making room; the panel has not appeared yet
+
+  // While the panel covers part of the page, that part is inert. A resize can change
+  // what it covers (a phone turned on its side), so it is worked out again then.
+  let inerted = [];
+  function setInert(on) {
+    for (const node of inerted) node.inert = false;
+    inerted = on ? coveredParts().filter(Boolean) : [];
+    for (const node of inerted) node.inert = true;
+  }
+  window.addEventListener('resize', () => { if (inerted.length || !root.hidden) setInert(!root.hidden); });
 
   // Folding the question panel moves whatever is below it. The graph pans to stay
   // still; the list cannot, so the panel folds only when the diagram is shown.
@@ -158,6 +163,7 @@ export function mountDeepDive(root, store, {
       root.hidden = true;
       root.replaceChildren();
       Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
+      setInert(false);
       restoreFocus();
       return;
     }
@@ -170,6 +176,7 @@ export function mountDeepDive(root, store, {
         root.replaceChildren();
         Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
       }, () => { fadingOut = null; });
+      setInert(false);
       restoreFocus();
       return;
     }
@@ -188,6 +195,7 @@ export function mountDeepDive(root, store, {
       // open out, so nothing on the graph is cut off by the move.
       .then(() => (root.hidden ? onClosed() : null))
       .then(() => { if (root.hidden) setLayout(false); });
+    setInert(false);
     restoreFocus();
   }
 
@@ -229,7 +237,9 @@ export function mountDeepDive(root, store, {
 
     root.replaceChildren(
       el('header', { class: 'dd-header' },
-        el('p', { class: 'dd-crumbs' }, stage ?? ''),
+        el('p', { class: 'dd-crumbs' }, stage ?? '',
+          // Shown once the title has scrolled under the header, so it still says what this is.
+          el('span', { class: 'dd-crumb-name', 'aria-hidden': 'true' }, stage ? ` \u00b7 ${capability.name}` : capability.name)),
         closeButton),
       el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
       el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
@@ -246,6 +256,7 @@ export function mountDeepDive(root, store, {
       renderTerms(capability),
     );
     root.setAttribute('aria-labelledby', 'dd-title');
+    watchTitle();
     const opening = root.hidden;
     // Only a new capability starts at the top: answering a question while the panel
     // is open keeps the reader's place in it.
@@ -258,6 +269,7 @@ export function mountDeepDive(root, store, {
     const active = document.activeElement;
     opener = active && active !== document.body ? active : null;
     root.hidden = false;
+    setInert(true);
     // While the panel grows it lies over the view, which keeps its size; the graph
     // becomes a band only once the panel covers the rest, so nothing is cut short early.
     layoutRoot?.classList.add('dd-entering');
@@ -286,6 +298,20 @@ export function mountDeepDive(root, store, {
     });
   }
 
+  // The header stays at the top while the panel scrolls; once the title has gone
+  // under it, the header names the capability too.
+  let titleWatch = null;
+  function watchTitle() {
+    titleWatch?.disconnect();
+    const title = root.querySelector('.dd-title');
+    const header = root.querySelector('.dd-header');
+    if (!title || !header || typeof IntersectionObserver !== 'function') return;
+    titleWatch = new IntersectionObserver(([entry]) => {
+      header.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < entry.rootBounds.top + header.offsetHeight);
+    }, { root, rootMargin: `-${header.offsetHeight || 52}px 0px 0px 0px` });
+    titleWatch.observe(title);
+  }
+
   // Escape closes the top layer only: never the deep dive under an open dialog.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !store.get().deepDive) return;
@@ -297,7 +323,7 @@ export function mountDeepDive(root, store, {
   questionPanel?.addEventListener('click', () => {
     if (layoutRoot?.classList.contains('dd-open') && !questionPanel.classList.contains('is-expanded')) {
       questionPanel.classList.add('is-expanded');
-      settle();
+      reflow();
     }
   });
 
