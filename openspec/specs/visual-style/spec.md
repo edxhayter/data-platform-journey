@@ -46,11 +46,15 @@ The main action in the question panel SHALL be a solid navy block with white tex
 - **THEN** the Next control is a navy block with white text and a long arrow, and the Back control is outlined
 
 ### Requirement: Text and controls meet contrast rules
-Text SHALL have a contrast ratio of at least 4.5:1 against its background, or 3:1 for text at least 24 px, or at least 18.66 px and bold. The boundaries of controls and graph nodes SHALL have at least 3:1 against what is next to them. Text that names a platform in its colour SHALL use a darker shade of that colour that meets these ratios.
+Text SHALL have a contrast ratio of at least 4.5:1 against its background, or 3:1 for text at least 24 px, or at least 18.66 px and bold. The boundaries of controls SHALL have at least 3:1 against what is next to them. A graph node SHALL be identifiable by a cue with at least 3:1 contrast against what is next to it, such as its navy bar, its fill or its label; it need not have a drawn border. Text that names a platform in its colour SHALL use a darker shade of that colour that meets these ratios.
 
 #### Scenario: Platform name in colour
 - **WHEN** the deep dive names Snowflake and Databricks in their colours
 - **THEN** both names have at least 4.5:1 contrast against the panel
+
+#### Scenario: Borderless graph tile
+- **WHEN** a capability tile is drawn with no border on a pale stage region
+- **THEN** its navy left bar and its label each have at least 3:1 contrast against the region and the tile
 
 #### Scenario: Automated check
 - **WHEN** the visual check runs at 1440 px, in a 760 × 600 iframe and at 390 px
@@ -64,8 +68,12 @@ Every control that can take keyboard focus SHALL show a visible focus indicator 
 - **THEN** each focused control shows a visible indicator, including answer options, Next, the view switch, zoom controls, graph elements and deep-dive links
 
 ### Requirement: Reduced motion is respected
-When the reader's system asks for reduced motion, the site SHALL move straight to each new state without animated transitions.
+When the reader's system asks for reduced motion, the site SHALL move straight to each new state without movement. A short opacity fade, with no change of position or size, MAY be used where a panel appears or goes.
 
 #### Scenario: Reduced motion
 - **WHEN** reduced motion is requested and the user goes on from a question
 - **THEN** the graph shows its new layout and view without animating
+
+#### Scenario: Deep dive under reduced motion
+- **WHEN** reduced motion is requested and the reader opens or closes a capability's deep dive
+- **THEN** the panel fades in or out in place, without growing, shrinking or moving
