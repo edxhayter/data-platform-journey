@@ -19,10 +19,10 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 - [x] 3.1 Draft the example for all 23 capabilities (in `reference/research/fact-cards/05-where-it-fits.md`)
 - [x] 3.2 For each stage: research the vendor documentation and draft steps, code and key terms where they suit into `reference/research/fact-cards/05-deep-dive-detail.md`, with sources; verify every draft meets the limits
-- [ ] 3.3 Owner review, one stage at a time; verify the owner has approved or edited every capability's example and chosen its sections
-- [ ] 3.4 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
+- [x] 3.3 Owner review, one stage at a time; verify the owner has approved or edited every capability's example and chosen its sections
+- [x] 3.4 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
 
 ## 4. Verification and review
 
 - [x] 4.1 Re-capture the tour frames if the deep dive frame changed; run the browser checks, `npm test` and `npm run check`; verify all pass
-- [ ] 4.2 Owner review of the deep dive at 2560 px, 1440 px, in the 760 × 600 iframe and at 390 px; verify the owner approves
+- [x] 4.2 Owner review of the deep dive at 2560 px, 1440 px, in the 760 × 600 iframe and at 390 px; verify the owner approves
