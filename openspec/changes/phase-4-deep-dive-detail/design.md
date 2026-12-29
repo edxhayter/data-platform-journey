@@ -23,7 +23,7 @@ After phase 3 and the design tidy-up, the deep dive fills the full width under a
 ### 1. New sections reuse the comparison grid
 Steps and code are platform-specific, so they are new rows in the existing comparison grid: Product, How it works, **Step by step**, Note, **In code**, Docs. A row appears only when at least one platform has it, as the Note row does today. This reuses the grid's alignment across platforms on large screens and its stacking, with a platform name on each cell, below 1000 px, so the new content needs no layout of its own.
 
-Key terms are about the capability, not a platform, so they go in the left column after "Why you're seeing this", where the empty space is on large screens. In the markup they come after the comparison, so when the panel stacks (iframe, phone) the comparison is read first and the terms follow as reference.
+Key terms that both platforms use are about the capability, so they go in the left column after "Why you're seeing this", where the empty space is on large screens. In the markup they come after the comparison, so when the panel stacks (iframe, phone) the comparison is read first and the terms follow as reference.
 
 "In practice" goes under the summary, before "Why you're seeing this", as planned.
 
@@ -36,14 +36,15 @@ A row of three to five square boxes joined by plain lines, no arrowheads, as the
 A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, on the pale ground with no border, labelled with its language (SQL or Python) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters: that fits a platform column at 2560 px without scrolling; at 1440 px and below, lines over about 55 characters scroll inside the block.
 
 ### 4. Key terms
-A definition list: each term in medium weight, its meaning under it in the body size. Two to five terms; the left column has room for them on large screens and they stack in reading order elsewhere.
+Terms split by owner: words both platforms use (schema evolution) go under "Key terms" with the capability; a platform's own words (Snowflake's stage, Databricks' volume) go in a "Platform terms" row of the comparison, after Note, in that platform's column. Each is a definition list: each term in medium weight, its meaning under it in the body size. Two to five terms; the left column has room for them on large screens and they stack in reading order elsewhere.
 
 ### 5. Content shape and limits
 
 | Field | Where | Required | Limits |
 |---|---|---|---|
 | `example` | capability | yes | ≤ 30 words; must not name Snowflake or Databricks |
-| `terms` | capability | no | 2–5 items of `{ term, meaning }`; term ≤ 32 characters; meaning ≤ 20 words |
+| `terms` | capability | no | terms both platforms use: 1–4 items of `{ term, meaning }`; term ≤ 32 characters; meaning ≤ 20 words |
+| `terms` | platform entry | no | that platform's own terms: 1–3 items, same limits; need not come in pairs |
 | `steps` | platform entry | no | 3–5 non-empty strings, each ≤ 32 characters |
 | `code` | platform entry | no | `{ language: "sql" or "python", text }`; ≤ 12 lines; each line ≤ 72 characters; no tabs |
 

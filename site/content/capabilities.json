@@ -7,18 +7,6 @@
       "example": "A retailer's till files land in cloud storage every few minutes and load into a sales table as they arrive.",
       "terms": [
         {
-          "term": "Stage",
-          "meaning": "In Snowflake, a named place in cloud storage where files wait to be loaded."
-        },
-        {
-          "term": "Volume",
-          "meaning": "In Databricks, a folder in cloud storage that Unity Catalog governs."
-        },
-        {
-          "term": "Checkpoint",
-          "meaning": "A record of the files already processed, so a restarted load carries on where it stopped."
-        },
-        {
           "term": "Schema evolution",
           "meaning": "Adding new columns to a table when incoming files carry fields it doesn't have yet."
         }
@@ -44,6 +32,16 @@
           "Snowpipe loads each new file",
           "Rows arrive in the table"
         ],
+        "terms": [
+          {
+            "term": "Stage",
+            "meaning": "A named place in cloud storage where files wait to be loaded."
+          },
+          {
+            "term": "Pipe",
+            "meaning": "The saved load instruction (a COPY INTO statement) that Snowpipe runs for each new file."
+          }
+        ],
         "code": {
           "language": "sql",
           "text": "CREATE PIPE sales_pipe\n  AUTO_INGEST = TRUE\nAS\n  COPY INTO sales\n  FROM @sales_stage\n  FILE_FORMAT = (TYPE = 'JSON')\n  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;"
@@ -66,6 +64,16 @@
           "Auto Loader finds new files",
           "A checkpoint records each file",
           "Rows arrive in a Delta table"
+        ],
+        "terms": [
+          {
+            "term": "Volume",
+            "meaning": "A folder in cloud storage that Unity Catalog governs."
+          },
+          {
+            "term": "Checkpoint",
+            "meaning": "A record of the files already processed, so a restarted load carries on where it stopped."
+          }
         ],
         "code": {
           "language": "python",

@@ -9,7 +9,8 @@ const MAX_SUMMARY_WORDS = 60;
 const MAX_WRITEUP_WORDS = 40;
 const MAX_NOTE_WORDS = 30;
 const MAX_EXAMPLE_WORDS = 30;
-const TERMS = { min: 2, max: 5, termChars: 32, meaningWords: 20 };
+const TERMS = { min: 1, max: 4, termChars: 32, meaningWords: 20 }; // shared by both platforms
+const PLATFORM_TERMS = { ...TERMS, max: 3 }; // one platform's own words
 const STEPS = { min: 3, max: 5, chars: 32 };
 const CODE = { languages: ['sql', 'python'], lines: 12, lineChars: 72 };
 // The example describes the capability, never a platform.
@@ -230,6 +231,7 @@ function checkPlatformEntry(entry, where, problems) {
     }
   }
   if (entry.steps !== undefined) checkSteps(entry.steps, where, problems);
+  if (entry.terms !== undefined) checkTerms(entry.terms, where, problems, PLATFORM_TERMS);
   if (entry.code !== undefined) checkCode(entry.code, where, problems);
   if (!Array.isArray(entry.links) || entry.links.length < 1 || entry.links.length > MAX_LINKS) {
     problems.push(`${where}: must have 1 or ${MAX_LINKS} links.`);
@@ -256,9 +258,9 @@ function checkExample(example, where, problems) {
   if (named) problems.push(`${where}: example names "${named[1]}"; describe the capability, not a platform.`);
 }
 
-function checkTerms(terms, where, problems) {
-  if (!Array.isArray(terms) || terms.length < TERMS.min || terms.length > TERMS.max) {
-    problems.push(`${where}: terms must be a list of ${TERMS.min} to ${TERMS.max} items if present.`);
+function checkTerms(terms, where, problems, limits = TERMS) {
+  if (!Array.isArray(terms) || terms.length < limits.min || terms.length > limits.max) {
+    problems.push(`${where}: terms must be a list of ${limits.min} to ${limits.max} items if present.`);
     return;
   }
   terms.forEach((t, k) => {

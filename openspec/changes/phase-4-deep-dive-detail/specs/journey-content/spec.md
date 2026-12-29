@@ -21,16 +21,16 @@ Each capability SHALL have an example: one sentence of at most 30 words that sho
 - **WHEN** a capability's example contains "Snowflake" or "Databricks", in any capitalisation
 - **THEN** the content check reports an error naming that capability
 
-### Requirement: Capabilities may list key terms
-A capability MAY have key terms. When present, they SHALL be two to five items, each a term of at most 32 characters and a meaning of at most 20 words.
+### Requirement: Capabilities and platform entries may list key terms
+A capability MAY have key terms that both platforms use, and a platform entry MAY have terms that are that platform's own. When present, a capability's terms SHALL be one to four items and a platform entry's one to three, each a term of at most 32 characters and a meaning of at most 20 words. Platform terms need not come in pairs.
 
 #### Scenario: Valid terms
-- **WHEN** "File loading" has the terms "Stage" and "Checkpoint", each with a one-line meaning
+- **WHEN** "File loading" has the shared term "Schema evolution", the Snowflake entry has "Stage" and "Pipe", and the Databricks entry has "Volume" and "Checkpoint", each with a one-line meaning
 - **THEN** the content check accepts them
 
 #### Scenario: Terms out of bounds
-- **WHEN** a capability has one key term, or six, or a term with an empty meaning, or a meaning of 21 words
-- **THEN** the content check reports an error naming that capability
+- **WHEN** a capability has no items in its terms list, or five, or a platform entry has four, or a term has an empty meaning or a meaning of 21 words
+- **THEN** the content check reports an error naming that capability (and the platform, for platform terms)
 
 ### Requirement: Platform entries may show steps
 A platform entry MAY have steps. When present, they SHALL be three to five non-empty strings of at most 32 characters each. When a capability has entries for both platforms and one has steps, the other SHALL have steps too.

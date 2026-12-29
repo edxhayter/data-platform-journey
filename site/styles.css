@@ -429,10 +429,10 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
 
 /* Key terms: after "Why you're seeing this", in the left column on large screens. */
 .dd-terms { margin: 0 0 24px; font-size: 14px; }
-.dd-terms dl { margin: 0; }
-.dd-terms dt { margin-top: 10px; font-weight: 500; }
-.dd-terms dt:first-child { margin-top: 2px; }
-.dd-terms dd { margin: 1px 0 0; max-width: 62ch; color: var(--muted); }
+.dd-term-list { margin: 0; }
+.dd-term-list dt { margin-top: 10px; font-weight: 500; }
+.dd-term-list dt:first-child { margin-top: 2px; }
+.dd-term-list dd { margin: 1px 0 0; max-width: 62ch; color: var(--muted); }
 
 /* Step by step: square boxes joined by plain lines, as in the graph. A product step is
    navy. The row stacks top to bottom when its cell is narrower than 480 px. */

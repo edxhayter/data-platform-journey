@@ -22,8 +22,8 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-// The comparison: one grid of rows (Product, How it works, Step by step, Note, In code,
-// Docs), so each row
+// The comparison: one grid of rows (Product, How it works, Step by step, Note, Platform
+// terms, In code, Docs), so each row
 // lines up across both platforms. A row both platforms lack is left out.
 function renderMatrix(capability) {
   const heading = ({ key, name }) => el('h3', { class: `dd-platform-name dd-${key}` },
@@ -35,6 +35,7 @@ function renderMatrix(capability) {
       product: () => el('p', { class: 'dd-products' }, entry.products.join(', ')),
       how: () => el('p', { class: 'dd-summary' }, entry.summary),
       steps: () => (entry.steps ? renderSteps(entry) : null),
+      terms: () => (entry.terms ? termList(entry.terms) : null),
       code: () => (entry.code ? renderCode(entry, name) : null),
       // A note reads like a footnote: a run-in label, then the note.
       note: () => (entry.note ? el('p', { class: 'dd-note' }, el('span', { class: 'dd-note-label' }, 'Note'), entry.note) : null),
@@ -49,10 +50,10 @@ function renderMatrix(capability) {
     const e = capability[key];
     if (!e) return false;
     if (row === 'note') return Boolean(e.note);
-    if (row === 'steps' || row === 'code') return Boolean(e[row]);
+    if (row === 'steps' || row === 'code' || row === 'terms') return Boolean(e[row]);
     return row === 'docs' ? e.links.length > 0 : true;
   });
-  const rows = [['product', 'Product'], ['how', 'How it works'], ['steps', 'Step by step'], ['note', 'Note'], ['code', 'In code'], ['docs', 'Docs']]
+  const rows = [['product', 'Product'], ['how', 'How it works'], ['steps', 'Step by step'], ['note', 'Note'], ['terms', 'Platform terms'], ['code', 'In code'], ['docs', 'Docs']]
     .filter(([row]) => row === 'product' || has(row));
   return el('div', { class: 'dd-matrix' },
     ...PLATFORMS.map(heading),
@@ -61,11 +62,13 @@ function renderMatrix(capability) {
 }
 
 // Key terms: words a newcomer meets on this topic, each with a one-line meaning.
+// Terms both platforms use sit with the capability; a platform's own words sit in its
+// column of the comparison ("Platform terms").
+const termList = (terms) => el('dl', { class: 'dd-term-list' },
+  ...terms.flatMap((t) => [el('dt', {}, t.term), el('dd', {}, t.meaning)]));
 function renderTerms(capability) {
   if (!capability.terms?.length) return null;
-  return el('div', { class: 'dd-terms' },
-    el('h3', {}, 'Key terms'),
-    el('dl', {}, ...capability.terms.flatMap((t) => [el('dt', {}, t.term), el('dd', {}, t.meaning)])));
+  return el('div', { class: 'dd-terms' }, el('h3', {}, 'Key terms'), termList(capability.terms));
 }
 
 // Steps: one platform's way of doing the job, as boxes joined by lines. It is an

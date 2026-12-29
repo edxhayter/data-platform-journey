@@ -10,11 +10,15 @@ The deep-dive panel SHALL show the capability's example under the summary and be
 - **THEN** "In practice" and the File loading example are shown under the summary
 
 ### Requirement: Deep dive shows key terms
-When a capability has key terms, the deep-dive panel SHALL show them headed "Key terms", each term followed by its meaning. On large screens they SHALL be in the left column after "Why you're seeing this"; when the panel stacks, they SHALL follow the platform comparison.
+When a capability has key terms (shared by both platforms), the deep-dive panel SHALL show them headed "Key terms", each term followed by its meaning. When platform entries have their own terms, the comparison SHALL show a "Platform terms" row after the Note row, each platform's terms in its own column. On large screens they SHALL be in the left column after "Why you're seeing this"; when the panel stacks, they SHALL follow the platform comparison.
 
 #### Scenario: Terms shown
 - **WHEN** the reader opens a capability with key terms
 - **THEN** "Key terms" lists each term with its meaning: under "Why you're seeing this" at 1440 px, and after the comparison at 390 px
+
+#### Scenario: Platform terms
+- **WHEN** the reader opens "File loading"
+- **THEN** "Stage" and "Pipe" are in the Snowflake column and "Volume" and "Checkpoint" in the Databricks column of a "Platform terms" row, and "Schema evolution" is under "Key terms"
 
 #### Scenario: No terms
 - **WHEN** the reader opens a capability without key terms
@@ -46,5 +50,5 @@ When a capability's platform entries have code, the comparison SHALL show an "In
 At 2560 × 1440, 1440 × 900, in a 760 × 600 iframe and at 390 × 844, with the longest content the content check allows, the deep dive SHALL show no text cut off, no overlap, and no sideways scrolling of the panel or the page.
 
 #### Scenario: Busiest capability at every size
-- **WHEN** a capability with an example, five key terms, five steps per platform and 12-line code per platform is opened at each size
+- **WHEN** a capability with an example, four key terms, and per platform five steps, three platform terms and 12-line code is opened at each size
 - **THEN** nothing is cut off or overlapping, and only the code blocks scroll sideways

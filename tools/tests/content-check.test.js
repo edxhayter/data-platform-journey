@@ -378,7 +378,9 @@ const codeOf = (lines, width = 10, language = 'sql') => ({ language, text: Array
 test('key terms, steps and code within their limits are allowed', () => {
   const c = validContent();
   const cap = c.capabilities[0];
-  cap.terms = termList(5);
+  cap.terms = termList(4);
+  cap.snowflake.terms = termList(3);
+  cap.databricks.terms = termList(1);
   cap.terms[0].term = 'x'.repeat(32);
   cap.terms[1].meaning = Array(20).fill('word').join(' ');
   cap.snowflake.steps = stepList(5);
@@ -395,8 +397,8 @@ test('a capability without key terms, steps or code is allowed', () => {
 
 test('key terms out of bounds are reported', () => {
   const cases = [
-    (cap) => { cap.terms = termList(1); },
-    (cap) => { cap.terms = termList(6); },
+    (cap) => { cap.terms = []; },
+    (cap) => { cap.terms = termList(5); },
     (cap) => { cap.terms = 'Stage'; },
     (cap) => { cap.terms = termList(2); cap.terms[0].meaning = ''; },
     (cap) => { cap.terms = termList(2); cap.terms[1].term = 'x'.repeat(33); },
@@ -460,5 +462,19 @@ test('steps or code on a one-platform capability are allowed', () => {
   delete c.capabilities[0].databricks;
   c.capabilities[0].snowflake.steps = stepList(3);
   c.capabilities[0].snowflake.code = codeOf(2);
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('platform terms out of bounds are reported, naming the platform', () => {
+  for (const breakIt of [(e) => { e.terms = []; }, (e) => { e.terms = termList(4); }, (e) => { e.terms = [{ term: 'Stage', meaning: '' }]; }]) {
+    const c = validContent();
+    breakIt(c.capabilities[0].snowflake);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'term'));
+  }
+});
+
+test('platform terms on one platform only are allowed', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.terms = termList(1);
   assert.deepEqual(checkContent(c), []);
 });
