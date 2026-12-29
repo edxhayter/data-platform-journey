@@ -571,6 +571,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     });
     const newNodes = added;
     markOverview();
+    // Updating a node's data drops keys the content does not supply, the name's
+    // offset among them: place the names again (a layout refines them).
+    placeStageNames();
 
     if (!changed && !relayout) return;
 
