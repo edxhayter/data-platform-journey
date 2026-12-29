@@ -365,7 +365,10 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
     align-content: start;
   }
   .dd-header { grid-column: 1 / -1; }
-  .dd-title, .dd-in, .dd-intro, .dd-fits, .dd-practice, .dd-why { grid-column: 1; }
+  .dd-title, .dd-in, .dd-intro, .dd-practice, .dd-why { grid-column: 1; }
+  /* Last in the markup, so it follows the comparison when stacked; here it takes the
+     left column's last row, under "Why you're seeing this". */
+  .dd-terms { grid-column: 1; grid-row: 7; margin-top: 24px; }
   .dd-matrix { grid-column: 2; grid-row: 2 / -1; align-self: start; margin-top: 12px; }
   .dd-why { margin-bottom: 0; }
   /* While comparing, the question panel folds to its scope line and headline, so the
@@ -414,40 +417,74 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
 /* Why it's here: a small label like the comparison's row labels, then the answers
    that brought it in, with the answer in the heavier weight. No box, no bar. */
 .dd-why { margin: 0 0 24px; font-size: 14px; }
-.dd-why h3, .dd-practice h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.dd-why h3, .dd-practice h3, .dd-terms h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dd-why p, .dd-why ul { margin: 0; }
 .dd-why ul { padding: 0; list-style: none; color: var(--muted); }
 .dd-why li + li { margin-top: 2px; }
 .dd-why strong { font-weight: 500; color: var(--ink); }
 .dd-every + ul { margin-top: 4px; }
 /* The comparison: one grid, so each row lines up across both platforms. */
-/* Where it fits: the capability between what goes in and what comes out, as in the
-   graph (pale ground for the ends, navy for the capability, plain lines, no arrows).
-   It stacks top to bottom when its space is narrower than 420 px. */
-.dd-fits { margin: 0 0 18px; container-type: inline-size; }
-.dd-fits-row { display: flex; align-items: stretch; }
-.dd-fits-box {
+.dd-practice { margin: 0 0 18px; font-size: 14px; }
+.dd-practice p { margin: 0; max-width: 62ch; }
+
+/* Key terms: after "Why you're seeing this", in the left column on large screens. */
+.dd-terms { margin: 0 0 24px; font-size: 14px; }
+.dd-terms dl { margin: 0; }
+.dd-terms dt { margin-top: 10px; font-weight: 500; }
+.dd-terms dt:first-child { margin-top: 2px; }
+.dd-terms dd { margin: 1px 0 0; max-width: 62ch; color: var(--muted); }
+
+/* Step by step: square boxes joined by plain lines, as in the graph. A product step is
+   navy. The row stacks top to bottom when its cell is narrower than 480 px. */
+.dd-steps-wrap { container-type: inline-size; }
+.dd-steps { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.dd-step {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 10px;
+  padding: 8px 10px;
   font-size: 13px;
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
   background: var(--ground);
 }
-.dd-fits-cap { font-weight: 500; color: #fff; background: var(--ink); }
-.dd-fits-line { flex: 0 0 14px; align-self: center; height: 1.5px; background: var(--wire); }
-@container (max-width: 419px) {
-  .dd-fits-row { flex-direction: column; }
-  .dd-fits-box { flex: none; padding: 7px 10px; }
-  .dd-fits-line { flex: 0 0 10px; width: 1.5px; height: auto; }
+.dd-step + .dd-step { margin-left: 14px; }
+.dd-step + .dd-step::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  width: 14px;
+  height: 1.5px;
+  background: var(--wire);
 }
-.dd-practice { margin: 0 0 18px; font-size: 14px; }
-.dd-practice p { margin: 0; max-width: 62ch; }
+.dd-step-product { font-weight: 500; color: #fff; background: var(--ink); }
+@container (max-width: 479px) {
+  .dd-steps { flex-direction: column; }
+  .dd-step { flex: none; justify-content: flex-start; padding: 7px 12px; text-align: left; }
+  .dd-step + .dd-step { margin: 10px 0 0; }
+  .dd-step + .dd-step::before { top: -10px; left: 20px; width: 1.5px; height: 10px; }
+}
+
+/* In code: never wraps; a long line scrolls inside the block, never the panel. */
+.dd-code { min-width: 0; }
+.dd-code-lang { margin: 0 0 4px !important; font-size: 12px; color: var(--muted); }
+.dd-code pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+  color: var(--ink);
+  background: var(--ground);
+}
+.dd-code pre:focus-visible { outline-offset: 0; }
 
 .dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
 .dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; font-size: 15px; font-weight: 500; border-bottom: 3px solid; }
@@ -456,7 +493,7 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
 .dd-logo { height: 18px; width: auto; }
 .dd-row-label { grid-column: 1 / -1; margin: 0; padding: 22px 0 4px; font-size: 12px; color: var(--muted); }
 /* No rules between rows: space and the row labels separate them. */
-.dd-cell { margin: 0; }
+.dd-cell { min-width: 0; margin: 0; }
 .dd-cell p { margin: 0; }
 .dd-products { font-weight: 500; }
 .dd-cell-note { padding-top: 14px; }

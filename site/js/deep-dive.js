@@ -22,7 +22,8 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-// The comparison: one grid of rows (Product, How it works, Note, Docs), so each row
+// The comparison: one grid of rows (Product, How it works, Step by step, Note, In code,
+// Docs), so each row
 // lines up across both platforms. A row both platforms lack is left out.
 function renderMatrix(capability) {
   const heading = ({ key, name }) => el('h3', { class: `dd-platform-name dd-${key}` },
@@ -33,20 +34,25 @@ function renderMatrix(capability) {
     const value = {
       product: () => el('p', { class: 'dd-products' }, entry.products.join(', ')),
       how: () => el('p', { class: 'dd-summary' }, entry.summary),
+      steps: () => (entry.steps ? renderSteps(entry) : null),
+      code: () => (entry.code ? renderCode(entry, name) : null),
       // A note reads like a footnote: a run-in label, then the note.
       note: () => (entry.note ? el('p', { class: 'dd-note' }, el('span', { class: 'dd-note-label' }, 'Note'), entry.note) : null),
       docs: () => el('ul', { class: 'dd-links' },
         ...entry.links.map((link) => el('li', {}, el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, link.label)))),
     }[row]();
     // Read in order, a cell would not say whose it is: name the platform for screen readers.
+    if (!value) return el('div', { class: `dd-cell dd-${key}` });
     return el('div', { class: `dd-cell dd-${key}${row === 'note' ? ' dd-cell-note' : ''}` }, el('span', { class: 'visually-hidden' }, `${name}: `), value);
   };
   const has = (row) => PLATFORMS.some(({ key }) => {
     const e = capability[key];
     if (!e) return false;
-    return row === 'note' ? Boolean(e.note) : row === 'docs' ? e.links.length > 0 : true;
+    if (row === 'note') return Boolean(e.note);
+    if (row === 'steps' || row === 'code') return Boolean(e[row]);
+    return row === 'docs' ? e.links.length > 0 : true;
   });
-  const rows = [['product', 'Product'], ['how', 'How it works'], ['note', 'Note'], ['docs', 'Docs']]
+  const rows = [['product', 'Product'], ['how', 'How it works'], ['steps', 'Step by step'], ['note', 'Note'], ['code', 'In code'], ['docs', 'Docs']]
     .filter(([row]) => row === 'product' || has(row));
   return el('div', { class: 'dd-matrix' },
     ...PLATFORMS.map(heading),
@@ -54,18 +60,33 @@ function renderMatrix(capability) {
     ...rows.flatMap(([row, label]) => [row === 'note' ? null : el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))].filter(Boolean)));
 }
 
-// Where it fits: what goes in, the capability, what comes out, joined by lines. The
-// boxes are hidden from screen readers, which hear one sentence instead.
-function renderFits(capability) {
-  const fits = capability.fits;
-  if (!fits?.in || !fits?.out) return null;
-  const box = (text, extra = '') => el('span', { class: `dd-fits-box${extra}` }, text);
-  const line = () => el('span', { class: 'dd-fits-line' });
-  return el('figure', { class: 'dd-fits' },
-    el('div', { class: 'dd-fits-row', 'aria-hidden': 'true' },
-      box(fits.in), line(), box(capability.name, ' dd-fits-cap'), line(), box(fits.out)),
-    el('figcaption', { class: 'visually-hidden' },
-      `Where it fits: in, ${fits.in}; through ${capability.name}; out, ${fits.out}.`));
+// Key terms: words a newcomer meets on this topic, each with a one-line meaning.
+function renderTerms(capability) {
+  if (!capability.terms?.length) return null;
+  return el('div', { class: 'dd-terms' },
+    el('h3', {}, 'Key terms'),
+    el('dl', {}, ...capability.terms.flatMap((t) => [el('dt', {}, t.term), el('dd', {}, t.meaning)])));
+}
+
+// Steps: one platform's way of doing the job, as boxes joined by lines. It is an
+// ordered list, so a screen reader hears the steps in order. A step that names one of
+// the platform's products is navy, so the product stands out where it acts.
+function renderSteps(entry) {
+  return el('div', { class: 'dd-steps-wrap' },
+    el('ol', { class: 'dd-steps' }, ...entry.steps.map((step) => el('li', {
+      class: entry.products.some((p) => step.includes(p)) ? 'dd-step dd-step-product' : 'dd-step',
+    }, step))));
+}
+
+// Code never wraps: a long line scrolls inside its own block, never the page.
+const LANGUAGE_NAMES = { sql: 'SQL', python: 'Python' };
+function renderCode(entry, platformName) {
+  const language = LANGUAGE_NAMES[entry.code.language] ?? entry.code.language;
+  return el('div', { class: 'dd-code' },
+    el('p', { class: 'dd-code-lang' }, language),
+    // Focusable, so a keyboard can scroll it sideways; named, so the stop makes sense.
+    el('pre', { tabindex: '0', 'aria-label': `${platformName} ${language} code` },
+      el('code', {}, entry.code.text.replace(/\n$/, ''))));
 }
 
 function renderExample(capability) {
@@ -206,7 +227,6 @@ export function mountDeepDive(root, store, {
       el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
       el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
       el('p', { class: 'dd-intro' }, capability.summary),
-      renderFits(capability),
       renderExample(capability),
       el('div', { class: 'dd-why' },
         el('h3', {}, 'Why you\u2019re seeing this'),
@@ -214,6 +234,9 @@ export function mountDeepDive(root, store, {
         reasons.length ? el('ul', {},
           ...reasons.map((r) => el('li', {}, `${r.prompt} `, el('strong', {}, r.label)))) : null),
       renderMatrix(capability),
+      // After the comparison when stacked (reference, not the main read); in the left
+      // column under "Why you're seeing this" on large screens (styles.css).
+      renderTerms(capability),
     );
     root.setAttribute('aria-labelledby', 'dd-title');
     const opening = root.hidden;

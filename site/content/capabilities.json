@@ -5,6 +5,24 @@
       "name": "File loading",
       "summary": "Files (JSON, text files) land in cloud storage (AWS S3, Google Cloud Storage etc.). File loading picks each new file up and loads it into a table shortly after it arrives. Both platforms also keep track of what they've already loaded, so the same file isn't loaded twice.",
       "example": "A retailer's till files land in cloud storage every few minutes and load into a sales table as they arrive.",
+      "terms": [
+        {
+          "term": "Stage",
+          "meaning": "In Snowflake, a named place in cloud storage where files wait to be loaded."
+        },
+        {
+          "term": "Volume",
+          "meaning": "In Databricks, a folder in cloud storage that Unity Catalog governs."
+        },
+        {
+          "term": "Checkpoint",
+          "meaning": "A record of the files already processed, so a restarted load carries on where it stopped."
+        },
+        {
+          "term": "Schema evolution",
+          "meaning": "Adding new columns to a table when incoming files carry fields it doesn't have yet."
+        }
+      ],
       "tags": [
         "files"
       ],
@@ -19,7 +37,17 @@
             "url": "https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro"
           }
         ],
-        "note": "Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration."
+        "note": "Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration.",
+        "steps": [
+          "Files land in a stage",
+          "A storage event alerts Snowpipe",
+          "Snowpipe loads each new file",
+          "Rows arrive in the table"
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE PIPE sales_pipe\n  AUTO_INGEST = TRUE\nAS\n  COPY INTO sales\n  FROM @sales_stage\n  FILE_FORMAT = (TYPE = 'JSON')\n  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;"
+        }
       },
       "databricks": {
         "products": [
@@ -32,7 +60,17 @@
             "url": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/"
           }
         ],
-        "note": "Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location."
+        "note": "Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location.",
+        "steps": [
+          "Files land in a volume",
+          "Auto Loader finds new files",
+          "A checkpoint records each file",
+          "Rows arrive in a Delta table"
+        ],
+        "code": {
+          "language": "python",
+          "text": "(spark.readStream\n    .format(\"cloudFiles\")\n    .option(\"cloudFiles.format\", \"json\")\n    .option(\"cloudFiles.schemaLocation\", \"/Volumes/main/raw/meta\")\n    .load(\"/Volumes/main/raw/landing/sales\")\n  .writeStream\n    .option(\"checkpointLocation\", \"/Volumes/main/raw/meta\")\n    .toTable(\"main.sales.orders\"))"
+        }
       }
     },
     {

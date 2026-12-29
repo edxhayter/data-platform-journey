@@ -10,11 +10,11 @@ The deep-dive panel SHALL show the capability's example under the summary and be
 - **THEN** "In practice" and the File loading example are shown under the summary
 
 ### Requirement: Deep dive shows key terms
-When a capability has key terms, the deep-dive panel SHALL show them after "Why you're seeing this", headed "Key terms", each term followed by its meaning. On large screens they SHALL be in the left column.
+When a capability has key terms, the deep-dive panel SHALL show them headed "Key terms", each term followed by its meaning. On large screens they SHALL be in the left column after "Why you're seeing this"; when the panel stacks, they SHALL follow the platform comparison.
 
 #### Scenario: Terms shown
 - **WHEN** the reader opens a capability with key terms
-- **THEN** "Key terms" lists each term with its meaning after "Why you're seeing this"
+- **THEN** "Key terms" lists each term with its meaning: under "Why you're seeing this" at 1440 px, and after the comparison at 390 px
 
 #### Scenario: No terms
 - **WHEN** the reader opens a capability without key terms

@@ -9,11 +9,11 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 ## 2. Deep dive layout
 
-- [ ] 2.1 Remove the "where it fits" diagram; keep "In practice" under the summary
-- [ ] 2.2 Add the "Step by step" row: boxes joined by lines, product steps navy, stacking under 480 px, an ordered list for screen readers
-- [ ] 2.3 Add the "In code" row: language label, monospace block, sideways scroll inside the block only
-- [ ] 2.4 Add "Key terms" after "Why you're seeing this", in the left column on large screens
-- [ ] 2.5 With File loading filled in as a sample, and a test capability at every content limit, verify at 2560 × 1440, 1440 × 900, the 760 × 600 iframe and 390 × 844: nothing cut off or overlapping, no sideways page scroll, only code blocks scroll
+- [x] 2.1 Remove the "where it fits" diagram; keep "In practice" under the summary
+- [x] 2.2 Add the "Step by step" row: boxes joined by lines, product steps navy, stacking under 480 px, an ordered list for screen readers
+- [x] 2.3 Add the "In code" row: language label, monospace block, sideways scroll inside the block only
+- [x] 2.4 Add "Key terms" after "Why you're seeing this", in the left column on large screens
+- [x] 2.5 With File loading filled in as a sample, and a test capability at every content limit, verify at 2560 × 1440, 1440 × 900, the 760 × 600 iframe and 390 × 844: nothing cut off or overlapping, no sideways page scroll, only code blocks scroll
 
 ## 3. Content
 

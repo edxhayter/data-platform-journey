@@ -23,7 +23,7 @@ After phase 3 and the design tidy-up, the deep dive fills the full width under a
 ### 1. New sections reuse the comparison grid
 Steps and code are platform-specific, so they are new rows in the existing comparison grid: Product, How it works, **Step by step**, Note, **In code**, Docs. A row appears only when at least one platform has it, as the Note row does today. This reuses the grid's alignment across platforms on large screens and its stacking, with a platform name on each cell, below 1000 px, so the new content needs no layout of its own.
 
-Key terms are about the capability, not a platform, so they go in the left column after "Why you're seeing this", where the empty space is on large screens.
+Key terms are about the capability, not a platform, so they go in the left column after "Why you're seeing this", where the empty space is on large screens. In the markup they come after the comparison, so when the panel stacks (iframe, phone) the comparison is read first and the terms follow as reference.
 
 "In practice" goes under the summary, before "Why you're seeing this", as planned.
 
@@ -33,7 +33,7 @@ Alternative considered: a separate full-width band under both columns. Rejected:
 A row of three to five square boxes joined by plain lines, no arrowheads, as the graph's edges are. Boxes have the pale ground fill; a step that names one of that platform's products (from `products`) is navy with white text, so the product stands out where it acts. When the cell's space is narrower than 480 px (a container query), the row becomes a column with vertical lines. The boxes are hidden from screen readers, which hear an ordered list of the steps instead.
 
 ### 3. In code
-A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, on the pale ground with no border, labelled with its language (SQL or Python) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters, which fits the column at 1440 px without scrolling.
+A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, on the pale ground with no border, labelled with its language (SQL or Python) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters: that fits a platform column at 2560 px without scrolling; at 1440 px and below, lines over about 55 characters scroll inside the block.
 
 ### 4. Key terms
 A definition list: each term in medium weight, its meaning under it in the body size. Two to five terms; the left column has room for them on large screens and they stack in reading order elsewhere.
