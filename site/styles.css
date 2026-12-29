@@ -23,6 +23,8 @@
   --db: #ff6b4a;
   --sf-text: #0a6d9e;
   --db-text: #c2401f;
+  --sf-tint: #edf6fb; /* Snowflake's column in the comparison: its blue, faint */
+  --db-tint: #fff2ee; /* Databricks' column: its orange, faint */
   --shadow: 0 1px 2px rgba(38, 43, 58, 0.05), 0 6px 24px rgba(38, 43, 58, 0.06);
   --font: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --gap: 16px;
@@ -360,12 +362,15 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   .deep-dive:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(6, auto) 1fr;
     column-gap: 56px;
     align-content: start;
   }
   .dd-header { grid-column: 1 / -1; }
-  .dd-title, .dd-in, .dd-intro, .dd-why { grid-column: 1; }
+  .dd-title, .dd-in, .dd-intro, .dd-practice, .dd-why { grid-column: 1; }
+  /* Last in the markup, so it follows the comparison when stacked; here it takes the
+     left column's last row, under "Why you're seeing this". */
+  .dd-terms { grid-column: 1; grid-row: 7; margin-top: 24px; }
   .dd-matrix { grid-column: 2; grid-row: 2 / -1; align-self: start; margin-top: 12px; }
   .dd-why { margin-bottom: 0; }
   /* While comparing, the question panel folds to its scope line and headline, so the
@@ -414,24 +419,105 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
 /* Why it's here: a small label like the comparison's row labels, then the answers
    that brought it in, with the answer in the heavier weight. No box, no bar. */
 .dd-why { margin: 0 0 24px; font-size: 14px; }
-.dd-why h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.dd-why h3, .dd-practice h3, .dd-terms h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dd-why p, .dd-why ul { margin: 0; }
 .dd-why ul { padding: 0; list-style: none; color: var(--muted); }
 .dd-why li + li { margin-top: 2px; }
 .dd-why strong { font-weight: 500; color: var(--ink); }
 .dd-every + ul { margin-top: 4px; }
 /* The comparison: one grid, so each row lines up across both platforms. */
-.dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
-.dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; font-size: 15px; font-weight: 500; border-bottom: 3px solid; }
-.dd-platform-name.dd-snowflake { border-color: var(--sf); }
-.dd-platform-name.dd-databricks { border-color: var(--db); }
+.dd-practice { margin: 0 0 18px; font-size: 14px; }
+.dd-practice p { margin: 0; max-width: 62ch; }
+
+/* Key terms: after "Why you're seeing this", in the left column on large screens. */
+.dd-terms { margin: 0 0 24px; font-size: 14px; }
+.dd-term-list { margin: 0; }
+.dd-term-list dt { margin-top: 10px; font-weight: 500; }
+.dd-term-list dt:first-child { margin-top: 2px; }
+.dd-term-list dd { margin: 1px 0 0; max-width: 62ch; color: var(--muted); }
+
+/* Step by step: square boxes joined by plain lines, as in the graph. A product step is
+   navy. The row stacks top to bottom when its cell is narrower than 480 px. */
+.dd-steps-wrap { container-type: inline-size; }
+.dd-steps { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.dd-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  background: var(--panel);
+}
+.dd-step + .dd-step { margin-left: 14px; }
+.dd-step + .dd-step::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  width: 14px;
+  height: 1.5px;
+  background: var(--wire);
+}
+.dd-step-product { font-weight: 500; color: #fff; background: var(--ink); }
+@container (max-width: 479px) {
+  .dd-steps { flex-direction: column; }
+  .dd-step { flex: none; justify-content: flex-start; padding: 7px 12px; text-align: left; }
+  .dd-step + .dd-step { margin: 10px 0 0; }
+  .dd-step + .dd-step::before { top: -10px; left: 20px; width: 1.5px; height: 10px; }
+}
+
+/* In code: never wraps; a long line scrolls inside the block, never the panel. */
+.dd-code { min-width: 0; }
+.dd-code-lang { margin: 0 0 4px !important; font-size: 12px; color: var(--muted); }
+.dd-code pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+  color: var(--ink);
+  background: var(--panel);
+}
+.dd-code pre:focus-visible { outline-offset: 0; }
+
+.dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap, 16px); font-size: 14px; line-height: 1.55; }
+/* Side by side, each platform's column is a faint tint of its colour, painted on the
+   comparison itself (the gap between the columns stays white), so the columns read as
+   two areas without boxes or rules. Each cell carries its own row label. */
+.dd-matrix {
+  --col-gap: 16px;
+  background: linear-gradient(90deg,
+    var(--sf-tint) 0 calc(50% - var(--col-gap) / 2),
+    transparent calc(50% - var(--col-gap) / 2) calc(50% + var(--col-gap) / 2),
+    var(--db-tint) calc(50% + var(--col-gap) / 2) 100%);
+}
+.dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 18px 0; font-size: 15px; font-weight: 500; }
+.dd-platform-name.dd-snowflake { color: var(--sf-text); }
+.dd-platform-name.dd-databricks { color: var(--db-text); }
+.dd-cell { padding: 0 18px; }
+.dd-cell-last { padding-bottom: 18px; }
+.dd-cell-label { margin: 0 !important; padding: 20px 0 4px; font-size: 12px; color: var(--muted); }
 .dd-logo { height: 18px; width: auto; }
 .dd-row-label { grid-column: 1 / -1; margin: 0; padding: 22px 0 4px; font-size: 12px; color: var(--muted); }
+/* Side by side the row label is for screen readers only (each cell shows its own). */
+.dd-matrix .dd-row-label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 /* No rules between rows: space and the row labels separate them. */
-.dd-cell { margin: 0; }
+.dd-cell { min-width: 0; margin: 0; }
 .dd-cell p { margin: 0; }
 .dd-products { font-weight: 500; }
 .dd-cell-note { padding-top: 14px; }
+.dd-matrix .dd-cell .dd-note-label { color: var(--ink); }
 .dd-note { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .dd-note-label { margin-right: 6px; font-weight: 500; color: var(--ink); }
 .dd-links { margin: 0; padding: 0; list-style: none; }
@@ -596,8 +682,16 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   .app-title { font-size: 16px; white-space: nowrap; }
   /* The selection hint takes its own line, so Start over stays on the first. */
   .qp-hint { order: 5; flex-basis: 100%; }
-  /* The comparison stacks: each cell names its platform, in its colour. */
-  .dd-matrix { grid-template-columns: minmax(0, 1fr); }
+  /* The comparison stacks: each cell names its platform, in its colour, and each
+     platform's cell carries that platform's tint. The shared row labels show again. */
+  .dd-matrix { grid-template-columns: minmax(0, 1fr); row-gap: 6px; background: none; }
+  .dd-matrix .dd-row-label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; padding: 18px 0 2px; }
+  .dd-cell-label { display: none; }
+  .dd-cell { padding: 2px 14px 12px; }
+  .dd-cell:empty { display: none; }
+  .dd-cell.dd-snowflake { background: var(--sf-tint); }
+  .dd-cell.dd-databricks { background: var(--db-tint); }
+  .dd-cell-note { padding-top: 10px; }
   .dd-platform-name { display: none; }
   .dd-cell .visually-hidden {
     position: static;
@@ -612,7 +706,6 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   }
   .dd-cell.dd-snowflake > .visually-hidden { color: var(--sf-text); }
   .dd-cell.dd-databricks > .visually-hidden { color: var(--db-text); }
-  .dd-row-label { padding-top: 18px; }
 }
 
 /* Phone: one scrolling page. The title bar sticks to the top, the question panel

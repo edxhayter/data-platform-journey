@@ -34,6 +34,7 @@ function validContent() {
         id: 'cap1',
         name: 'Streaming ingestion',
         summary: 'Low-latency loading.',
+        example: 'A delivery firm tracks van positions as they arrive.',
         tags: ['streaming', 'real-time'],
         snowflake: {
           products: ['Snowpipe Streaming'],
@@ -343,4 +344,144 @@ test('exclusive must be true if present', () => {
   const c = validContent();
   c.questions[0].answers[0].exclusive = 'yes';
   assert.ok(hasProblem(checkContent(c), 'q1', 'exclusive'));
+});
+
+test('a missing or empty example is reported', () => {
+  for (const value of [undefined, '', '   ']) {
+    const c = validContent();
+    c.capabilities[0].example = value;
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', 'missing example'));
+  }
+});
+
+test('an example of 30 words is allowed and 31 is reported', () => {
+  const c = validContent();
+  c.capabilities[0].example = Array(30).fill('word').join(' ');
+  assert.deepEqual(checkContent(c), []);
+  c.capabilities[0].example = Array(31).fill('word').join(' ');
+  assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', 'example', '31 words'));
+});
+
+test('an example that names a platform is reported, in any case', () => {
+  for (const name of ['Snowflake', 'databricks', 'DATABRICKS']) {
+    const c = validContent();
+    c.capabilities[0].example = `A team loads files into ${name} every hour.`;
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', 'example names'), name);
+  }
+});
+
+// Key terms, steps and code (all optional)
+const termList = (n) => Array.from({ length: n }, (_, k) => ({ term: `Term ${k + 1}`, meaning: 'What it means.' }));
+const stepList = (n) => Array.from({ length: n }, (_, k) => `Step ${k + 1}`);
+const codeOf = (lines, width = 10, language = 'sql') => ({ language, text: Array(lines).fill('x'.repeat(width)).join('\n') });
+
+test('key terms, steps and code within their limits are allowed', () => {
+  const c = validContent();
+  const cap = c.capabilities[0];
+  cap.terms = termList(4);
+  cap.snowflake.terms = termList(3);
+  cap.databricks.terms = termList(1);
+  cap.terms[0].term = 'x'.repeat(32);
+  cap.terms[1].meaning = Array(20).fill('word').join(' ');
+  cap.snowflake.steps = stepList(5);
+  cap.snowflake.steps[0] = 'x'.repeat(32);
+  cap.databricks.steps = stepList(3);
+  cap.snowflake.code = codeOf(12, 72);
+  cap.databricks.code = codeOf(1, 10, 'python');
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('a capability without key terms, steps or code is allowed', () => {
+  assert.deepEqual(checkContent(validContent()), []);
+});
+
+test('key terms out of bounds are reported', () => {
+  const cases = [
+    (cap) => { cap.terms = []; },
+    (cap) => { cap.terms = termList(5); },
+    (cap) => { cap.terms = 'Stage'; },
+    (cap) => { cap.terms = termList(2); cap.terms[0].meaning = ''; },
+    (cap) => { cap.terms = termList(2); cap.terms[1].term = 'x'.repeat(33); },
+    (cap) => { cap.terms = termList(2); cap.terms[0].meaning = Array(21).fill('word').join(' '); },
+  ];
+  cases.forEach((breakIt, k) => {
+    const c = validContent();
+    breakIt(c.capabilities[0]);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', 'term'), `case ${k + 1}`);
+  });
+});
+
+test('steps out of bounds are reported, naming the platform', () => {
+  const cases = [
+    (e) => { e.steps = stepList(2); },
+    (e) => { e.steps = stepList(6); },
+    (e) => { e.steps = stepList(3); e.steps[1] = 'x'.repeat(33); },
+    (e) => { e.steps = stepList(3); e.steps[2] = ''; },
+  ];
+  cases.forEach((breakIt, k) => {
+    const c = validContent();
+    breakIt(c.capabilities[0].snowflake);
+    c.capabilities[0].databricks.steps = stepList(3);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'step'), `case ${k + 1}`);
+  });
+});
+
+test('code out of bounds is reported, naming the platform', () => {
+  const cases = [
+    (e) => { e.code = codeOf(13); },
+    (e) => { e.code = codeOf(2, 73); },
+    (e) => { e.code = { language: 'sql', text: 'SELECT\t1' }; },
+    (e) => { e.code = { language: 'scala', text: 'val x = 1' }; },
+    (e) => { e.code = { language: 'sql', text: '' }; },
+  ];
+  cases.forEach((breakIt, k) => {
+    const c = validContent();
+    breakIt(c.capabilities[0].databricks);
+    c.capabilities[0].snowflake.code = codeOf(2);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1", databricks', 'code'), `case ${k + 1}`);
+  });
+});
+
+test('a trailing newline in code does not count as a line', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.code = { language: 'sql', text: Array(12).fill('SELECT 1;').join('\n') + '\n' };
+  c.capabilities[0].databricks.code = codeOf(2, 10, 'python');
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('steps or code on one platform only are reported', () => {
+  for (const field of ['steps', 'code']) {
+    const c = validContent();
+    c.capabilities[0].snowflake[field] = field === 'steps' ? stepList(3) : codeOf(2);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1"', `${field} is on snowflake only`), field);
+  }
+});
+
+test('steps or code on a one-platform capability are allowed', () => {
+  const c = validContent();
+  delete c.capabilities[0].databricks;
+  c.capabilities[0].snowflake.steps = stepList(3);
+  c.capabilities[0].snowflake.code = codeOf(2);
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('platform terms out of bounds are reported, naming the platform', () => {
+  for (const breakIt of [(e) => { e.terms = []; }, (e) => { e.terms = termList(4); }, (e) => { e.terms = [{ term: 'Stage', meaning: '' }]; }]) {
+    const c = validContent();
+    breakIt(c.capabilities[0].snowflake);
+    assert.ok(hasProblem(checkContent(c), 'Capability "cap1", snowflake', 'term'));
+  }
+});
+
+test('platform terms on one platform only are allowed', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.terms = termList(1);
+  assert.deepEqual(checkContent(c), []);
+});
+
+test('YAML code is allowed', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.code = codeOf(2);
+  c.capabilities[0].databricks.code = { language: 'yaml', text: 'resources:\n  jobs:\n    nightly: {}' };
+  assert.deepEqual(checkContent(c), []);
 });

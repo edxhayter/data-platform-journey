@@ -4,6 +4,13 @@
       "id": "file-loading",
       "name": "File loading",
       "summary": "Files (JSON, text files) land in cloud storage (AWS S3, Google Cloud Storage etc.). File loading picks each new file up and loads it into a table shortly after it arrives. Both platforms also keep track of what they've already loaded, so the same file isn't loaded twice.",
+      "example": "A retailer's till files land in cloud storage every few minutes and load into a sales table as they arrive.",
+      "terms": [
+        {
+          "term": "Schema evolution",
+          "meaning": "Adding new columns to a table when incoming files carry fields it doesn't have yet."
+        }
+      ],
       "tags": [
         "files"
       ],
@@ -18,7 +25,27 @@
             "url": "https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro"
           }
         ],
-        "note": "Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration."
+        "note": "Files land first in a stage: storage Snowflake manages, or your own cloud bucket connected through a storage integration.",
+        "steps": [
+          "Files land in a stage",
+          "A storage event alerts Snowpipe",
+          "Snowpipe loads each new file",
+          "Rows arrive in the table"
+        ],
+        "terms": [
+          {
+            "term": "Stage",
+            "meaning": "A named place in cloud storage where files wait to be loaded."
+          },
+          {
+            "term": "Pipe",
+            "meaning": "The saved load instruction (a COPY INTO statement) that Snowpipe runs for each new file."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE PIPE sales_pipe\n  AUTO_INGEST = TRUE\nAS\n  COPY INTO sales\n  FROM @sales_stage\n  FILE_FORMAT = (TYPE = 'JSON')\n  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;"
+        }
       },
       "databricks": {
         "products": [
@@ -31,13 +58,40 @@
             "url": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/"
           }
         ],
-        "note": "Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location."
+        "note": "Files land first in a Unity Catalog volume: storage the catalog manages, or an existing cloud path registered as an external location.",
+        "steps": [
+          "Files land in a volume",
+          "Auto Loader finds new files",
+          "A checkpoint records each file",
+          "Rows arrive in a Delta table"
+        ],
+        "terms": [
+          {
+            "term": "Volume",
+            "meaning": "A folder in cloud storage that Unity Catalog governs."
+          },
+          {
+            "term": "Checkpoint",
+            "meaning": "A record of the files already processed, so a restarted load carries on where it stopped."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "(spark.readStream\n    .format(\"cloudFiles\")\n    .option(\"cloudFiles.format\", \"json\")\n    .option(\"cloudFiles.schemaLocation\", \"/Volumes/main/raw/meta\")\n    .load(\"/Volumes/main/raw/landing/sales\")\n  .writeStream\n    .option(\"checkpointLocation\", \"/Volumes/main/raw/meta\")\n    .toTable(\"main.sales.orders\"))"
+        }
       }
     },
     {
       "id": "streaming-ingestion",
       "name": "Streaming ingestion",
       "summary": "Some pipelines have data 'pushed' from a system one record at a time (clicks in an app, readings from a sensor), ready for real-time analysis. Streaming ingestion lets apps and devices send those records straight into tables, with no files in between. Both platforms can also take in data already flowing through Kafka (a widely used streaming system).",
+      "example": "A delivery firm's vans send their location every few seconds, so the control room map shows where each van is now.",
+      "terms": [
+        {
+          "term": "Producer",
+          "meaning": "The app or device that sends records into the platform."
+        }
+      ],
       "tags": [
         "streaming"
       ],
@@ -46,6 +100,26 @@
           "Snowpipe Streaming"
         ],
         "summary": "Snowpipe Streaming writes rows straight into Snowflake tables or Snowflake-managed Iceberg tables. Apps send data through SDKs (Java, Python, Node.js, C++) or a REST API.",
+        "steps": [
+          "An app adds rows to a channel",
+          "The SDK batches and sends them",
+          "Snowpipe Streaming writes rows",
+          "Rows arrive in the table"
+        ],
+        "terms": [
+          {
+            "term": "Channel",
+            "meaning": "A path that carries rows from an app, through a pipe, into one table."
+          },
+          {
+            "term": "Append token",
+            "meaning": "An ID sent with rows. Callbacks return it, so the app can see which rows are stored."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "from snowflake.ingest.streaming import StreamingIngestClient\n\nclient = StreamingIngestClient.from_table(\n    client_name=\"van_client\",\n    db_name=\"MY_DB\",\n    schema_name=\"MY_SCHEMA\",\n    table_name=\"VAN_LOCATIONS\",\n    profile_json=\"profile.json\",\n)\nchannel = client.get_elastic_channel()\nchannel.append_row_with_wait({\"VAN_ID\": 7}, \"batch-1\").result()\nclient.close(wait_for_flush=True, timeout_seconds=60)"
+        },
         "links": [
           {
             "label": "Snowpipe Streaming",
@@ -58,6 +132,26 @@
           "Zerobus Ingest"
         ],
         "summary": "Zerobus Ingest writes records straight into Unity Catalog Delta tables. Producers send data through SDKs, a REST API, OpenTelemetry or MQTT, so many existing app and device protocols work as they are.",
+        "steps": [
+          "A producer opens a stream",
+          "Records go to Zerobus Ingest",
+          "Validated against table schema",
+          "Rows arrive in a Delta table"
+        ],
+        "terms": [
+          {
+            "term": "Stream",
+            "meaning": "A connection a producer opens to send records to one target table."
+          },
+          {
+            "term": "Durability acknowledgement",
+            "meaning": "A reply that confirms a record is stored safely. It does not mean the record can be queried yet."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "from zerobus.sdk.sync import ZerobusSdk\nfrom zerobus.sdk.shared import TableProperties\n\nsdk = ZerobusSdk(SERVER_ENDPOINT, DATABRICKS_WORKSPACE_URL)\nprops = TableProperties(\"main.fleet.van_locations\")\nstream = sdk.create_stream(CLIENT_ID, CLIENT_SECRET, props)\nstream.ingest_record_offset({\"van_id\": 7, \"lat\": 51.5})\nstream.close()"
+        },
         "links": [
           {
             "label": "Zerobus Ingest",
@@ -70,6 +164,17 @@
       "id": "managed-connectors",
       "name": "Managed connectors",
       "summary": "Ready-made connectors copy data from business apps (Salesforce, Workday) and databases (PostgreSQL, SQL Server) into the platform, with no custom code. After the first full copy, they bring across only what has changed. If the connector you need doesn't exist, both platforms let you build your own.",
+      "example": "Customer records copy from the sales team's CRM into the platform every hour, bringing across only the records that changed.",
+      "terms": [
+        {
+          "term": "Connector",
+          "meaning": "A ready-made link that copies data from one kind of source."
+        },
+        {
+          "term": "Change data capture (CDC)",
+          "meaning": "Reading a database's change log to copy only new, changed or deleted rows."
+        }
+      ],
       "tags": [
         "connectors"
       ],
@@ -78,6 +183,23 @@
           "Snowflake Openflow"
         ],
         "summary": "Snowflake Openflow moves data in batches or as a stream, from databases, business apps, file stores (SharePoint, Google Drive) and streams. It can run in your own cloud account or inside Snowflake.",
+        "steps": [
+          "Set up a deployment and runtime",
+          "Add a connector to the runtime",
+          "Choose the source and tables",
+          "Snowflake Openflow runs the flow",
+          "Rows arrive in Snowflake tables"
+        ],
+        "terms": [
+          {
+            "term": "Deployment",
+            "meaning": "Where data flows run: inside Snowflake, or in your own cloud account."
+          },
+          {
+            "term": "Runtime",
+            "meaning": "A space inside a deployment that hosts your data flows."
+          }
+        ],
         "links": [
           {
             "label": "Snowflake Openflow",
@@ -90,6 +212,23 @@
           "Lakeflow Connect"
         ],
         "summary": "Lakeflow Connect connectors create ingestion pipelines that run on serverless compute and are governed by Unity Catalog. Connectors cover business apps, databases, file stores and Kafka, plus community-built ones.",
+        "steps": [
+          "Create a source connection",
+          "Choose the tables to copy",
+          "Lakeflow Connect runs a pipeline",
+          "A schedule repeats the run",
+          "Rows arrive in streaming tables"
+        ],
+        "terms": [
+          {
+            "term": "Connection",
+            "meaning": "A Unity Catalog object that stores the login details for a source."
+          },
+          {
+            "term": "Ingestion gateway",
+            "meaning": "For databases, a job that captures source changes and stages them for the pipeline."
+          }
+        ],
         "links": [
           {
             "label": "Lakeflow Connect",
@@ -102,6 +241,21 @@
       "id": "catalog",
       "name": "Catalog",
       "summary": "The catalog is the platform's record of every table, file, model and definition: what exists, who can use it and where it came from (its lineage). Access rules are set once in the catalog and applied wherever the data is queried.",
+      "example": "An analyst searches for 'customer', finds the right table, and sees who owns it and where its data came from.",
+      "terms": [
+        {
+          "term": "Privilege",
+          "meaning": "A defined level of access to an object, such as SELECT on a table. It is given with GRANT."
+        },
+        {
+          "term": "Lineage",
+          "meaning": "Where data came from and where it goes: which tables and jobs feed a table, and what it feeds."
+        },
+        {
+          "term": "Tag",
+          "meaning": "A key and optional value put on a table, column or other object, so it can be found and tracked."
+        }
+      ],
       "tags": [
         "stored"
       ],
@@ -109,33 +263,94 @@
         "products": [
           "Snowflake Horizon Catalog"
         ],
-        "summary": "Snowflake Horizon Catalog is built in, and is used to find, describe and govern data inside and outside Snowflake. Masking and row access rules are enforced by the query engine itself.",
+        "summary": "Snowflake Horizon Catalog is built in. It is used to find, describe and govern data inside and outside Snowflake, with search, tags, lineage and role-based access in one place.",
+        "steps": [
+          "Objects live in database.schema",
+          "Tags label objects and columns",
+          "A role is granted privileges",
+          "Lineage shows what feeds what",
+          "Search Snowflake Horizon Catalog"
+        ],
         "links": [
           {
             "label": "Snowflake Horizon Catalog",
             "url": "https://docs.snowflake.com/en/user-guide/snowflake-horizon"
           }
         ],
-        "note": "Horizon's Iceberg catalog is built on Apache Polaris, an open-source project."
+        "note": "Horizon's Iceberg catalog is built on Apache Polaris, an open-source project.",
+        "terms": [
+          {
+            "term": "Role",
+            "meaning": "An entity that holds privileges. Users get access through the roles they hold."
+          },
+          {
+            "term": "Semantic view",
+            "meaning": "A schema-level object that stores business definitions (metrics, dimensions, facts) on top of tables."
+          },
+          {
+            "term": "Universal Search",
+            "meaning": "Search in Snowsight that finds tables, views, models and other objects by their metadata, not their contents."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- Analysts can read every existing table in the schema\nGRANT SELECT ON ALL TABLES IN SCHEMA sales.public\n  TO ROLE analyst;\n\n-- What was built from this table, up to two steps away?\nSELECT distance, source_object_name, target_object_name\nFROM TABLE(SNOWFLAKE.CORE.GET_LINEAGE(\n  'sales.public.orders', 'TABLE', 'DOWNSTREAM', 2));"
+        }
       },
       "databricks": {
         "products": [
           "Unity Catalog"
         ],
-        "summary": "Unity Catalog is one governance layer for data and AI. It covers access control (including row and column filters), lineage, auditing and discovery.",
+        "summary": "Unity Catalog is one governance layer for data and AI. Tables, volumes, models, functions and metric views sit in one namespace, with access control, tags, lineage and discovery.",
+        "steps": [
+          "Assets live in catalog.schema",
+          "Tags label tables and columns",
+          "A group is granted privileges",
+          "Lineage is tracked automatically",
+          "Find it all in Unity Catalog"
+        ],
         "links": [
           {
             "label": "Unity Catalog",
             "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/"
           }
         ],
-        "note": "Unity Catalog also exists as an open-source project, separate from the Databricks service."
+        "note": "Unity Catalog also exists as an open-source project, separate from the Databricks service.",
+        "terms": [
+          {
+            "term": "Catalog",
+            "meaning": "The top level of the three-level namespace: catalog, then schema, then object (main.sales.orders)."
+          },
+          {
+            "term": "Metric view",
+            "meaning": "Business metric definitions stored in Unity Catalog: measures defined once, grouped by any dimension."
+          },
+          {
+            "term": "Catalog Explorer",
+            "meaning": "The Databricks UI to browse, find and manage tables, models, functions and other assets in Unity Catalog."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- One grant covers every schema and table in the catalog\nGRANT USE CATALOG, USE SCHEMA, SELECT\n  ON CATALOG sales TO finance_team;\n\n-- Which tables feed this report table?\nSELECT DISTINCT source_table_full_name\nFROM system.access.table_lineage\nWHERE target_table_full_name = 'sales.reports.all_orders';"
+        }
       }
     },
     {
       "id": "open-table-formats",
       "name": "Open table formats",
       "summary": "Data can be stored in an open table format (Apache Iceberg or Delta Lake), so other tools can use the same tables without copying them. The catalog is what makes this work: it tells those tools where the tables are and who may use them.",
+      "example": "A separate machine learning tool reads the data team's tables straight from cloud storage, with no copy to keep in step.",
+      "terms": [
+        {
+          "term": "Parquet",
+          "meaning": "The open file format that holds the data rows of both Iceberg and Delta Lake tables."
+        },
+        {
+          "term": "Iceberg REST catalog",
+          "meaning": "A standard interface that lets any engine find Iceberg tables and get access to them."
+        }
+      ],
       "tags": [
         "open-format"
       ],
@@ -144,13 +359,33 @@
           "Apache Iceberg tables"
         ],
         "summary": "Snowflake supports Apache Iceberg tables, managed by Snowflake or by another catalog. Other engines (Spark, Trino, DuckDB and more) can read and write the Snowflake-managed ones through Horizon's Iceberg catalog.",
+        "steps": [
+          "Apache Iceberg tables are made",
+          "Data is stored as Parquet files",
+          "Metadata files track each change",
+          "Engines connect to Horizon"
+        ],
         "links": [
           {
             "label": "Apache Iceberg tables",
             "url": "https://docs.snowflake.com/en/user-guide/tables-iceberg"
           }
         ],
-        "note": "Snowflake can read Delta Lake tables, but not write them."
+        "note": "Snowflake can read Delta Lake tables, but not write them.",
+        "terms": [
+          {
+            "term": "External volume",
+            "meaning": "A named link to your own cloud storage, where Snowflake writes the table's files."
+          },
+          {
+            "term": "Catalog integration",
+            "meaning": "A link to another Iceberg catalog, for tables that a different catalog manages."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE ICEBERG TABLE my_table (id INT, name STRING)\n  CATALOG = 'SNOWFLAKE'\n  EXTERNAL_VOLUME = 'my_ext_vol'\n  BASE_LOCATION = 'my_table';"
+        }
       },
       "databricks": {
         "products": [
@@ -159,6 +394,12 @@
           "Managed Iceberg tables"
         ],
         "summary": "Databricks supports Delta Lake tables (which Iceberg tools can read through UniForm) and managed Iceberg tables, which other engines can read and write through Unity Catalog's Iceberg catalog.",
+        "steps": [
+          "A Delta Lake table is created",
+          "Data is stored as Parquet files",
+          "UniForm adds Iceberg metadata",
+          "Engines connect to Unity Catalog"
+        ],
         "links": [
           {
             "label": "Iceberg on Databricks",
@@ -169,13 +410,38 @@
             "url": "https://docs.databricks.com/aws/en/delta/iceberg-reads"
           }
         ],
-        "note": "Databricks can read Iceberg tables from other catalogs (such as AWS Glue or Snowflake Horizon), but not write to them."
+        "note": "Databricks can read Iceberg tables from other catalogs (such as AWS Glue or Snowflake Horizon), but not write to them.",
+        "terms": [
+          {
+            "term": "Transaction log",
+            "meaning": "The folder of files (_delta_log) that records every change to a Delta table."
+          },
+          {
+            "term": "Managed table",
+            "meaning": "A table whose files Unity Catalog stores and looks after for you."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE TABLE main.sales.my_table (id INT, name STRING)\nTBLPROPERTIES (\n  'delta.columnMapping.mode' = 'id',\n  'delta.enableIcebergCompatV2' = 'true',\n  'delta.universalFormat.enabledFormats' = 'iceberg'\n);"
+        }
       }
     },
     {
       "id": "declarative-pipelines",
       "name": "Declarative pipelines",
       "summary": "You describe the table you want (as a query) and the platform keeps it up to date. There's no schedule to write and no update steps to code. Where it can, the platform processes only the data that changed rather than rebuilding everything.",
+      "example": "A daily sales summary is written once as a query, and the platform refreshes it as new orders arrive, with no schedule to maintain.",
+      "terms": [
+        {
+          "term": "Incremental refresh",
+          "meaning": "Updating a table with only the rows that changed since the last update."
+        },
+        {
+          "term": "Full refresh",
+          "meaning": "Rebuilding the whole table from its query."
+        }
+      ],
       "tags": [
         "declarative"
       ],
@@ -184,6 +450,26 @@
           "Dynamic Tables"
         ],
         "summary": "A dynamic table stores the result of a query. You set a 'target lag' (how out of date it may get) and Snowflake decides when to refresh, working out which tables depend on which.",
+        "steps": [
+          "Write the table as a query",
+          "Set a target lag and warehouse",
+          "Dynamic Tables map dependencies",
+          "Refreshes keep within the lag"
+        ],
+        "terms": [
+          {
+            "term": "Target lag",
+            "meaning": "The longest time a dynamic table may fall behind its source tables."
+          },
+          {
+            "term": "TARGET_LAG = DOWNSTREAM",
+            "meaning": "A setting that refreshes a table only when a table that reads from it needs fresh data."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE DYNAMIC TABLE daily_sales\n  TARGET_LAG = '1 hour'\n  WAREHOUSE = my_wh\nAS\n  SELECT order_date, SUM(amount) AS total\n  FROM orders\n  GROUP BY order_date;"
+        },
         "links": [
           {
             "label": "Dynamic tables",
@@ -196,6 +482,30 @@
           "Lakeflow pipelines"
         ],
         "summary": "Lakeflow pipelines build and update tables you describe in SQL or Python, for batch and streaming data. Streaming tables in particular are suited to data that keeps arriving.",
+        "steps": [
+          "Write tables in SQL or Python",
+          "Lakeflow pipelines map the graph",
+          "Streaming tables add new rows",
+          "Materialized views stay current"
+        ],
+        "terms": [
+          {
+            "term": "Streaming table",
+            "meaning": "A table that takes in each new record once, for data that keeps arriving."
+          },
+          {
+            "term": "Materialized view",
+            "meaning": "A table that stores a query result and updates it when its sources change."
+          },
+          {
+            "term": "Flow",
+            "meaning": "The step that reads a source, applies your logic and writes to a table."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE OR REFRESH STREAMING TABLE orders\nAS SELECT * FROM STREAM read_files(\n  '/Volumes/main/raw/orders', format => 'json');\n\nCREATE OR REFRESH MATERIALIZED VIEW daily_sales\nAS SELECT order_date, SUM(amount) AS total\nFROM orders\nGROUP BY order_date;"
+        },
         "links": [
           {
             "label": "Lakeflow pipelines",
@@ -208,6 +518,17 @@
       "id": "change-tracking",
       "name": "Change tracking",
       "summary": "Change tracking keeps a record of which rows were added, changed or deleted, so the next step processes only those rows instead of the whole table again.",
+      "example": "Of ten million customer rows, two hundred changed overnight, so the morning job processes those two hundred instead of the whole table.",
+      "terms": [
+        {
+          "term": "Change data capture (CDC)",
+          "meaning": "Recording each insert, update and delete so other steps can apply the same changes."
+        },
+        {
+          "term": "Slowly changing dimension (SCD)",
+          "meaning": "How a table handles changed records: type 1 overwrites old values, type 2 keeps old versions as history."
+        }
+      ],
       "tags": [
         "cdc"
       ],
@@ -216,18 +537,67 @@
           "Streams"
         ],
         "summary": "A stream records the inserts, updates and deletes made to a table since you last processed it. It holds no data of its own, only a bookmark that moves on once you use the changes.",
+        "steps": [
+          "Create a stream on a table",
+          "Streams bookmark a start point",
+          "A query returns changed rows",
+          "Using it in DML moves the mark"
+        ],
+        "terms": [
+          {
+            "term": "Offset",
+            "meaning": "The bookmark in a table's history that a stream reads changes from."
+          },
+          {
+            "term": "METADATA$ACTION",
+            "meaning": "A stream column that shows whether a row was inserted or deleted."
+          },
+          {
+            "term": "METADATA$ISUPDATE",
+            "meaning": "A stream column set to TRUE when a delete and insert pair is an update."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE STREAM customers_stream ON TABLE customers;\n\nINSERT INTO customer_changes\n  SELECT id, name, METADATA$ACTION, METADATA$ISUPDATE\n  FROM customers_stream;"
+        },
         "links": [
           {
             "label": "Streams",
             "url": "https://docs.snowflake.com/en/user-guide/streams-intro"
           }
-        ]
+        ],
+        "note": "Streams record changes; your SQL applies them. A MERGE that updates rows in place gives SCD type 1. For SCD type 2, your SQL also keeps old versions."
       },
       "databricks": {
         "products": [
-          "Delta change data feed"
+          "Change data feed"
         ],
         "summary": "Change data feed labels each changed row as an insert, update or delete, so later steps read only what changed. In Lakeflow pipelines, AUTO CDC applies incoming changes to a table, overwriting old values or keeping their history.",
+        "steps": [
+          "Change data feed is automatic",
+          "Each commit logs row changes",
+          "Read changes from a version",
+          "Rows carry a change type"
+        ],
+        "terms": [
+          {
+            "term": "_change_type",
+            "meaning": "A column that labels each row insert, update_preimage, update_postimage or delete."
+          },
+          {
+            "term": "Table version",
+            "meaning": "A numbered snapshot of a Delta table, made by each change to it."
+          },
+          {
+            "term": "Row tracking",
+            "meaning": "A Delta table feature that automatic change data feed needs; on by default for new managed tables."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- Automatic change data feed: no table setting needed\nINSERT INTO customer_changes\n  SELECT id, name, _change_type, _commit_version\n  FROM table_changes('customers', 5);"
+        },
         "links": [
           {
             "label": "Change data feed",
@@ -237,13 +607,25 @@
             "label": "AUTO CDC",
             "url": "https://docs.databricks.com/aws/en/ldp/cdc"
           }
-        ]
+        ],
+        "note": "AUTO CDC stores SCD type 1 by default, overwriting old values. STORED AS SCD TYPE 2 keeps each old version as a row, marked with __START_AT and __END_AT."
       }
     },
     {
       "id": "orchestration",
       "name": "Orchestration",
       "summary": "Orchestration runs the steps of a pipeline in the right order: on a schedule, after another step finishes, or when something happens (like new data arriving). Steps can run one after another or side by side, forming a graph (the same idea as this diagram).",
+      "example": "At two every morning new files load, the clean-up step runs after, and the sales dashboard refreshes only when both have finished.",
+      "terms": [
+        {
+          "term": "Cron expression",
+          "meaning": "A short text pattern that sets a schedule, such as 2am every day."
+        },
+        {
+          "term": "Dependency",
+          "meaning": "A rule that one step starts only after another step finishes."
+        }
+      ],
       "tags": [
         "orchestration"
       ],
@@ -252,6 +634,30 @@
           "Tasks"
         ],
         "summary": "A task runs SQL or a stored procedure (including Python) on a schedule, and task graphs chain tasks together. For data arriving, a triggered task might run when a stream has new data, and skip when nothing has changed.",
+        "steps": [
+          "Write SQL or call a procedure",
+          "Tasks run it on a schedule",
+          "AFTER links tasks into a graph",
+          "A stream can trigger a task"
+        ],
+        "terms": [
+          {
+            "term": "Task graph",
+            "meaning": "A set of tasks linked so each runs after the tasks before it."
+          },
+          {
+            "term": "Root task",
+            "meaning": "The first task in a graph, which holds the schedule."
+          },
+          {
+            "term": "Serverless task",
+            "meaning": "A task with no warehouse set, so Snowflake manages its compute."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE TASK load_task\n  SCHEDULE = 'USING CRON 0 2 * * * Europe/London'\nAS CALL load_sales();\n\nCREATE TASK clean_task\n  AFTER load_task\nAS CALL clean_sales();\n\nALTER TASK clean_task RESUME;\nALTER TASK load_task RESUME;"
+        },
         "links": [
           {
             "label": "Tasks",
@@ -264,18 +670,45 @@
           "Lakeflow Jobs"
         ],
         "summary": "Lakeflow Jobs run tasks (notebooks, pipelines, Python scripts, dbt and more) that can depend on each other and branch. A job starts on a schedule, when files arrive, when source tables update, continuously or by hand.",
+        "steps": [
+          "Define the job in a bundle",
+          "List tasks and dependencies",
+          "Add a schedule or trigger",
+          "Deploy with the Databricks CLI",
+          "Lakeflow Jobs run the graph"
+        ],
+        "terms": [
+          {
+            "term": "Task",
+            "meaning": "One unit of work in a job, such as a notebook or a pipeline."
+          },
+          {
+            "term": "Trigger",
+            "meaning": "The condition that starts a job, such as new files or a table update."
+          },
+          {
+            "term": "Bundle",
+            "meaning": "A project's code and settings, deployed together to a workspace as one unit."
+          }
+        ],
+        "code": {
+          "language": "yaml",
+          "text": "resources:\n  jobs:\n    nightly_sales:\n      tasks:\n        - task_key: load\n          notebook_task: {notebook_path: ./load.ipynb}\n        - task_key: clean\n          depends_on: [{task_key: load}]\n          notebook_task: {notebook_path: ./clean.ipynb}\n      schedule:\n        quartz_cron_expression: '0 0 2 * * ?'\n        timezone_id: Europe/London"
+        },
         "links": [
           {
             "label": "Lakeflow Jobs",
             "url": "https://docs.databricks.com/aws/en/jobs/"
           }
-        ]
+        ],
+        "note": "You can also build jobs in the UI. Declarative Automation Bundles keep the job definition in YAML next to the code, ready for source control and CI/CD."
       }
     },
     {
       "id": "data-quality",
       "name": "Data quality rules",
-      "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as a pipeline writes it) and in what can happen to a bad row.",
+      "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as it is written) and in what can happen to a bad row.",
+      "example": "A check finds orders with no customer ID, and the data team gets an alert before the numbers reach the finance report.",
       "tags": [
         "quality"
       ],
@@ -284,6 +717,31 @@
           "Data metric functions"
         ],
         "summary": "Data metric functions measure things like blank values; expectations turn a measure into a pass or fail with alerts. Checks run after data lands and can trigger a violation action (such as a task that quarantines bad data).",
+        "steps": [
+          "Rows land in a table",
+          "The DMF schedule starts a check",
+          "Data metric functions measure",
+          "Expectations mark pass or fail",
+          "A failure sends a notification"
+        ],
+        "terms": [
+          {
+            "term": "Data metric function (DMF)",
+            "meaning": "A function that measures one thing about a table, such as the count of blank values."
+          },
+          {
+            "term": "DMF schedule",
+            "meaning": "How often the checks on a table run, for example hourly or each time the table changes."
+          },
+          {
+            "term": "Expectation",
+            "meaning": "A pass or fail rule on a DMF result, for example a blank count of 0."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "ALTER TABLE orders\n  SET DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES';\n\nALTER TABLE orders\n  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT\n    ON (customer_id)\n  EXPECTATION no_blank_ids (VALUE = 0);"
+        },
         "links": [
           {
             "label": "Data quality checks",
@@ -293,25 +751,57 @@
       },
       "databricks": {
         "products": [
-          "Pipeline expectations"
+          "CHECK constraints"
         ],
-        "summary": "Expectations are rules inside a Lakeflow pipeline. For each rule you choose what happens to a bad row: keep and count it, drop it, or stop the update. Data quality monitoring separately measures freshness and completeness.",
+        "summary": "CHECK and NOT NULL constraints set rules on a Delta table. A write that breaks a rule fails as a whole. Data quality monitoring separately checks freshness and completeness.",
+        "steps": [
+          "Add CHECK constraints to a table",
+          "A job writes new rows",
+          "Each new row is checked",
+          "A bad row fails the whole write"
+        ],
+        "terms": [
+          {
+            "term": "CHECK constraint",
+            "meaning": "A rule on a table, such as amount > 0. A write that breaks it fails with an error."
+          },
+          {
+            "term": "NOT NULL constraint",
+            "meaning": "A rule that a column must never hold a blank (null) value."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "ALTER TABLE main.sales.orders\n  ALTER COLUMN customer_id SET NOT NULL;\n\nALTER TABLE main.sales.orders\n  ADD CONSTRAINT positive_amount CHECK (amount > 0);"
+        },
         "links": [
           {
-            "label": "Expectations",
-            "url": "https://docs.databricks.com/aws/en/ldp/expectations"
+            "label": "Constraints",
+            "url": "https://docs.databricks.com/aws/en/tables/constraints"
           },
           {
             "label": "Data quality monitoring",
             "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-quality-monitoring"
           }
-        ]
+        ],
+        "note": "A CHECK constraint stops the whole write if one row fails. To warn about or drop single bad rows, use pipeline expectations instead."
       }
     },
     {
       "id": "python",
       "name": "Python on the platform",
       "summary": "Write Python as well as SQL, and run it on the platform's compute (next to the data) instead of pulling data down to a laptop or moving the data back and forth with a cloud provider. Both platforms offer a DataFrame style (tables you transform in code) and a pandas-style option for people who already know pandas.",
+      "example": "A Python sales forecast runs on the platform's compute against two years of orders, without downloading the data to a laptop.",
+      "terms": [
+        {
+          "term": "DataFrame",
+          "meaning": "A table of rows and named columns that you filter, join and sum in code."
+        },
+        {
+          "term": "Lazy evaluation",
+          "meaning": "Code describes the work first. The work runs only when you ask for a result or save it."
+        }
+      ],
       "tags": [
         "python"
       ],
@@ -320,6 +810,26 @@
           "Snowpark"
         ],
         "summary": "Snowpark turns Python DataFrame code into work that runs inside Snowflake, and custom functions and stored procedures run there too. Snowflake also has pandas support.",
+        "steps": [
+          "Write DataFrame code in Python",
+          "Snowpark turns it into SQL",
+          "A warehouse runs the SQL",
+          "Results save to a table"
+        ],
+        "terms": [
+          {
+            "term": "Session",
+            "meaning": "Your connection to Snowflake. Snowpark code uses it to read tables and run work."
+          },
+          {
+            "term": "Stored procedure",
+            "meaning": "Saved code, such as a Python function, that runs inside Snowflake when called."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "import snowflake.snowpark as snowpark\nfrom snowflake.snowpark.functions import col, sum as sum_\n\ndef main(session: snowpark.Session):\n    totals = (session.table(\"orders\")\n        .filter(col(\"status\") == \"SHIPPED\")\n        .group_by(\"region\")\n        .agg(sum_(\"amount\").alias(\"total\")))\n    totals.write.mode(\"overwrite\").save_as_table(\"region_totals\")\n    return totals"
+        },
         "links": [
           {
             "label": "Snowpark",
@@ -332,6 +842,26 @@
           "PySpark"
         ],
         "summary": "PySpark is Python's interface to Spark, which Databricks is built on, so DataFrames are processed across many machines. The pandas API on Spark runs pandas-style code at the same scale.",
+        "steps": [
+          "Write DataFrame code in Python",
+          "PySpark sends it to Spark",
+          "Spark splits work across nodes",
+          "Results save to a table"
+        ],
+        "terms": [
+          {
+            "term": "Action",
+            "meaning": "A call, such as count or saveAsTable, that makes Spark run the work."
+          },
+          {
+            "term": "pandas API on Spark",
+            "meaning": "Lets pandas-style code run across many machines on Databricks."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "from pyspark.sql import functions as F\n\ntotals = (spark.read.table(\"main.sales.orders\")\n    .filter(F.col(\"status\") == \"SHIPPED\")\n    .groupBy(\"region\")\n    .agg(F.sum(\"amount\").alias(\"total\")))\ntotals.write.mode(\"overwrite\").saveAsTable(\"main.sales.region_totals\")"
+        },
         "links": [
           {
             "label": "PySpark on Databricks",
@@ -344,6 +874,17 @@
       "id": "ai-assisted-development",
       "name": "AI-assisted development",
       "summary": "Both platforms offer AI assistance that writes, explains and fixes SQL and Python alongside your team, and can carry out several steps on its own. It works within the user's existing permissions, only reaching data and assets they can already reach, and can ask for approval before it acts.",
+      "example": "An engineer asks the assistant why a query fails; it explains the error, suggests a fix and waits for approval before running it.",
+      "terms": [
+        {
+          "term": "Context",
+          "meaning": "The files, tables and metadata the assistant reads before it answers."
+        },
+        {
+          "term": "Skill",
+          "meaning": "Saved instructions for a repeated task. The assistant uses them when the task comes up."
+        }
+      ],
       "tags": [
         "ai-build"
       ],
@@ -352,6 +893,22 @@
           "Snowflake CoCo"
         ],
         "summary": "Snowflake CoCo works in Snowsight, in a desktop app and in a command-line tool that can work with your own files and git.",
+        "steps": [
+          "Ask Snowflake CoCo in Snowsight",
+          "It reads your open file",
+          "Snowflake CoCo writes the code",
+          "You review the change and accept"
+        ],
+        "terms": [
+          {
+            "term": "Agent mode",
+            "meaning": "A CoCo Desktop mode that completes a task of several steps on its own."
+          },
+          {
+            "term": "AGENTS.md",
+            "meaning": "A file in your project that gives CoCo standing instructions, such as coding style."
+          }
+        ],
         "links": [
           {
             "label": "Snowflake CoCo",
@@ -364,6 +921,22 @@
           "Genie Code"
         ],
         "summary": "Genie Code works inside notebooks, the SQL editor, the pipelines editor, dashboards and MLflow. It uses the catalog's metadata and lineage for context.",
+        "steps": [
+          "Ask Genie Code in a notebook",
+          "It reads Unity Catalog metadata",
+          "Genie Code plans and runs code",
+          "It fixes errors from cell output"
+        ],
+        "terms": [
+          {
+            "term": "Custom instructions",
+            "meaning": "User or workspace guidance that Genie Code follows in its answers."
+          },
+          {
+            "term": "Agent mode",
+            "meaning": "A Genie Code mode that plans a task of several steps, runs code and fixes errors."
+          }
+        ],
         "links": [
           {
             "label": "Genie Code",
@@ -376,6 +949,17 @@
       "id": "warehouse",
       "name": "Warehouse",
       "summary": "A warehouse is the compute that runs queries, dashboards and reports. It's separate from where the data is stored, so it can scale separately from storage. It switches itself off when idle and back on when a query arrives. When many people query at once it adds compute side by side, which can help fight bottlenecks.",
+      "example": "Fifty people open the sales dashboard at nine on Monday; the warehouse adds compute to keep up, then switches off when the queries stop.",
+      "terms": [
+        {
+          "term": "Cluster",
+          "meaning": "A set of compute machines that work as one to run queries."
+        },
+        {
+          "term": "Concurrency",
+          "meaning": "How many queries run at the same time."
+        }
+      ],
       "tags": [
         "queried"
       ],
@@ -385,6 +969,13 @@
           "Adaptive warehouses"
         ],
         "summary": "Virtual warehouses come in T-shirt sizes (X-Small to 6X-Large) and can be resized at any time, even while running. Multi-cluster warehouses add clusters of the same size when many users query at once.",
+        "steps": [
+          "A query arrives",
+          "An idle warehouse auto-resumes",
+          "Virtual warehouses run the query",
+          "More clusters start when busy",
+          "It auto-suspends when idle"
+        ],
         "links": [
           {
             "label": "Virtual warehouses",
@@ -395,13 +986,30 @@
             "url": "https://docs.snowflake.com/en/user-guide/warehouses-adaptive"
           }
         ],
-        "note": "Adaptive warehouses size and scale each query for you, so there's no size or cluster count to choose. You can still cap performance and spend."
+        "note": "Adaptive warehouses size and scale each query for you, so there's no size or cluster count to choose. You can still cap performance and spend.",
+        "terms": [
+          {
+            "term": "Auto-suspend",
+            "meaning": "The number of idle seconds before the warehouse switches itself off."
+          },
+          {
+            "term": "Credit",
+            "meaning": "The unit Snowflake uses to measure and bill compute use."
+          }
+        ]
       },
       "databricks": {
         "products": [
           "SQL warehouses"
         ],
         "summary": "SQL warehouses come in three types: serverless (runs in Databricks' account, and the type Databricks recommends), or pro and classic (run in your own cloud account). Sizes run from 2X-Small to 5X-Large.",
+        "steps": [
+          "A query arrives",
+          "A stopped warehouse starts",
+          "SQL warehouses run the query",
+          "More clusters start when busy",
+          "It auto-stops when idle"
+        ],
         "links": [
           {
             "label": "SQL warehouses",
@@ -412,13 +1020,30 @@
             "url": "https://docs.databricks.com/aws/en/compute/serverless/"
           }
         ],
-        "note": "Serverless SQL warehouses size and scale for you. Serverless compute also runs notebooks, jobs and pipelines, with no clusters to set up."
+        "note": "Serverless SQL warehouses size and scale for you. Serverless compute also runs notebooks, jobs and pipelines, with no clusters to set up.",
+        "terms": [
+          {
+            "term": "Auto stop",
+            "meaning": "The number of idle minutes before the warehouse switches itself off."
+          },
+          {
+            "term": "DBU",
+            "meaning": "Databricks unit: the unit Databricks uses to measure and bill compute use."
+          }
+        ]
       }
     },
     {
       "id": "time-travel",
       "name": "Time travel",
       "summary": "Deleted the wrong rows on Tuesday? Time travel lets you look at a table as it was on Monday, or roll it back. A dropped table can be brought back within a recovery window too. It's a safety net for mistakes, not a long-term backup.",
+      "example": "On Tuesday someone deletes last month's orders by mistake; the team looks at the table as it was on Monday and restores it.",
+      "terms": [
+        {
+          "term": "Data retention",
+          "meaning": "How long past versions of data are kept, so you can go back to them."
+        }
+      ],
       "tags": [
         "time-travel"
       ],
@@ -428,6 +1053,13 @@
           "Fail-safe"
         ],
         "summary": "Time Travel queries data as it was at a set time, or just before a given statement ran. UNDROP brings back a dropped table, schema or whole database. The default window is 1 day (up to 90 on Enterprise edition).",
+        "steps": [
+          "Time Travel keeps changed data",
+          "Query AT or BEFORE a point",
+          "Clone that point to restore",
+          "UNDROP returns dropped tables",
+          "Fail-safe holds 7 more days"
+        ],
         "links": [
           {
             "label": "Time Travel",
@@ -438,7 +1070,21 @@
             "url": "https://docs.snowflake.com/en/user-guide/data-failsafe"
           }
         ],
-        "note": "Fail-safe keeps a further 7 days of data after Time Travel ends. You can't query it; only Snowflake Support can recover from it, on a best-effort basis."
+        "note": "Fail-safe keeps a further 7 days of data after Time Travel ends. You can't query it; only Snowflake Support can recover from it, on a best-effort basis.",
+        "terms": [
+          {
+            "term": "Query ID",
+            "meaning": "The unique ID of a statement. BEFORE uses it to show data just before that statement ran."
+          },
+          {
+            "term": "Standard retention period",
+            "meaning": "The default Time Travel period of 1 day, which every Snowflake account has."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- See the table as it was 24 hours ago\nSELECT * FROM orders AT(OFFSET => -60*60*24);\n\n-- Keep that state as a new table\nCREATE TABLE orders_restored CLONE orders\n  AT(OFFSET => -60*60*24);\n\n-- Bring back a dropped table\nUNDROP TABLE orders;"
+        }
       },
       "databricks": {
         "products": [
@@ -447,6 +1093,13 @@
           "UNDROP"
         ],
         "summary": "Every change creates a new table version, and you can query any version by number or time. RESTORE rolls a table back, and UNDROP recovers a dropped table, materialized view or streaming table.",
+        "steps": [
+          "Each change adds a version",
+          "Table history lists versions",
+          "Query a version or timestamp",
+          "RESTORE rolls the table back",
+          "UNDROP returns dropped tables"
+        ],
         "links": [
           {
             "label": "Table history",
@@ -457,13 +1110,34 @@
             "url": "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-undrop-table"
           }
         ],
-        "note": "By default, time travel and UNDROP cover the past 7 days, and table history is kept for 30 days. Table settings can extend time travel."
+        "note": "By default, time travel and UNDROP cover the past 7 days, and table history is kept for 30 days. Table settings can extend time travel.",
+        "terms": [
+          {
+            "term": "Table version",
+            "meaning": "A numbered snapshot of the table, made each time data changes."
+          },
+          {
+            "term": "VACUUM",
+            "meaning": "A command that removes old data files. Time travel cannot go back past them."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- List the versions of the table\nDESCRIBE HISTORY orders;\n\n-- See the table as it was on a date\nSELECT * FROM orders TIMESTAMP AS OF '2026-12-28';\n\n-- Roll the table back, or bring back a dropped one\nRESTORE TABLE orders TO TIMESTAMP AS OF '2026-12-28';\nUNDROP TABLE orders;"
+        }
       }
     },
     {
       "id": "cloning",
       "name": "Efficient cloning",
       "summary": "Efficient cloning makes a copy of real data to test changes on, without touching the original or storing the data twice. Only the changes you make to the copy take up new space. A copy can also be taken as the data was at an earlier point.",
+      "example": "Before changing how revenue is worked out, an engineer clones the live tables and tests the change on real data, leaving the original untouched.",
+      "terms": [
+        {
+          "term": "Clone",
+          "meaning": "A copy of a table, made with one CLONE command."
+        }
+      ],
       "tags": [
         "clone"
       ],
@@ -472,6 +1146,22 @@
           "Zero-copy cloning"
         ],
         "summary": "Zero-copy cloning copies a table, schema or whole database (including everything inside it). The clone shares the original's storage, and only changes made afterwards are stored separately.",
+        "steps": [
+          "Zero-copy cloning makes a copy",
+          "The clone shares stored data",
+          "Changes to it are stored apart",
+          "The original stays untouched"
+        ],
+        "terms": [
+          {
+            "term": "Micro-partition",
+            "meaning": "One of the small storage blocks a table is made of. A clone shares them."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- Copy a whole database for testing\nCREATE DATABASE dev_db CLONE prod_db;\n\n-- Copy a table as it was one hour ago\nCREATE TABLE revenue_test CLONE revenue\n  AT(OFFSET => -3600);"
+        },
         "links": [
           {
             "label": "Cloning",
@@ -484,6 +1174,22 @@
           "Shallow clone"
         ],
         "summary": "A shallow clone copies a table's metadata and points at the original data files, so it's quick to make. Clones are made table by table and can be taken as of an earlier version.",
+        "steps": [
+          "Shallow clone copies metadata",
+          "It points at source data files",
+          "New writes go to new files",
+          "The source table is unchanged"
+        ],
+        "terms": [
+          {
+            "term": "Deep clone",
+            "meaning": "A clone that also copies the data files, so it does not depend on the source."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "-- Copy a table for testing\nCREATE TABLE revenue_test SHALLOW CLONE revenue;\n\n-- Copy a table as it was at version 3\nCREATE TABLE revenue_v3 SHALLOW CLONE revenue VERSION AS OF 3;"
+        },
         "links": [
           {
             "label": "Clone a table",
@@ -496,6 +1202,13 @@
       "id": "masking",
       "name": "Masking and row filters",
       "summary": "Hide sensitive values (emails, salaries) or whole rows from people who shouldn't see them. The stored data doesn't change; what each person sees depends on who they are. Rules are written once, live in the catalog and apply whenever the data is queried.",
+      "example": "Everyone queries the same staff table, but only HR sees salaries, and each manager sees only the rows for their own team.",
+      "terms": [
+        {
+          "term": "Tag",
+          "meaning": "A label on a column, such as PII, that rules can match."
+        }
+      ],
       "tags": [
         "masking"
       ],
@@ -506,6 +1219,22 @@
           "Tag-based masking"
         ],
         "summary": "A masking policy is written once and attached to any number of columns; a row access policy decides which rows each user sees. With tag-based masking, tagging a column (say 'PII') applies the matching policy automatically.",
+        "steps": [
+          "Write the rule as a policy",
+          "Masking policies hide values",
+          "Row access policies pick rows",
+          "Each query checks the user role"
+        ],
+        "terms": [
+          {
+            "term": "Role",
+            "meaning": "A named set of access rights. Policies often check the role of the person querying."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE MASKING POLICY email_mask AS (val STRING)\n  RETURNS STRING ->\n  CASE\n    WHEN CURRENT_ROLE() IN ('HR') THEN val\n    ELSE '*****'\n  END;\n\nALTER TABLE staff MODIFY COLUMN email\n  SET MASKING POLICY email_mask;"
+        },
         "links": [
           {
             "label": "Column-level security",
@@ -523,6 +1252,26 @@
           "ABAC policies"
         ],
         "summary": "Row filters and column masks attach to a table and decide what each user sees. ABAC policies (rules based on tags) attach once to a whole catalog or schema, so new tagged tables are covered automatically.",
+        "steps": [
+          "Write the rule as a function",
+          "Attach it as a mask or filter",
+          "ABAC policies apply it by tag",
+          "Each query checks the user"
+        ],
+        "terms": [
+          {
+            "term": "UDF",
+            "meaning": "User-defined function: SQL code that returns the masked value, or decides if a row shows."
+          },
+          {
+            "term": "Account group",
+            "meaning": "A named set of users. Rules often check if the person querying is a member."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE FUNCTION email_mask(email STRING)\n  RETURN CASE\n    WHEN is_account_group_member('hr') THEN email\n    ELSE '*****'\n  END;\n\nALTER TABLE staff ALTER COLUMN email SET MASK email_mask;"
+        },
         "links": [
           {
             "label": "Row filters and column masks",
@@ -539,6 +1288,7 @@
       "id": "dashboards",
       "name": "Dashboards",
       "summary": "Charts and reports built on the platform's data, for people who read the numbers rather than write the queries. Most organizations also connect a separate BI tool (Tableau, Power BI and others), and both platforms support that.",
+      "example": "Store managers open a weekly dashboard of sales against target, without writing a query or asking an analyst.",
       "tags": [
         "dashboards"
       ],
@@ -547,6 +1297,22 @@
           "Streamlit in Snowflake"
         ],
         "summary": "Streamlit in Snowflake apps are the way to build charts and reports inside Snowflake.",
+        "steps": [
+          "Write an app in Python",
+          "Streamlit in Snowflake runs it",
+          "Queries run on a warehouse",
+          "Chosen roles open the app"
+        ],
+        "terms": [
+          {
+            "term": "Streamlit app",
+            "meaning": "A Snowflake object that holds the app's Python code and settings."
+          },
+          {
+            "term": "Owner's rights",
+            "meaning": "The app runs queries with its owner's role, so viewers need no direct table access."
+          }
+        ],
         "links": [
           {
             "label": "Streamlit in Snowflake",
@@ -559,6 +1325,22 @@
           "AI/BI dashboards"
         ],
         "summary": "AI/BI dashboards are built into Databricks, with AI-assisted building, and can be shared across the account, scheduled or embedded.",
+        "steps": [
+          "Datasets query tables or views",
+          "Add charts in AI/BI dashboards",
+          "Publish the dashboard",
+          "Viewers open or subscribe"
+        ],
+        "terms": [
+          {
+            "term": "Dataset",
+            "meaning": "A table, view or SQL query that supplies data to the dashboard's charts."
+          },
+          {
+            "term": "Shared data permissions",
+            "meaning": "A publish setting where viewers see data through the publisher's access, not their own."
+          }
+        ],
         "links": [
           {
             "label": "AI/BI dashboards",
@@ -571,6 +1353,13 @@
       "id": "semantic-layer",
       "name": "Semantic layer",
       "summary": "Business definitions (what counts as 'revenue' or an 'active customer') are written once and reused everywhere, so dashboards, AI assistants and reports give the same answer. The definitions live in the catalog alongside the tables, and both platforms take part in Apache Ossie, an open standard for sharing them between tools.",
+      "example": "'Active customer' is defined once, so the dashboard, the AI assistant and the monthly report all count the same customers.",
+      "terms": [
+        {
+          "term": "Dimension",
+          "meaning": "A column used to group or filter results, such as region or month."
+        }
+      ],
       "tags": [
         "semantic"
       ],
@@ -579,6 +1368,26 @@
           "Semantic views"
         ],
         "summary": "A semantic view stores metrics, dimensions and the relationships between tables. One definition feeds both AI and BI: Snowflake CoWork and Cortex Analyst write their SQL from it.",
+        "steps": [
+          "Choose the tables to describe",
+          "Define dimensions and metrics",
+          "Semantic views store the rules",
+          "AI and BI tools query it"
+        ],
+        "terms": [
+          {
+            "term": "Logical table",
+            "meaning": "A table in the semantic view, usually one business thing such as customers or orders."
+          },
+          {
+            "term": "Metric",
+            "meaning": "A calculation over rows, such as total revenue, defined once in the semantic view."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE SEMANTIC VIEW sales_sv\n  TABLES (orders AS my_db.sales.orders PRIMARY KEY (order_id))\n  DIMENSIONS (orders.order_region AS orders.region)\n  METRICS (orders.total_sales AS SUM(orders.amount));"
+        },
         "links": [
           {
             "label": "Semantic views",
@@ -591,6 +1400,26 @@
           "Unity Catalog metric views"
         ],
         "summary": "A metric view defines a measure once, separately from the dimensions used to slice it, and row filters and masks still apply. Dashboards, Genie Agents, notebooks and external BI tools (Power BI, Tableau, Sigma) can use it.",
+        "steps": [
+          "Pick a source table or query",
+          "Define fields and measures",
+          "Save it in Unity Catalog",
+          "Queries ask via MEASURE()"
+        ],
+        "terms": [
+          {
+            "term": "Measure",
+            "meaning": "A calculation, such as total revenue, that a query can group by any field."
+          },
+          {
+            "term": "Field",
+            "meaning": "The metric view word for a dimension. The YAML also accepts 'dimensions'."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE VIEW main.sales.sales_metrics\nWITH METRICS LANGUAGE YAML AS $$\nversion: 1.1\nsource: main.sales.orders\nfields:\n  - name: region\n    expr: region\nmeasures:\n  - name: total_sales\n    expr: SUM(amount)\n$$;"
+        },
         "links": [
           {
             "label": "Metric views",
@@ -603,6 +1432,13 @@
       "id": "natural-language-questions",
       "name": "Natural-language questions",
       "summary": "Business users type a question in plain English ('what were sales last week?') and get an answer, table or chart, with the SQL behind it. Answers follow each user's own access rules, and they're better when the data team has set up definitions first (see the semantic layer).",
+      "example": "A sales manager types 'which regions missed target last quarter?' and gets a chart back, without waiting for an analyst.",
+      "terms": [
+        {
+          "term": "Verified answer",
+          "meaning": "An answer that uses SQL the data team has checked, given when a question matches it."
+        }
+      ],
       "tags": [
         "nl-questions"
       ],
@@ -611,6 +1447,22 @@
           "Snowflake CoWork"
         ],
         "summary": "Snowflake CoWork is a ready-made chat assistant for business users, giving answers, charts and traceable sources. It respects row access and masking policies, and data teams can add verified answers.",
+        "steps": [
+          "Ask in Snowflake CoWork",
+          "The agent plans the steps",
+          "Cortex Analyst writes the SQL",
+          "Answer comes back with sources"
+        ],
+        "terms": [
+          {
+            "term": "Orchestrator",
+            "meaning": "The AI model that reads the question, chooses tools and plans the steps."
+          },
+          {
+            "term": "Cortex Analyst",
+            "meaning": "The tool that turns a question into SQL, using a semantic view."
+          }
+        ],
         "links": [
           {
             "label": "Snowflake CoWork",
@@ -624,6 +1476,22 @@
           "Genie Agents"
         ],
         "summary": "Genie One is one place to ask questions and find dashboards and apps; it picks the right Genie Agent and cites its sources. Analysts set up Genie Agents per subject area, with chosen tables and example SQL.",
+        "steps": [
+          "Ask in Genie One",
+          "It finds a matching agent",
+          "SQL runs as the user",
+          "Answer comes back with sources"
+        ],
+        "terms": [
+          {
+            "term": "Genie Agent",
+            "meaning": "A chat space for one subject area, with tables, example SQL and instructions chosen by analysts."
+          },
+          {
+            "term": "Instructions",
+            "meaning": "Plain-text notes that teach a Genie Agent the organisation's own terms."
+          }
+        ],
         "links": [
           {
             "label": "Genie One",
@@ -640,6 +1508,13 @@
       "id": "data-apps",
       "name": "Data apps",
       "summary": "Sometimes a report isn't enough and someone needs a small app (a form, a tool, a chat) on top of the data. Both platforms host these apps themselves, next to the data and under its access rules, with no separate servers to run.",
+      "example": "The finance team adjusts next quarter's forecast in a small form app, which saves the changes straight to a table.",
+      "terms": [
+        {
+          "term": "Streamlit",
+          "meaning": "An open-source Python library that turns a short script into a web app."
+        }
+      ],
       "tags": [
         "data-apps"
       ],
@@ -648,6 +1523,26 @@
           "Streamlit in Snowflake"
         ],
         "summary": "Developers can write Python Streamlit apps that run inside Snowflake, on compute Snowflake manages. Viewers need a Snowflake sign-in and access to the app.",
+        "steps": [
+          "Write the app in Python",
+          "Streamlit in Snowflake runs it",
+          "It runs with owner's rights",
+          "Roles give viewers access"
+        ],
+        "terms": [
+          {
+            "term": "Owner's rights",
+            "meaning": "The app reads data with the privileges of the role that owns it, not the viewer's."
+          },
+          {
+            "term": "Query warehouse",
+            "meaning": "The warehouse that runs the app's SQL queries."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "import streamlit as st\nfrom snowflake.snowpark.context import get_active_session\n\nsession = get_active_session()\ndf = session.table(\"forecast\").to_pandas()\nst.dataframe(df)"
+        },
         "links": [
           {
             "label": "Streamlit in Snowflake",
@@ -660,6 +1555,26 @@
           "Databricks Apps"
         ],
         "summary": "Databricks Apps hosts apps on serverless compute, built in Python (Streamlit, Dash, Gradio) or JavaScript (React, Angular, Svelte, Express). An app runs as itself or as the signed-in user, with Unity Catalog rules applied.",
+        "steps": [
+          "Write it in Python or Node.js",
+          "Databricks Apps runs it",
+          "It runs as app or as user",
+          "Users get CAN USE permission"
+        ],
+        "terms": [
+          {
+            "term": "App authorization",
+            "meaning": "The app acts as its own service principal. All users share its permissions."
+          },
+          {
+            "term": "User authorization",
+            "meaning": "The app acts with the signed-in user's own Unity Catalog permissions."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "import streamlit as st\nfrom databricks import sql\nfrom databricks.sdk.core import Config\ncfg = Config()\nconn = sql.connect(\n    server_hostname=cfg.host,\n    http_path=\"/sql/1.0/warehouses/my_warehouse_id\",\n    credentials_provider=lambda: cfg.authenticate,\n)\nwith conn.cursor() as cur:\n    cur.execute(\"SELECT * FROM main.finance.forecast\")\n    st.dataframe(cur.fetchall_arrow().to_pandas())"
+        },
         "links": [
           {
             "label": "Databricks Apps",
@@ -672,6 +1587,17 @@
       "id": "operational-database",
       "name": "Operational database",
       "summary": "Analytics is primarily optimised for reads. An app that takes orders or bookings saves and updates one record at a time, quickly, so it needs to be optimised for writes. Both platforms now include a managed Postgres database, allowing operational databases to live on the same platform.",
+      "example": "A booking website saves and updates thousands of reservations an hour in a Postgres database run on the same platform as its analytics.",
+      "terms": [
+        {
+          "term": "Postgres",
+          "meaning": "A widely used open-source database built for apps that save and update records."
+        },
+        {
+          "term": "Transaction",
+          "meaning": "A group of changes saved together, so either all of them happen or none do."
+        }
+      ],
       "tags": [
         "operational"
       ],
@@ -680,6 +1606,22 @@
           "Snowflake Postgres"
         ],
         "summary": "Snowflake Postgres is a fully managed, standard Postgres database for app workloads, so existing Postgres apps work with no code changes.",
+        "steps": [
+          "Choose a size and storage",
+          "Snowflake Postgres runs a server",
+          "The app connects with a driver",
+          "Rows save and update one by one"
+        ],
+        "terms": [
+          {
+            "term": "Instance",
+            "meaning": "A Postgres database server on its own machine, managed by Snowflake."
+          },
+          {
+            "term": "Instance size",
+            "meaning": "The machine tier and size, such as Standard or Burstable, chosen when you create it."
+          }
+        ],
         "links": [
           {
             "label": "Snowflake Postgres",
@@ -692,6 +1634,26 @@
           "Lakebase Postgres"
         ],
         "summary": "Lakebase Postgres is a fully managed Postgres database built into Databricks. Synced tables copy lakehouse tables into it so apps can read them quickly (read-only on the Postgres side).",
+        "steps": [
+          "Create a project and database",
+          "Lakebase Postgres scales compute",
+          "Lakehouse tables sync in",
+          "The app connects with a driver"
+        ],
+        "terms": [
+          {
+            "term": "Project",
+            "meaning": "The container for a Lakebase database, its branches and its compute."
+          },
+          {
+            "term": "Branch",
+            "meaning": "An isolated copy of the database for development and testing."
+          },
+          {
+            "term": "Synced table",
+            "meaning": "A read-only Postgres copy of a lakehouse table, kept up to date by a pipeline."
+          }
+        ],
         "links": [
           {
             "label": "Lakebase Postgres",
@@ -704,6 +1666,21 @@
       "id": "data-sharing",
       "name": "Data sharing",
       "summary": "Give another team, customer or partner live, read-only access to data, without copying it or emailing files around. Both platforms also run a marketplace where data can be published as a product.",
+      "example": "A wholesaler gives each supplier live access to its own sales figures, so no one emails spreadsheets at the end of the month.",
+      "terms": [
+        {
+          "term": "Share",
+          "meaning": "A named set of tables that one party gives another party read access to."
+        },
+        {
+          "term": "Provider",
+          "meaning": "The party that owns the data and creates the share."
+        },
+        {
+          "term": "Listing",
+          "meaning": "A data product with a description, offered to chosen parties or on a marketplace."
+        }
+      ],
       "tags": [
         "sharing"
       ],
@@ -712,6 +1689,27 @@
           "Secure Data Sharing"
         ],
         "summary": "Secure Data Sharing gives another Snowflake account live access with no data copied, and listings reach other regions and clouds. People without Snowflake can use reader accounts, or read Iceberg tables through Open Data Sharing.",
+        "steps": [
+          "Create a share",
+          "Grant tables to the share",
+          "Add the consumer's account",
+          "Secure Data Sharing gives access",
+          "Consumer queries live tables"
+        ],
+        "terms": [
+          {
+            "term": "Consumer",
+            "meaning": "The Snowflake account that receives a share and makes a database from it."
+          },
+          {
+            "term": "Reader account",
+            "meaning": "An account the provider creates so people without Snowflake can read shared data."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE SHARE sales_share;\nGRANT USAGE ON DATABASE sales_db TO SHARE sales_share;\nGRANT USAGE ON SCHEMA sales_db.public TO SHARE sales_share;\nGRANT SELECT ON TABLE sales_db.public.orders TO SHARE sales_share;\nALTER SHARE sales_share ADD ACCOUNTS = partner_org.supplier_a;"
+        },
         "links": [
           {
             "label": "Secure Data Sharing",
@@ -724,6 +1722,27 @@
           "OpenSharing"
         ],
         "summary": "OpenSharing is an open protocol, so recipients can read shared data with or without Databricks (using Spark, pandas or Power BI). Between Databricks accounts it also shares notebooks, files and models, with built-in auditing.",
+        "steps": [
+          "Create a share",
+          "Add tables to the share",
+          "Create a recipient",
+          "Grant the share to them",
+          "Recipient reads via OpenSharing"
+        ],
+        "terms": [
+          {
+            "term": "Recipient",
+            "meaning": "The person or organisation that a share is granted to."
+          },
+          {
+            "term": "Activation link",
+            "meaning": "A link a recipient without Databricks uses once to download a credential file."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE SHARE sales_share;\nALTER SHARE sales_share ADD TABLE main.sales.orders;\nCREATE RECIPIENT supplier_a;\nGRANT SELECT ON SHARE sales_share TO RECIPIENT supplier_a;"
+        },
         "links": [
           {
             "label": "OpenSharing",
@@ -736,6 +1755,17 @@
       "id": "cost-management",
       "name": "Cost management",
       "summary": "See where the money goes (by team, project or workload) and get a warning before a budget runs out. Tags on resources let you split costs by team or project.",
+      "example": "The marketing team has a monthly budget, and its lead gets a warning when spending passes eighty percent.",
+      "terms": [
+        {
+          "term": "Tag",
+          "meaning": "A label on a resource, such as team=marketing, used to group its costs."
+        },
+        {
+          "term": "Threshold",
+          "meaning": "A spending level that sends a warning when usage reaches it."
+        }
+      ],
       "tags": [
         "cost"
       ],
@@ -745,6 +1775,26 @@
           "Resource monitors"
         ],
         "summary": "Budgets set a monthly limit for the account or a group of objects, alert when spending is forecast to go over, and can act (such as suspending warehouses). Resource monitors can alert or suspend warehouses at a threshold.",
+        "steps": [
+          "Tags group objects by team",
+          "Budgets track the team's spend",
+          "Forecast spend passes the limit",
+          "An email warns the team lead"
+        ],
+        "terms": [
+          {
+            "term": "Credit",
+            "meaning": "The unit Snowflake uses to measure and bill compute use."
+          },
+          {
+            "term": "Custom budget",
+            "meaning": "A budget that tracks a chosen group of objects, such as one team's warehouses."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE RESOURCE MONITOR marketing_monitor\n  WITH CREDIT_QUOTA = 100\n  FREQUENCY = MONTHLY\n  START_TIMESTAMP = IMMEDIATELY\n  TRIGGERS ON 80 PERCENT DO NOTIFY\n           ON 100 PERCENT DO SUSPEND;\n\nALTER WAREHOUSE marketing_wh SET RESOURCE_MONITOR = marketing_monitor;"
+        },
         "links": [
           {
             "label": "Budgets",
@@ -762,6 +1812,26 @@
           "Billing system tables"
         ],
         "summary": "Budgets track spend by account, workspace or tag and send email alerts (Databricks notes they aren't a hard cap). Billing system tables record all usage as queryable rows, with ready-made usage dashboards on top.",
+        "steps": [
+          "Tags mark each team's compute",
+          "Budgets watch the tagged spend",
+          "An email goes out at a threshold",
+          "Billing system tables show usage"
+        ],
+        "terms": [
+          {
+            "term": "DBU",
+            "meaning": "Databricks Unit, the unit Databricks uses to measure and bill compute use."
+          },
+          {
+            "term": "Account console",
+            "meaning": "The account-level admin site where account admins create budgets."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "SELECT\n  custom_tags['team'] AS team,\n  SUM(usage_quantity) AS dbus\nFROM system.billing.usage\nWHERE usage_unit = 'DBU'\n  AND usage_date >= date_trunc('MONTH', current_date())\nGROUP BY custom_tags['team'];"
+        },
         "links": [
           {
             "label": "Budgets",
@@ -778,20 +1848,55 @@
       "id": "pipeline-monitoring",
       "name": "Pipeline monitoring",
       "summary": "See which jobs ran, which failed and how long they took, and get told when something goes wrong (by email, Slack or other tools) rather than finding out when a report comes up empty.",
+      "example": "The overnight load fails at three in the morning, and the on-call engineer gets a Slack message before anyone opens an empty report.",
+      "terms": [
+        {
+          "term": "Run",
+          "meaning": "One execution of a job or task, with a start time, end time and result."
+        },
+        {
+          "term": "Webhook",
+          "meaning": "A web address from a tool such as Slack that accepts posted messages."
+        }
+      ],
       "tags": [
         "monitoring"
       ],
       "snowflake": {
         "products": [
           "Event tables",
-          "Snowsight monitoring",
+          "Task history",
           "Alerts"
         ],
         "summary": "Logs, traces and metrics are collected using the OpenTelemetry standard, so tools like Datadog or Grafana can read them. Snowsight shows task runs and failures, and alerts notify you when a condition is met.",
+        "steps": [
+          "A task runs the nightly load",
+          "Task history lists each run",
+          "Alerts check for failed runs",
+          "A webhook posts to Slack"
+        ],
+        "terms": [
+          {
+            "term": "Task",
+            "meaning": "A saved SQL statement or procedure that runs on a schedule."
+          },
+          {
+            "term": "Notification integration",
+            "meaning": "A saved setting that lets Snowflake send email, queue or webhook messages."
+          }
+        ],
+        "code": {
+          "language": "sql",
+          "text": "CREATE ALERT failed_load_alert\n  WAREHOUSE = my_wh\n  SCHEDULE = '60 MINUTE'\n  IF (EXISTS (\n    SELECT 1 FROM TABLE(SNOWFLAKE.INFORMATION_SCHEMA.TASK_HISTORY(\n      SCHEDULED_TIME_RANGE_START =>\n        DATEADD('hour', -1, CURRENT_TIMESTAMP()),\n      ERROR_ONLY => TRUE))))\n  THEN CALL SYSTEM$SEND_EMAIL('my_email_int', 'oncall@example.com',\n    'Nightly load failed', 'A task failed in the last hour.');\n\nALTER ALERT failed_load_alert RESUME;"
+        },
         "links": [
           {
             "label": "Observability",
             "url": "https://docs.snowflake.com/en/developer-guide/builders/observability"
+          },
+          {
+            "label": "Task history",
+            "url": "https://docs.snowflake.com/en/user-guide/ui-snowsight-tasks"
           }
         ]
       },
@@ -801,6 +1906,26 @@
           "Job notifications"
         ],
         "summary": "One view lists runs across all jobs and pipelines, with a timeline, task graph and the most common errors. Jobs notify on start, success, failure or running too long, by email, Slack, Teams, PagerDuty or webhook.",
+        "steps": [
+          "A job runs the nightly load",
+          "The Runs tab lists each run",
+          "The task graph shows the failure",
+          "Job notifications post to Slack"
+        ],
+        "terms": [
+          {
+            "term": "Job",
+            "meaning": "A set of tasks, such as notebooks or queries, that runs on a schedule or trigger."
+          },
+          {
+            "term": "Notification destination",
+            "meaning": "A Slack, Teams, PagerDuty or webhook target that an admin sets up once."
+          }
+        ],
+        "code": {
+          "language": "python",
+          "text": "from databricks.sdk import WorkspaceClient\nfrom databricks.sdk.service import jobs\n\nw = WorkspaceClient()\nw.jobs.update(\n    job_id=123,\n    new_settings=jobs.JobSettings(\n        email_notifications=jobs.JobEmailNotifications(\n            on_failure=[\"oncall@example.com\"]\n        )\n    ),\n)"
+        },
         "links": [
           {
             "label": "Monitor jobs and pipelines",
