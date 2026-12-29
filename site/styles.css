@@ -23,6 +23,8 @@
   --db: #ff6b4a;
   --sf-text: #0a6d9e;
   --db-text: #c2401f;
+  --sf-tint: #edf6fb; /* Snowflake's column in the comparison: its blue, faint */
+  --db-tint: #fff2ee; /* Databricks' column: its orange, faint */
   --shadow: 0 1px 2px rgba(38, 43, 58, 0.05), 0 6px 24px rgba(38, 43, 58, 0.06);
   --font: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --gap: 16px;
@@ -450,7 +452,7 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
-  background: var(--ground);
+  background: var(--panel);
 }
 .dd-step + .dd-step { margin-left: 14px; }
 .dd-step + .dd-step::before {
@@ -482,21 +484,40 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   white-space: pre;
   tab-size: 2;
   color: var(--ink);
-  background: var(--ground);
+  background: var(--panel);
 }
 .dd-code pre:focus-visible { outline-offset: 0; }
 
-.dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
-.dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; font-size: 15px; font-weight: 500; border-bottom: 3px solid; }
-.dd-platform-name.dd-snowflake { border-color: var(--sf); }
-.dd-platform-name.dd-databricks { border-color: var(--db); }
+.dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap, 16px); font-size: 14px; line-height: 1.55; }
+/* Side by side, each platform's column is a faint tint of its colour, painted on the
+   comparison itself (the gap between the columns stays white), so the columns read as
+   two areas without boxes or rules. Each cell carries its own row label. */
+.dd-matrix {
+  --col-gap: 16px;
+  background: linear-gradient(90deg,
+    var(--sf-tint) 0 calc(50% - var(--col-gap) / 2),
+    transparent calc(50% - var(--col-gap) / 2) calc(50% + var(--col-gap) / 2),
+    var(--db-tint) calc(50% + var(--col-gap) / 2) 100%);
+}
+.dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 18px 0; font-size: 15px; font-weight: 500; }
+.dd-platform-name.dd-snowflake { color: var(--sf-text); }
+.dd-platform-name.dd-databricks { color: var(--db-text); }
+.dd-cell { padding: 0 18px; }
+.dd-cell-last { padding-bottom: 18px; }
+.dd-cell-label { margin: 0 !important; padding: 20px 0 4px; font-size: 12px; color: var(--muted); }
 .dd-logo { height: 18px; width: auto; }
 .dd-row-label { grid-column: 1 / -1; margin: 0; padding: 22px 0 4px; font-size: 12px; color: var(--muted); }
+/* Side by side the row label is for screen readers only (each cell shows its own). */
+.dd-matrix .dd-row-label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 /* No rules between rows: space and the row labels separate them. */
 .dd-cell { min-width: 0; margin: 0; }
 .dd-cell p { margin: 0; }
 .dd-products { font-weight: 500; }
 .dd-cell-note { padding-top: 14px; }
+.dd-matrix .dd-cell .dd-note-label { color: var(--ink); }
 .dd-note { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .dd-note-label { margin-right: 6px; font-weight: 500; color: var(--ink); }
 .dd-links { margin: 0; padding: 0; list-style: none; }
@@ -661,8 +682,16 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   .app-title { font-size: 16px; white-space: nowrap; }
   /* The selection hint takes its own line, so Start over stays on the first. */
   .qp-hint { order: 5; flex-basis: 100%; }
-  /* The comparison stacks: each cell names its platform, in its colour. */
-  .dd-matrix { grid-template-columns: minmax(0, 1fr); }
+  /* The comparison stacks: each cell names its platform, in its colour, and each
+     platform's cell carries that platform's tint. The shared row labels show again. */
+  .dd-matrix { grid-template-columns: minmax(0, 1fr); row-gap: 6px; background: none; }
+  .dd-matrix .dd-row-label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; padding: 18px 0 2px; }
+  .dd-cell-label { display: none; }
+  .dd-cell { padding: 2px 14px 12px; }
+  .dd-cell:empty { display: none; }
+  .dd-cell.dd-snowflake { background: var(--sf-tint); }
+  .dd-cell.dd-databricks { background: var(--db-tint); }
+  .dd-cell-note { padding-top: 10px; }
   .dd-platform-name { display: none; }
   .dd-cell .visually-hidden {
     position: static;
@@ -677,7 +706,6 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   }
   .dd-cell.dd-snowflake > .visually-hidden { color: var(--sf-text); }
   .dd-cell.dd-databricks > .visually-hidden { color: var(--db-text); }
-  .dd-row-label { padding-top: 18px; }
 }
 
 /* Phone: one scrolling page. The title bar sticks to the top, the question panel

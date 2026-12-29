@@ -25,6 +25,7 @@ None.
 
 - `journey-content`: capabilities gain a required example and optional key terms; platform entries gain optional steps and code, all with limits in the content check.
 - `capability-deep-dive`: the deep dive shows the example, key terms, steps and code.
+- `platform-identity`: the deep dive's platform columns are told apart by a faint tint of each platform's colour instead of a coloured underline (owner's choice).
 
 ## Impact
 

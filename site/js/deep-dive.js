@@ -18,7 +18,7 @@ function el(tag, attrs = {}, ...children) {
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else if (v != null) node.setAttribute(k, v);
   }
-  node.append(...children.filter((c) => c != null));
+  node.append(...children.flat().filter((c) => c != null));
   return node;
 }
 
@@ -28,9 +28,9 @@ function el(tag, attrs = {}, ...children) {
 function renderMatrix(capability) {
   const heading = ({ key, name }) => el('h3', { class: `dd-platform-name dd-${key}` },
     SHOW_LOGOS ? el('img', { class: 'dd-logo', src: LOGO_FILES[key], alt: '' }) : null, name);
-  const cell = ({ key, name }, row) => {
+  const cell = ({ key, name }, row, label) => {
     const entry = capability[key];
-    if (!entry) return el('div', { class: `dd-cell dd-${key}` }, row === 'product' ? el('p', { class: 'dd-none' }, el('span', { class: 'visually-hidden' }, `${name}: `), 'No direct equivalent') : null);
+    if (!entry) return el('div', { class: `dd-cell dd-${key}${row === 'docs' ? ' dd-cell-last' : ''}` }, row === 'product' ? [el('p', { class: 'dd-cell-label', 'aria-hidden': 'true' }, label), el('p', { class: 'dd-none' }, el('span', { class: 'visually-hidden' }, `${name}: `), 'No direct equivalent')] : null);
     const value = {
       product: () => el('p', { class: 'dd-products' }, entry.products.join(', ')),
       how: () => el('p', { class: 'dd-summary' }, entry.summary),
@@ -44,7 +44,11 @@ function renderMatrix(capability) {
     }[row]();
     // Read in order, a cell would not say whose it is: name the platform for screen readers.
     if (!value) return el('div', { class: `dd-cell dd-${key}` });
-    return el('div', { class: `dd-cell dd-${key}${row === 'note' ? ' dd-cell-note' : ''}` }, el('span', { class: 'visually-hidden' }, `${name}: `), value);
+    // Side by side, each platform's column is its own tinted area, so each cell carries
+    // the row's label itself (the shared row label is then for screen readers only).
+    const ownLabel = row === 'note' ? null : el('p', { class: 'dd-cell-label', 'aria-hidden': 'true' }, label);
+    return el('div', { class: `dd-cell dd-${key}${row === 'note' ? ' dd-cell-note' : ''}${row === 'docs' ? ' dd-cell-last' : ''}` },
+      ownLabel, el('span', { class: 'visually-hidden' }, `${name}: `), value);
   };
   const has = (row) => PLATFORMS.some(({ key }) => {
     const e = capability[key];
@@ -58,7 +62,7 @@ function renderMatrix(capability) {
   return el('div', { class: 'dd-matrix' },
     ...PLATFORMS.map(heading),
     // The Note row needs no spanning label: each note starts with its own.
-    ...rows.flatMap(([row, label]) => [row === 'note' ? null : el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))].filter(Boolean)));
+    ...rows.flatMap(([row, label]) => [row === 'note' ? null : el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row, label))].filter(Boolean)));
 }
 
 // Key terms: words a newcomer meets on this topic, each with a one-line meaning.
