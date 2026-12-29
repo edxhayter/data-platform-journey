@@ -46,7 +46,7 @@ The main action in the question panel SHALL be a solid navy block with white tex
 - **THEN** the Next control is a navy block with white text and a long arrow, and the Back control is outlined
 
 ### Requirement: Text and controls meet contrast rules
-Text SHALL have a contrast ratio of at least 4.5:1 against its background, or 3:1 for text at least 24 px, or at least 18.66 px and bold. The boundaries of controls SHALL have at least 3:1 against what is next to them. A graph node SHALL be identifiable by a cue with at least 3:1 contrast against what is next to it, such as its navy bar, its fill or its label; it need not have a drawn border. Text that names a platform in its colour SHALL use a darker shade of that colour that meets these ratios.
+Text SHALL have a contrast ratio of at least 4.5:1 against its background, or 3:1 for text at least 24 px, or at least 18.66 px and bold. A control SHALL be identifiable by a cue with at least 3:1 contrast against what is next to it: its text, glyph, fill or boundary. Where a control draws a boundary to show that it is a control, that boundary SHALL have at least 3:1. A graph node SHALL be identifiable by a cue with at least 3:1 contrast against what is next to it, such as its navy bar, its fill or its label; it need not have a drawn border. Text that names a platform in its colour SHALL use a darker shade of that colour that meets these ratios.
 
 #### Scenario: Platform name in colour
 - **WHEN** the deep dive names Snowflake and Databricks in their colours
