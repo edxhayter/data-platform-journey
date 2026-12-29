@@ -12,8 +12,9 @@
 :root {
   --ground: #f1f4f9;
   --panel: #ffffff;
-  --stage-fill: #fbfcfe;
+  --stage-fill: #f1f4f9; /* a stage region in the graph: the page ground again */
   --ink: #262b3a;
+  --ink-hover: #3b4257;
   --muted: #5f6779;
   --line: #dfe4ec;
   --line-strong: #8b93a3;
@@ -92,17 +93,17 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .mast-tools { display: flex; align-items: center; gap: 16px; }
 .mast-link { font-size: 13px; color: var(--ink); }
 .mast-link[hidden] { display: none; }
-.view-switch { display: inline-flex; border: 1px solid var(--line); }
+.view-switch { display: inline-flex; gap: 2px; }
 .view-switch [role="tab"] {
   border: 0;
   padding: 6px 14px;
   font-size: 13px;
-  background: var(--panel);
+  background: none;
   color: var(--muted);
   cursor: pointer;
 }
+.view-switch [role="tab"]:hover { color: var(--ink); background: var(--ground); }
 .view-switch [role="tab"][aria-selected="true"] { background: var(--ink); color: #fff; }
-.view-switch [role="tab"]:focus-visible { outline-offset: -4px; outline-color: var(--sf-text); }
 
 /* Standalone introduction */
 .intro {
@@ -166,7 +167,8 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .qp-steps { display: inline-flex; gap: 3px; }
 .qp-steps i { width: 22px; height: 4px; background: var(--line); }
 .qp-steps i.done { background: var(--ink); }
-.qp-steps i.now { background: var(--line-strong); outline: 1px solid var(--ink); outline-offset: 0; }
+/* The current stage is the long mark: position reads by shape, not by an outline. */
+.qp-steps i.now { width: 38px; background: var(--ink); }
 .qp-start-over {
   margin-left: auto;
   padding: 2px 0;
@@ -193,7 +195,8 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .qp-title strong { font-weight: 500; }
 .qp-title:focus { outline: none; }
 .qp-body { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
-.qp-options { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 520px; min-width: 0; }
+/* Pulled out by the option padding, so each radio lines up with the headline. */
+.qp-options { display: flex; flex-wrap: wrap; gap: 6px 10px; flex: 1 1 520px; min-width: 0; margin-left: -14px; }
 .qp-option {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
@@ -201,12 +204,13 @@ a { color: var(--ink); text-underline-offset: 3px; }
   align-items: start;
   flex: 0 1 280px;
   padding: 10px 14px;
-  border: 1px solid var(--line);
   background: var(--panel);
   cursor: pointer;
 }
-.qp-option:hover { border-color: var(--line-strong); }
-.qp-option:has(input:checked) { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+/* No box round an option: the radio or checkbox is the control. Hover fills the
+   hit area; a chosen answer takes the navy bar the list and graph use for "chosen". */
+.qp-option:not(:has(input:checked)):hover { background: var(--ground); }
+.qp-option:has(input:checked) { box-shadow: inset 3px 0 0 var(--ink); }
 .qp-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .qp-option input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--ink); }
 .qp-option input:focus-visible { outline: none; }
@@ -220,21 +224,21 @@ a { color: var(--ink); text-underline-offset: 3px; }
   width: 24px; height: 24px;
   margin-top: 4px;
   padding: 0;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  border: 0;
+  background: var(--ground);
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
   cursor: pointer;
 }
-.qp-info-button[aria-expanded="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.qp-info-button:hover { background: var(--line); }
+.qp-info-button[aria-expanded="true"] { background: var(--ink); color: #fff; }
 .qp-info-text {
   margin: -4px 0 12px;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid var(--ink);
   font-size: 14px;
-  max-width: 70ch;
+  color: var(--muted);
+  max-width: 62ch;
 }
 .qp-complete-text { margin: 0; color: var(--muted); max-width: 70ch; }
 
@@ -265,7 +269,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
   display: flex;
   align-items: stretch;
   background: var(--panel);
-  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
 }
 .zoom-button {
   min-width: 38px;
@@ -277,7 +281,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   cursor: pointer;
 }
 .zoom-button[aria-label] { font-size: 18px; }
-.zoom-button + .zoom-button, .zoom-level { border-left: 1px solid var(--line); }
 .zoom-button:hover { background: var(--ground); }
 .zoom-button:focus-visible { outline-offset: -3px; }
 .zoom-level { min-width: 104px; padding: 0 12px; font-size: 12px; line-height: 36px; text-align: center; color: var(--muted); }
@@ -305,25 +308,33 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 .dd-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .dd-crumbs { margin: 0; font-size: 13px; color: var(--muted); }
-.dd-close {
+/* Close buttons: a cross in a square hit area, filled on hover. */
+.dd-close, .dialog-close {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 32px; height: 32px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
-  font-size: 18px;
-  line-height: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
 }
-.dd-close:hover { border-color: var(--ink); }
+.dd-close:hover, .dialog-close:hover { background: var(--ground); }
+.close-icon { width: 14px; height: 14px; }
 .dd-title { margin: 10px 0 2px; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
 .dd-in { margin: 0 0 12px; font-size: 15px; color: var(--muted); }
 .dd-in .sf { color: var(--sf-text); font-weight: 500; }
 .dd-in .db { color: var(--db-text); font-weight: 500; }
 .dd-intro { margin: 0 0 16px; }
-.dd-why { margin: 0 0 20px; padding: 2px 0 2px 14px; border-left: 3px solid var(--ink); font-size: 14px; }
-.dd-why h3 { margin: 0; font-size: 14px; font-weight: 500; }
+/* Why it's here: a small label like the comparison's row labels, then the answers
+   that brought it in, with the answer in the heavier weight. No box, no bar. */
+.dd-why { margin: 0 0 24px; font-size: 14px; }
+.dd-why h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dd-why p, .dd-why ul { margin: 0; }
-.dd-why ul { padding-left: 1.1rem; }
+.dd-why ul { padding: 0; list-style: none; color: var(--muted); }
+.dd-why li + li { margin-top: 2px; }
+.dd-why strong { font-weight: 500; color: var(--ink); }
 .dd-every + ul { margin-top: 4px; }
 /* The comparison: one grid, so each row lines up across both platforms. */
 .dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
@@ -361,32 +372,36 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 .jl-questions { list-style: none; margin: 0; padding: 0; }
 .jl-question { margin: 0 0 14px; }
-.jl-question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jl-question-head { display: flex; align-items: baseline; gap: 14px; }
 .jl-prompt { margin: 0 0 6px; font-size: 15px; font-weight: 500; }
 .jl-current { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .jl-reanswer {
-  padding: 3px 10px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  padding: 2px 0;
+  border: 0;
+  background: none;
   font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
   white-space: nowrap;
 }
-.jl-reanswer[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
-.jl-answers { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1.5px solid var(--wire); }
+.jl-reanswer:hover { text-decoration-thickness: 2px; }
+.jl-reanswer[aria-pressed="true"] { font-weight: 500; text-decoration: none; }
+.jl-answers { list-style: none; margin: 0; padding: 0 0 0 14px; }
 .jl-answer { margin: 0 0 8px; }
 .jl-answer-label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
 .jl-capabilities { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .jl-capability {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
+  padding: 6px 12px 6px 14px;
+  border: 0;
   box-shadow: inset 3px 0 0 var(--ink);
   background: var(--panel);
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
-.jl-capability:hover { border-color: var(--ink); }
-.jl-capability[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.jl-capability:hover { box-shadow: inset 6px 0 0 var(--ink); }
+.jl-capability[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .jl-nothing-new { font-size: 13px; color: var(--muted); }
 .jl-complete { margin: 18px 0 0; font-weight: 500; }
 
@@ -421,7 +436,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 0;
-  border-left: 6px solid var(--ink);
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 18px 48px rgba(38, 43, 58, 0.25);
@@ -429,16 +443,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .dialog::backdrop { background: rgba(38, 43, 58, 0.45); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px 0; }
 .dialog-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
-.dialog-close {
-  flex: none;
-  width: 32px; height: 32px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-.dialog-close:hover { border-color: var(--ink); }
 .dialog-body { padding: 12px 22px 22px; font-size: 14px; line-height: 1.55; }
 .about h3 { margin: 6px 0 4px; font-size: 15px; font-weight: 500; }
 .about p { margin: 0 0 12px; }
@@ -447,8 +451,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 /* Error state */
 .error-message {
   margin: var(--gap);
-  padding: 16px;
-  border-left: 4px solid var(--db-text);
+  padding: 16px 20px;
   background: var(--panel);
   box-shadow: var(--shadow);
 }
@@ -475,6 +478,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
   .qp-title { font-size: 20px; margin-bottom: 8px; }
   .qp-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-basis: 100%; }
   .qp-option { padding: 8px 10px; }
+  .qp-options { margin-left: -10px; }
   .qp-option-desc { display: none; }
   .qp-actions { width: 100%; }
   .qp-actions .qp-continue { flex: 1; justify-content: space-between; }
@@ -518,7 +522,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   aspect-ratio: 3 / 2;
   max-height: calc(100dvh - 250px);
   margin: 0 auto;
-  border: 1px solid var(--line);
   background: var(--ground);
   overflow: hidden;
 }

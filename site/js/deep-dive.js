@@ -1,6 +1,7 @@
 // Deep-dive panel: side-by-side Snowflake and Databricks detail for one capability.
 import { capabilityReasons, everyAnswerQuestions } from './engine.js';
 import { SHOW_LOGOS, LOGO_FILES } from './config.js';
+import { closeIcon } from './icons.js';
 
 export const EVERY_JOURNEY = 'Every data platform needs this, so it\u2019s part of every journey.';
 
@@ -77,7 +78,7 @@ export function mountDeepDive(root, store) {
     const stage = stageOf(state, capability.id);
     const closeButton = el('button', {
       type: 'button', class: 'dd-close', 'aria-label': 'Close', onclick: () => store.closeDeepDive(),
-    }, '\u00d7');
+    }, closeIcon());
 
     root.replaceChildren(
       el('header', { class: 'dd-header' },

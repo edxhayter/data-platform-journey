@@ -13,6 +13,7 @@ function readTokens() {
     panel: v('--panel', '#ffffff'),
     stageFill: v('--stage-fill', '#fbfcfe'),
     ink: v('--ink', '#262b3a'),
+    inkHover: v('--ink-hover', '#3b4257'),
     muted: v('--muted', '#5f6779'),
     line: v('--line', '#dfe4ec'),
     lineStrong: v('--line-strong', '#8b93a3'),
@@ -120,8 +121,10 @@ function buildStyle(t) {
         'text-halign': 'center',
         color: t.ink,
         shape: 'rectangle',
-        'border-width': 1,
-        'border-color': t.line,
+        // No drawn edges: a stage is a pale region, a tile is white with a navy bar.
+        // Only a state (the question being asked or changed) earns an outline.
+        'border-width': 0,
+        'border-color': t.ink,
         'background-color': t.panel,
       },
     },
@@ -132,7 +135,6 @@ function buildStyle(t) {
         height: 58,
         'text-max-width': 190,
         'background-color': t.ink,
-        'border-color': t.ink,
         color: '#fff',
         'line-height': 1.3,
       },
@@ -148,13 +150,11 @@ function buildStyle(t) {
       style: { 'background-color': t.panel, color: t.ink, 'border-color': t.ink, 'border-width': 2.5, 'border-style': 'solid' },
     },
     {
-      // An open lifecycle stage: a light panel behind its questions and capabilities,
-      // headed by its name and capability count.
+      // An open lifecycle stage: a pale region behind its questions and capabilities
+      // (white tiles on it, as white panels sit on the page), headed by its name and count.
       selector: 'node.stage',
       style: {
         'background-color': t.stageFill,
-        'border-color': t.line,
-        'border-width': 1,
         padding: 22,
         label: (ele) => `${ele.data('label')}   \u00b7   ${ele.data('answering') ? 'answering now' : capabilityCount(ele.data('openCount') ?? 0)}`,
         'text-valign': 'top',
@@ -173,7 +173,7 @@ function buildStyle(t) {
         height: FOLDED_SIZE.h,
         padding: 0,
         label: '',
-        'background-color': t.panel,
+        'background-color': t.stageFill,
         'background-image': (ele) => tileImage(t, ele.data('label'), ele.data('capabilityCount') ?? 0, FOLDED_SIZE, false),
         'background-width': '100%',
         'background-height': '100%',
@@ -202,7 +202,6 @@ function buildStyle(t) {
         width: 70,
         height: 34,
         'background-color': t.ink,
-        'border-color': t.ink,
         color: '#fff',
         'font-weight': 500,
       },
@@ -216,7 +215,6 @@ function buildStyle(t) {
         'text-max-width': 176,
         'text-halign': 'center',
         'line-height': 1.35,
-        'border-color': t.line,
         'background-image': leftBar(t.ink),
         'background-width': 4,
         'background-height': '100%',
@@ -226,7 +224,7 @@ function buildStyle(t) {
         'background-repeat': 'no-repeat',
       },
     },
-    { selector: 'node.capability.selected', style: { 'background-color': t.ink, 'border-color': t.ink, color: '#fff' } },
+    { selector: 'node.capability.selected', style: { 'background-color': t.ink, color: '#fff' } },
     {
       // Lines run only across and down: out of the source, down a short trunk, then
       // along their own run into the target.
@@ -252,7 +250,8 @@ function buildStyle(t) {
         color: t.muted,
         'text-wrap': 'wrap',
         'text-max-width': 104,
-        'text-background-color': t.panel,
+        // Answer labels sit on their stage's region, so they take its colour.
+        'text-background-color': t.stageFill,
         'text-background-opacity': 1,
         'text-background-padding': 3,
         'text-background-shape': 'rectangle',
@@ -262,8 +261,12 @@ function buildStyle(t) {
     },
     // In a wrapped overview, a line to the next row drops through the gap between rows.
     { selector: 'edge.wrap', style: { 'taxi-direction': 'downward', 'taxi-turn': '50%' } },
-    // Hover cue for clickable nodes.
-    { selector: 'node.clickable.hover', style: { 'overlay-color': t.ink, 'overlay-opacity': 0.06, 'overlay-padding': 3 } },
+    // Hover cues for clickable nodes, now that no node has an edge to darken:
+    // a capability's bar widens, an answered question lightens, a folded stage turns white.
+    { selector: 'node.capability.hover', style: { 'background-width': 8 } },
+    { selector: 'node.capability.selected.hover', style: { 'background-width': 4 } },
+    { selector: 'node.question.clickable.hover', style: { 'background-color': t.inkHover } },
+    { selector: 'node.stage.folded.hover', style: { 'background-color': t.panel } },
   ];
 }
 
