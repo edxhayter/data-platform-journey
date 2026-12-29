@@ -125,6 +125,10 @@ A chosen answer **unlocks** a capability when the answer adds at least one of th
 
 `reference/research/fact-cards/` holds one file per lifecycle stage. Each card lists the facts found in the vendor documentation, which of them were chosen for the write-up, and why. Check the cards before changing what a deep dive says. `npm run drafts` writes `reference/research/drafts-for-review.md`: every deep dive's text with word counts, for reviewing outside the JSON.
 
+## Publishing
+
+Every push to `main` publishes the site to https://edxhayter.github.io/data-platform-journey/ through the workflow in `.github/workflows/pages.yml`. The workflow runs `npm run check` and `npm test` first, and publishes nothing if either fails. It uploads only the `site/` folder. The link-preview image (`og:image` in `site/index.html`) uses the full live address, because LinkedIn and other sites can't follow a relative link.
+
 ## Project layout
 
 Four folders, grouped by purpose. Only `site/` is published.
