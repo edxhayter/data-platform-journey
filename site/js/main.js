@@ -52,6 +52,10 @@ function mountFootLinks() {
   place();
 }
 
+// Readers see what happened and what to do; the cause goes to the console.
+const LOAD_FAILED = 'The questions didn\u2019t load.';
+const RELOAD = 'Refresh the page to try again.';
+
 function showError(message, detail) {
   const app = document.querySelector('.app');
   app.replaceChildren();
@@ -71,7 +75,8 @@ function showError(message, detail) {
 
 async function main() {
   if (typeof window.cytoscape !== 'function') {
-    showError('The graph library could not be loaded.', 'Check that vendor/cytoscape.min.js is present.');
+    console.error('The graph library could not be loaded: check that vendor/cytoscape.min.js is present.');
+    showError(LOAD_FAILED, RELOAD);
     return;
   }
 
@@ -79,7 +84,8 @@ async function main() {
   try {
     content = await loadContent();
   } catch (err) {
-    showError('The content could not be loaded.', err.message);
+    console.error('The content could not be loaded:', err);
+    showError(LOAD_FAILED, RELOAD);
     return;
   }
 

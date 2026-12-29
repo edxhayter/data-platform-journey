@@ -10,9 +10,11 @@ import * as engine from './engine.js';
  *   deepDive    id of the capability shown in the deep-dive panel, or null
  *   stageOverrides  { [stage]: 'open' | 'folded' }: the reader's own fold choices,
  *                   which beat automatic folding until Restart
+ *   cleared     what Start over cleared ({ journey, stageOverrides }), while it can
+ *               still be undone; otherwise null
  */
 export function createStore(content, { journey = engine.startJourney() } = {}) {
-  let state = { content, journey, editing: null, deepDive: null, stageOverrides: {} };
+  let state = { content, journey, editing: null, deepDive: null, stageOverrides: {}, cleared: null };
   const listeners = new Set();
 
   const set = (patch) => {
@@ -37,7 +39,7 @@ export function createStore(content, { journey = engine.startJourney() } = {}) {
 
     /** Answer the question shown in the panel (current or being re-answered). */
     answer(questionId, answerIds) {
-      set({ journey: engine.answer(content, state.journey, questionId, answerIds), editing: null });
+      set({ journey: engine.answer(content, state.journey, questionId, answerIds), editing: null, cleared: null });
     },
 
     /** Open an earlier question for re-answering. Does nothing for unanswered questions. */
@@ -52,7 +54,21 @@ export function createStore(content, { journey = engine.startJourney() } = {}) {
     },
 
     restart() {
-      set({ journey: engine.restart(), editing: null, deepDive: null, stageOverrides: {} });
+      const cleared = state.journey.steps.length
+        ? { journey: state.journey, stageOverrides: state.stageOverrides }
+        : null;
+      set({ journey: engine.restart(), editing: null, deepDive: null, stageOverrides: {}, cleared });
+    },
+
+    /** Bring back the journey Start over cleared, while that is still on offer. */
+    undoRestart() {
+      if (!state.cleared) return;
+      set({ ...state.cleared, cleared: null });
+    },
+
+    /** Stop offering to undo Start over. */
+    dismissUndo() {
+      if (state.cleared) set({ cleared: null });
     },
 
     openDeepDive(capabilityId) {
