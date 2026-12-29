@@ -153,6 +153,12 @@ async function main() {
     },
   });
 
+  // The intro line is for a first visit: once a question is answered it gives its
+  // height back to the diagram. Start over brings it back.
+  const markStarted = () => document.documentElement.classList.toggle('started', store.get().journey.steps.length > 0);
+  markStarted();
+  store.subscribe((state, prev) => { if (state.journey !== prev.journey) markStarted(); });
+
   mountFullScreenLink(document.getElementById('full-screen-link'), store);
   mountFootLinks();
 

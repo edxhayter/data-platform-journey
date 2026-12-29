@@ -117,7 +117,8 @@ a { color: var(--ink); text-underline-offset: 3px; }
   background: var(--panel);
   box-shadow: var(--shadow);
 }
-html:not(.in-frame) .mast { box-shadow: none; padding-bottom: 4px; }
+html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px; }
+.started .intro { display: none; }
 .intro p { margin: 0; }
 .intro-text { max-width: 80ch; }
 
