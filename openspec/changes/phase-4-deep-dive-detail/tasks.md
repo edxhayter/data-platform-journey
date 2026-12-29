@@ -24,5 +24,5 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 ## 4. Verification and review
 
-- [ ] 4.1 Re-capture the tour frames if the deep dive frame changed; run the browser checks, `npm test` and `npm run check`; verify all pass
+- [x] 4.1 Re-capture the tour frames if the deep dive frame changed; run the browser checks, `npm test` and `npm run check`; verify all pass
 - [ ] 4.2 Owner review of the deep dive at 2560 px, 1440 px, in the 760 × 600 iframe and at 390 px; verify the owner approves
