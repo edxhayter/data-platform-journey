@@ -135,7 +135,7 @@
         "steps": [
           "A producer opens a stream",
           "Records go to Zerobus Ingest",
-          "Each record is checked",
+          "Validated against table schema",
           "Rows arrive in a Delta table"
         ],
         "terms": [
@@ -1403,7 +1403,7 @@
         "steps": [
           "Pick a source table or query",
           "Define fields and measures",
-          "Unity Catalog metric views store",
+          "Save it in Unity Catalog",
           "Queries ask via MEASURE()"
         ],
         "terms": [
@@ -1865,13 +1865,13 @@
       "snowflake": {
         "products": [
           "Event tables",
-          "Snowsight monitoring",
+          "Task history",
           "Alerts"
         ],
         "summary": "Logs, traces and metrics are collected using the OpenTelemetry standard, so tools like Datadog or Grafana can read them. Snowsight shows task runs and failures, and alerts notify you when a condition is met.",
         "steps": [
           "A task runs the nightly load",
-          "Snowsight monitoring shows runs",
+          "Task history lists each run",
           "Alerts check for failed runs",
           "A webhook posts to Slack"
         ],
@@ -1893,6 +1893,10 @@
           {
             "label": "Observability",
             "url": "https://docs.snowflake.com/en/developer-guide/builders/observability"
+          },
+          {
+            "label": "Task history",
+            "url": "https://docs.snowflake.com/en/user-guide/ui-snowsight-tasks"
           }
         ]
       },

@@ -415,3 +415,64 @@ Every term was checked against a page fetched today (2026-12-29). JSON changes 4
 1. "Shared data permissions": the UI option is named "Share data permissions (default)". "Shared" is the docs' wording in prose. Keep, or match the UI label exactly?
 2. "Listing": both vendors use the term. On Databricks, listings live in Databricks Marketplace, not in OpenSharing itself. The meaning ("offered to chosen parties or on a marketplace") fits both. Keep, or drop it to keep the column on OpenSharing?
 3. "Account console" meaning says account admins create budgets. Workspace admins can now also create budgets for their workspaces through Governance Hub. The current wording is still true.
+
+---
+
+## fix4 notes
+
+## 1. semantic-layer.databricks
+- Product name confirmed: "Unity Catalog metric views" (page H1). Docs now live at
+  https://docs.databricks.com/aws/en/uc-semantics/metric-views/ (old /aws/en/metric-views/ still serves the same page).
+  Quote: "Metric views are the core implementation of Unity Catalog semantics in Unity Catalog."
+  Page says you create them with "SQL DDL or the Catalog Explorer UI".
+- Change: step 3 "Unity Catalog metric views store" -> "Save it in Unity Catalog".
+  Products unchanged.
+- Trade-off: no step contains the exact product string. With the full product name (26 chars),
+  every readable step went over 32 chars ("Save as Unity Catalog metric views" = 34).
+  Owner option: change products to ["Metric views"] (the docs' body wording) with step 3
+  "Metric views store the rules". That mirrors Snowflake's "Semantic views store the rules"
+  and gets highlighted, but it drops "Unity Catalog" from the product name.
+
+## 2. pipeline-monitoring.snowflake
+- "Snowsight monitoring" is not a doc name. https://docs.snowflake.com/en/user-guide/ui-snowsight-tasks
+  has a section "View task history". Quote: the Tasks page has "two tabs for viewing task history:
+  Task Graphs and Task Runs" (Transformation » Tasks). The Task Runs tab filters by status such as
+  "Succeeded, Failed, Cancelled, or Skipped" and "uses the Account Usage TASK_HISTORY and
+  COMPLETE_TASK_GRAPHS views".
+- Change: products ["Event tables", "Task history", "Alerts"]. Step 2 "Task history lists each run"
+  (contains "Task history", so it is highlighted).
+- Snowflake Trail: this name exists in the docs (e.g. https://docs.snowflake.com/en/developer-guide/native-apps/native-apps-observability-provider:
+  "Snowflake Trail provides built-in dashboards for app performance and resource usage").
+  It covers event-table telemetry, not task-run history, so I did not use it for this step.
+  https://docs.snowflake.com/en/user-guide/tasks-monitor ("Monitor task runs") names no Snowsight feature.
+- Summary kept. "Snowsight shows task runs and failures" matches the Task Runs tab and the Failed filter.
+
+## 3. streaming-ingestion.databricks
+- https://docs.databricks.com/aws/en/ingestion/zerobus-overview. Quotes:
+  "The service validates each record against the table schema and makes accepted records durable."
+  "For interfaces that provide durability acknowledgments, Zerobus Ingest acknowledges a record after it is durable."
+  "The data is materialized into the table shortly afterward, typically within seconds."
+- Change: step 3 "Each record is checked" -> "Validated against table schema".
+  Alternative if the owner prefers durability: "Zerobus Ingest acknowledges it" (30 chars, highlighted),
+  but that only holds for interfaces that send acknowledgements.
+
+## 4. data-quality.snowflake
+- "Violation action" IS a current doc term. Sources:
+  https://docs.snowflake.com/en/user-guide/data-quality-actions-run-task: "To respond to a data quality issue
+  programmatically, configure an EXECUTE_TASK violation action". Syntax:
+  "SET ON_VIOLATION_ACTION = (TYPE = 'EXECUTE_TASK', TARGET = ...)". The page's example is
+  "Example: Quarantine rows that fail a check". Its task "copies the rows that fail a check into the quarantine table".
+  https://docs.snowflake.com/en/release-notes/2026/other/2026-12-01-data-quality-violation-actions
+  (title "Violation actions for data quality checks"): trigger a task "such as quarantining invalid rows".
+  The feature is in Preview. The summary does not mention status, so it follows the no-status rule.
+- Summary kept. It is accurate as written.
+- Steps checked and kept:
+  - "The DMF schedule starts a check": https://docs.snowflake.com/en/user-guide/data-quality-intro
+    "The DMF schedule for a table or view determines how often a DMF runs."
+  - "Expectations mark pass or fail": https://docs.snowflake.com/en/user-guide/data-quality-expectations
+    "An expectation lets you define criteria for whether data passes a data quality check performed by a DMF."
+  - "A failure sends a notification": https://docs.snowflake.com/en/user-guide/data-quality-notifications.
+    Notifications go out by email or webhook when an expectation is violated or an anomaly is detected.
+    They are enabled per database.
+- Validator: apply-rev.mjs only handles steps/terms/code/note. I checked the steps with it
+  ("Content check passed"). I checked products by hand: the highlighted step contains "Task history".
