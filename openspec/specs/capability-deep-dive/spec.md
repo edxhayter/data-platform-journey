@@ -65,7 +65,7 @@ Documentation links SHALL open in a new browser tab.
 - **THEN** the link opens in a new tab and the journey stays as it was
 
 ### Requirement: Deep dive can be closed or switched
-The user SHALL be able to close the panel with a close control or the Escape key. Opening another capability SHALL replace the panel's content.
+The user SHALL be able to close the panel with a close control or the Escape key. The close control SHALL stay in view while the panel scrolls, and once the capability's title has scrolled out of view the panel SHALL still name the capability beside the close control. While the panel covers part of the page, that part SHALL NOT be reachable by keyboard or screen reader. Opening another capability SHALL replace the panel's content.
 
 #### Scenario: Escape pressed
 - **WHEN** the deep-dive panel is open and the user presses Escape

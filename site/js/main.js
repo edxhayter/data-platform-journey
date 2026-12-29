@@ -131,6 +131,7 @@ async function main() {
       return bottom > top ? { left: r.left, top, width: r.width, height: bottom - top } : null;
     },
     settle: () => graph.settle(),
+    reflow: () => graph.settle(false),
     layoutRoot: document.querySelector('.app'),
     questionPanel: document.getElementById('question-panel'),
     canFold: () => listPanel.hidden,
@@ -138,12 +139,24 @@ async function main() {
     onClosed: () => (listPanel.hidden ? graph.unfocus() : null),
     makeRoom: (id, bottom) => (listPanel.hidden ? graph.focusOn(id, bottom) : Promise.resolve(false)),
     returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
+    // What the open panel lies over, made inert so Tab and a screen reader can't reach it.
+    coveredParts() {
+      const $ = (sel) => document.querySelector(sel);
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        return [$('.mast'), $('.intro'), $('#question-panel'), $('.view-area'), $('.foot')];
+      }
+      if (window.matchMedia('(min-width: 1000px) and (min-height: 721px)').matches) {
+        return listPanel.hidden ? [] : [$('.view-area')];
+      }
+      return [$('#question-panel'), $('.view-area')];
+    },
   });
   mountJourneyList(document.getElementById('panel-list'), store);
-  mountViewSwitch({
+  const views = mountViewSwitch({
     tabs: { diagram: document.getElementById('tab-diagram'), list: document.getElementById('tab-list') },
     panels: { diagram: document.getElementById('panel-diagram'), list: document.getElementById('panel-list') },
     onShow: (name) => {
+      document.documentElement.classList.toggle('view-list', name === 'list');
       if (name !== 'diagram') return;
       graph.show();
       // On a phone the diagram sits below the questions: bring it into view.
@@ -159,16 +172,42 @@ async function main() {
   markStarted();
   store.subscribe((state, prev) => { if (state.journey !== prev.journey) markStarted(); });
 
+  // Keyboard users can't move through the diagram: the list has every capability.
+  document.getElementById('skip-to-list').addEventListener('click', () => {
+    views.select('list');
+    listPanel.focus();
+  });
+
+  // The address carries the journey, so a reload or a shared link keeps the answers.
+  const writeAddress = () => {
+    const text = encodeJourney(store.get().journey);
+    const url = new URL(window.location.href);
+    url.hash = text ? `j=${text}` : '';
+    if (url.href !== window.location.href) history.replaceState(history.state, '', text ? url.href : url.pathname + url.search);
+  };
+  writeAddress();
+  store.subscribe((state, prev) => { if (state.journey !== prev.journey) writeAddress(); });
+
   mountFullScreenLink(document.getElementById('full-screen-link'), store);
   mountFootLinks();
 
-  mountDialogs({
+  const dialogs = mountDialogs({
     tourDialog: document.getElementById('tour-dialog'),
     aboutDialog: document.getElementById('about-dialog'),
     openTour: document.getElementById('open-tour'),
     openAbout: document.getElementById('open-about'),
     // After the tour, put the reader on the question to answer.
     returnFocus: () => document.querySelector('#question-panel input, #question-panel .qp-title')?.focus({ preventScroll: true }),
+  });
+
+  // Shortcuts for people who come back: ? for How to use, D and L for the views.
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if (document.querySelector('dialog[open]') || store.get().deepDive) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.key === '?') { e.preventDefault(); dialogs.openTour(); }
+    else if (e.key === 'd' || e.key === 'D') views.select('diagram', { focus: true });
+    else if (e.key === 'l' || e.key === 'L') views.select('list', { focus: true });
   });
 
   // Debug handle for the browser console and automated checks.

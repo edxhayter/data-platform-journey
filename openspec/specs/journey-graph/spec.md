@@ -101,7 +101,11 @@ When the user goes on from a question, the graph SHALL add the new nodes and edg
 - **THEN** the new sets, capabilities and question appear without a page reload, to the right of the nodes before them, and are visible on screen
 
 ### Requirement: Graph can be panned, zoomed and fitted
-The user SHALL be able to pan and zoom the graph. Zoom out, zoom in and "Zoom to fit" controls SHALL sit together at the bottom-right edge of the graph canvas, with a readout of the current zoom level or "Stage overview". "Zoom to fit" SHALL fit the whole graph in the visible area.
+The user SHALL be able to pan and zoom the graph. Zoom out, zoom in and "Zoom to fit" controls SHALL sit together at the bottom-right edge of the graph canvas, with a readout of the current zoom level or "Stage overview". "Zoom to fit" SHALL fit the whole graph in the visible area. On a phone, where the diagram sits in a scrolling page, a one-finger swipe over it SHALL scroll the page, and two fingers SHALL pan and zoom the graph.
+
+#### Scenario: Swipe past the diagram on a phone
+- **WHEN** the user swipes up or down with one finger over the diagram on a phone
+- **THEN** the page scrolls and the graph stays where it is
 
 #### Scenario: Fit to view
 - **WHEN** the user has zoomed into part of the graph and uses "Zoom to fit"
@@ -217,7 +221,7 @@ A question SHALL be drawn as a navy square node with white text, and the current
 - **THEN** each answer's label sits on its own line from the question to its capabilities, and the lines run only horizontally and vertically
 
 ### Requirement: Capabilities and stages are drawn as square panels
-A capability SHALL be drawn as a white square node with a navy bar down its left edge, and the capability whose deep dive is open as a navy node with white text. A folded stage SHALL be a pale box, like an open stage's region, showing the stage name and its capability count as a large number. An open stage SHALL be a pale region behind its elements, with no drawn border, headed by the stage name and its capability count.
+A capability SHALL be drawn as a white square node with a navy bar down its left edge, and the capability whose deep dive is open as a navy node with white text. A folded stage SHALL be a pale box, like an open stage's region, showing the stage name with its capability count in words under it. An open stage SHALL be a pale region behind its elements, with no drawn border, headed by the stage name and its capability count.
 
 #### Scenario: Deep dive open
 - **WHEN** the user opens the deep dive for the warehouse
@@ -225,4 +229,4 @@ A capability SHALL be drawn as a white square node with a navy bar down its left
 
 #### Scenario: Folded stage
 - **WHEN** the stage "Get it in" holding three capabilities is folded
-- **THEN** its box shows "Get it in" and the number 3 as a large figure
+- **THEN** its box shows "Get it in" with "3 capabilities" under it

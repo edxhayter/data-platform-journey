@@ -14,7 +14,7 @@ The page SHALL offer a control to switch between the diagram view and the list v
 - **THEN** the list shows those three questions and their answers, and switching back shows the same graph
 
 ### Requirement: The list follows the journey's stages
-The list view SHALL group the journey by lifecycle stage, in journey order. Under each stage it SHALL show each answered question's prompt, the chosen answers, and the capabilities each answer brings in for the first time. It SHALL mark the question being asked. When the journey is complete, it SHALL say "All questions answered".
+The list view SHALL group the journey by lifecycle stage, in journey order. Under each stage it SHALL show each answered question's prompt, the chosen answers, and the capabilities each answer brings in for the first time. It SHALL mark the question being asked. When the journey is complete, the list SHALL NOT repeat "All questions answered", which the question panel above it already says.
 
 #### Scenario: Stage with two questions
 - **WHEN** the user has answered both Prepare it questions, choosing "Stop bad rows" for the first
@@ -26,7 +26,7 @@ The list view SHALL group the journey by lifecycle stage, in journey order. Unde
 
 #### Scenario: Journey complete
 - **WHEN** every eligible question has been answered
-- **THEN** the list ends with "All questions answered"
+- **THEN** the list ends with the last stage, and "All questions answered" appears once, in the question panel
 
 ### Requirement: Capabilities in the list open the deep dive
 Each capability in the list SHALL be a control that opens its deep dive, by mouse or keyboard.

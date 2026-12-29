@@ -25,7 +25,11 @@ When the site is shown inside an iframe, it SHALL show an "Open in new tab" link
 - **THEN** no "Open in new tab" link is shown
 
 ### Requirement: The journey carries across to a new tab
-The "Open in new tab" link SHALL carry the reader's answers, so the new tab opens with the same journey. When the site loads with answers in its address, it SHALL restore them, ignoring any that do not match the current content.
+The "Open in new tab" link SHALL carry the reader's answers, so the new tab opens with the same journey. The page's own address SHALL carry the reader's answers too, updated as they answer, so a reload or a copied link keeps the journey; after Start over the address SHALL carry no answers. When the site loads with answers in its address, it SHALL restore them, ignoring any that do not match the current content.
+
+#### Scenario: Reload keeps the journey
+- **WHEN** the user has answered two questions on the standalone page and reloads it
+- **THEN** the page shows the same two answers
 
 #### Scenario: Journey carried across
 - **WHEN** the user has answered four questions in the iframe and opens the new tab

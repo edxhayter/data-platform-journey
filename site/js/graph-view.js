@@ -11,7 +11,8 @@ function readTokens() {
   const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
   return {
     panel: v('--panel', '#ffffff'),
-    stageFill: v('--stage-fill', '#fbfcfe'),
+    stageFill: v('--stage-fill', '#f1f4f9'),
+    onInk: v('--on-ink', '#ffffff'),
     ink: v('--ink', '#262b3a'),
     inkHover: v('--ink-hover', '#3b4257'),
     muted: v('--muted', '#5f6779'),
@@ -44,7 +45,7 @@ const LAYOUT = {
 };
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
-const AUTO_ZOOM_MIN = 0.8;
+const AUTO_ZOOM_MIN = 0.72;
 const UPCOMING_H = 36; // a stage still ahead: a slim placeholder, not a tile
 const UPCOMING_PAD = 14;
 const BAND_ZOOM_MIN = 0.75; // the least zoom the graph takes in the band over the deep dive
@@ -58,11 +59,12 @@ const PADDING = 30;
 const STAGE_PAD = 32; // room inside a stage region; its top strip holds the name and count
 const STAGE_INSET = 16; // where the name and count sit in from the region's sides
 
-// Below this zoom, node text is under about 6 px on screen. Zooming out past it
-// collapses the graph into the stage overview; zooming back in past OVERVIEW_EXIT
-// opens the stages again (the gap stops it flipping back and forth).
-const READABLE_ZOOM = 0.45;
-const OVERVIEW_EXIT = 0.7;
+// Below this zoom, 14 px node text is under about 9 px on screen, too small to read
+// comfortably. Zooming out past it collapses the graph into the stage overview;
+// zooming back in past OVERVIEW_EXIT opens the stages again (the gap stops it
+// flipping back and forth).
+const READABLE_ZOOM = 0.65;
+const OVERVIEW_EXIT = 0.9;
 // Size of a folded stage box, used to predict how wide the graph will be after folding.
 const FOLDED_SIZE = { w: 200, h: 110 };
 const OVERVIEW_SIZE = { w: 240, h: 150 };
@@ -72,8 +74,8 @@ const DEFAULT_STAGE_GAP = 150;
 
 const capabilityCount = (n) => `${n} ${n === 1 ? 'capability' : 'capabilities'}`;
 
-// A folded stage shows its name above its capability count as a large figure, as in
-// the brand's dashboard tiles. Cytoscape draws one label at one size, so the tile's
+// A folded stage shows its name above its capability count. Cytoscape draws one
+// label at one size and weight, so the tile's
 // text is drawn once onto a canvas in the page's (loaded) font and used as the node's
 // image. Drawn at 3x so it stays sharp when zoomed in.
 const tileCache = new Map();
@@ -88,16 +90,18 @@ function tileImage(t, name, count, size, large) {
   ctx.scale(scale, scale);
   ctx.textBaseline = 'alphabetic';
   const family = t.font;
+  // The name, with its count in words under it: a step in the journey, not a figure.
   const pad = large ? 18 : 14;
-  ctx.fillStyle = large ? t.ink : t.muted;
-  ctx.font = `${large ? 500 : 400} ${large ? 20 : 14}px ${family}`;
-  ctx.fillText(name, pad, pad + (large ? 18 : 12), size.w - 2 * pad);
+  const nameSize = large ? 20 : 15;
+  const countSize = large ? 15 : 13;
+  const gap = large ? 8 : 6;
+  const top = (size.h - nameSize - gap - countSize) / 2;
   ctx.fillStyle = t.ink;
-  ctx.font = `600 ${large ? 52 : 36}px ${family}`;
-  ctx.fillText(String(count), pad, size.h - pad - (large ? 22 : 18));
+  ctx.font = `500 ${nameSize}px ${family}`;
+  ctx.fillText(name, pad, top + nameSize * 0.8, size.w - 2 * pad);
   ctx.fillStyle = t.muted;
-  ctx.font = `400 ${large ? 15 : 12}px ${family}`;
-  ctx.fillText(count === 1 ? 'capability' : 'capabilities', pad, size.h - pad);
+  ctx.font = `400 ${countSize}px ${family}`;
+  ctx.fillText(capabilityCount(count), pad, top + nameSize + gap + countSize * 0.8, size.w - 2 * pad);
   const url = canvas.toDataURL('image/png');
   tileCache.set(key, url);
   return url;
@@ -184,7 +188,7 @@ function buildStyle(t) {
         height: (ele) => (lineCount(ele.data('label') ?? '', `400 14px ${t.font}`, 190) > 2 ? 76 : 58),
         'text-max-width': 190,
         'background-color': t.ink,
-        color: '#fff',
+        color: t.onInk,
         'line-height': 1.3,
       },
     },
@@ -287,7 +291,7 @@ function buildStyle(t) {
         width: 70,
         height: 34,
         'background-color': t.ink,
-        color: '#fff',
+        color: t.onInk,
         'font-weight': 500,
       },
     },
@@ -309,7 +313,7 @@ function buildStyle(t) {
         'background-repeat': 'no-repeat',
       },
     },
-    { selector: 'node.capability.selected', style: { 'background-color': t.ink, color: '#fff' } },
+    { selector: 'node.capability.selected', style: { 'background-color': t.ink, color: t.onInk } },
     {
       // Lines run only across and down: out of the source, down a short trunk, then
       // along their own run into the target.
@@ -374,7 +378,25 @@ function classesFor(node, state) {
 
 export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, zoomLevel } = {}) {
   const tokens = readTokens();
-  const cy = window.cytoscape({
+  // On a phone the diagram sits in a scrolling page: one finger scrolls the page past
+  // it, two fingers pan and zoom the diagram. Cytoscape cancels the browser's scroll
+  // for any touch that starts on a node (stage regions included), so for one-finger
+  // touches that start on the diagram its preventDefault is made a no-op. It still
+  // sees the movement, so a swipe is never taken for a tap. Registered before
+  // Cytoscape starts, so these listeners run ahead of its own.
+  const touchPage = window.matchMedia('(max-width: 700px) and (pointer: coarse)');
+  let touchOnGraph = false;
+  const letPageScroll = (e) => {
+    if (e.type === 'touchstart') touchOnGraph = container.contains(e.target);
+    if (!touchPage.matches || !touchOnGraph) return;
+    if (e.touches.length <= 1) Object.defineProperty(e, 'preventDefault', { value: () => {} });
+    if (cy) cy.userPanningEnabled(e.touches.length > 1);
+  };
+  let cy = null;
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    window.addEventListener(type, letPageScroll, { capture: true, passive: false });
+  }
+  cy = window.cytoscape({
     container,
     style: buildStyle(tokens),
     minZoom: 0.05, // low enough for "Zoom to fit" to show the busiest journey
@@ -384,6 +406,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     autoungrabify: true, // nodes aren't draggable; the layout owns their positions
     autounselectify: true,
   });
+  const onePanMode = () => cy.userPanningEnabled(!touchPage.matches);
+  onePanMode();
+  touchPage.addEventListener('change', onePanMode);
 
   let layout = null;
   let folded = []; // stages folded in the graph as drawn
@@ -877,8 +902,29 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         if (target.pan.x + z * nb.x2 > rightEdge) target.pan.x = rightEdge - z * nb.x2;
         if (target.pan.x + z * nb.x1 < PADDING) target.pan.x = PADDING - z * nb.x1;
       }
+      target.pan.x = wholeStages(target, fresh, w);
     }
     cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: DURATION, easing: 'ease-out' });
+  }
+
+  // No stage cut by the left edge: a sliver of a stage reads as a glitch. Slide right
+  // to show it whole if the newest nodes still fit, or left to take it out of view if
+  // they stay in view; otherwise leave the view as it is. Returns the new pan.x.
+  function wholeStages(target, fresh, w) {
+    const z = target.zoom;
+    const x = (modelX) => target.pan.x + z * modelX;
+    const nb = fresh.boundingBox();
+    const cut = cy.nodes('.stage').not('.upcoming').filter((n) => {
+      const bb = n.boundingBox();
+      return x(bb.x1) < 0 && x(bb.x2) > 0;
+    })[0];
+    if (!cut) return target.pan.x;
+    const bb = cut.boundingBox();
+    const right = PADDING - x(bb.x1); // slide right by this to show it whole
+    if (x(nb.x2) + right <= w - PADDING) return target.pan.x + right;
+    const left = x(bb.x2) + 1; // slide left by this to take it out of view
+    if (x(nb.x1) - left >= PADDING) return target.pan.x - left;
+    return target.pan.x;
   }
 
   // When the deep dive opens under the graph, the canvas becomes a short band. The deep
@@ -927,8 +973,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     if (!shown && stage === undefined) return Promise.resolve(false);
     focus = { id: capabilityId, stage: stage ?? null };
     // The focused row is one question tall: about FOCUS_ROW_H at zoom 1. Zoom out only
-    // as far as the band needs, and never below BAND_ZOOM_MIN.
-    const zoom = Math.min(cy.zoom(), Math.max(BAND_ZOOM_MIN, (bandH - 24) / FOCUS_ROW_H));
+    // as far as the band needs, and never below BAND_ZOOM_MIN, even when the graph
+    // was zoomed further out than that: whatever does not fit is cropped.
+    const zoom = Math.max(BAND_ZOOM_MIN, Math.min(cy.zoom(), (bandH - 24) / FOCUS_ROW_H));
     const at = shown ? node.renderedPosition() : { x: -1, y: -1 };
     const x = at.x >= 0 && at.x <= cy.width() ? at.x : cy.width() / 2;
     const y = bandH / 2;
@@ -1030,6 +1077,10 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         anchor = { focus: stage };
         if (store.get().stageOverrides[stage] === 'open') sync(store.get(), { relayout: true });
         else store.setStageFold(stage, 'open');
+      } else if (cy.zoom() < AUTO_ZOOM_MIN) {
+        // Too far out to read the stage once it opens: open it fitted to the canvas.
+        anchor = { focus: stage };
+        store.setStageFold(stage, 'open');
       } else {
         keepInPlace(node);
         store.setStageFold(stage, 'open');
@@ -1050,6 +1101,40 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     evt.target.removeClass('hover');
     container.style.cursor = '';
   });
+
+  // Hovering a capability tile shows the first sentence of its summary under it, so a
+  // term like "Semantic layer" means something before it is opened. Mouse only; the
+  // deep dive says the same for everyone.
+  const tip = document.createElement('p');
+  tip.className = 'graph-tip';
+  tip.setAttribute('aria-hidden', 'true');
+  tip.hidden = true;
+  container.parentElement?.append(tip);
+  // A sentence ends at . ! or ? before a capital (so "etc.)" and "e.g." don't end it).
+  // A summary that opens with a question also takes the sentence that answers it.
+  const firstSentence = (text) => {
+    const m = text.match(/^(.*?[.!?])(?=\s+[A-Z(]|$)/);
+    if (!m) return text;
+    if (!m[1].endsWith('?')) return m[1];
+    return text.match(/^(.*?\?\s+.*?[.!])(?=\s+[A-Z(]|$)/)?.[1] ?? m[1];
+  };
+  function showTip(node) {
+    const capability = store.get().content.capabilities.find((c) => c.id === node.data('capabilityId'));
+    if (!capability?.summary || store.get().deepDive) return;
+    tip.textContent = firstSentence(capability.summary);
+    tip.hidden = false;
+    const bb = node.renderedBoundingBox({ includeLabels: false });
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    const left = Math.min(Math.max(bb.x1, 8), cy.width() - w - 8);
+    const below = bb.y2 + 8;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${below + h <= cy.height() - 8 ? below : Math.max(bb.y1 - h - 8, 8)}px`;
+  }
+  const hideTip = () => { tip.hidden = true; };
+  cy.on('mouseover', 'node.capability', (evt) => showTip(evt.target));
+  cy.on('mouseout', 'node.capability', hideTip);
+  cy.on('tap viewport', hideTip);
 
   fitButton?.addEventListener('click', fitAll);
 
@@ -1072,8 +1157,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   }
   zoomIn?.addEventListener('click', () => zoomBy(1.25));
   zoomOut?.addEventListener('click', () => zoomBy(0.8));
+  // Written only when the text changes, so an animated zoom does not rewrite it
+  // dozens of times (it is not a live region: nothing is announced).
   const showLevel = () => {
-    if (zoomLevel) zoomLevel.textContent = overview ? 'Stage overview' : `${Math.round(cy.zoom() * 100)}%`;
+    if (!zoomLevel) return;
+    const text = overview ? 'Stage overview' : `${Math.round(cy.zoom() * 100)}%`;
+    if (zoomLevel.textContent !== text) zoomLevel.textContent = text;
   };
   cy.on('zoom', showLevel);
   cy.on('layoutstop', showLevel);
@@ -1081,18 +1170,21 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   // Keep the canvas sized to its container (e.g. when the panel layout changes). When
   // the canvas's top edge moves (the question panel above it grows or collapses), pan
   // by the same amount, so the graph stays still on screen.
+  // With keepStill false, the graph moves with its canvas instead (the band over the
+  // deep dive keeps its height when the question panel above it opens out, so holding
+  // the graph still would crop its top).
   let lastTop = null;
-  function settle() {
+  function settle(keepStill = true) {
     const visible = container.offsetWidth > 0 && container.offsetHeight > 0;
     const top = visible ? container.getBoundingClientRect().top + window.scrollY : null;
     cy.resize();
-    if (top !== null && lastTop !== null && top !== lastTop) cy.panBy({ x: 0, y: lastTop - top });
+    if (keepStill && top !== null && lastTop !== null && top !== lastTop) cy.panBy({ x: 0, y: lastTop - top });
     lastTop = top;
     // A resize clears the canvas until the next frame's draw: draw now, so a change of
     // layout never shows an empty diagram for a frame.
     try { cy.renderer()?.render?.(); } catch { /* the next frame draws anyway */ }
   }
-  new ResizeObserver(settle).observe(container);
+  new ResizeObserver(() => settle()).observe(container);
 
   // A capability's tile on screen, or null when it is folded away, hidden, or scrolled
   // out of the canvas or the window.

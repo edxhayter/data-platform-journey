@@ -3,6 +3,7 @@
 // loops a few frames captured from the site (scripts in the browser checks make them).
 
 import { closeIcon } from './icons.js';
+import { el } from './dom.js';
 
 const SEEN_KEY = 'dataPlatformJourney.tourSeen';
 const FRAME_MS = 1400;
@@ -27,17 +28,6 @@ const STEPS = [
 
 const frameSrc = (name) => `assets/tour/${name}.webp`;
 
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === false || v == null) continue;
-    if (k === 'class') node.className = v;
-    else node.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c != null) node.append(c);
-  return node;
-}
-
 // Some browsers block storage in a third-party iframe: then the tour shows once per load.
 const storage = {
   seen() {
@@ -53,6 +43,13 @@ export function mountDialogs({ tourDialog, aboutDialog, openTour, openAbout, ret
   let step = 0;
   let frame = 0;
   let timer = null;
+  let tourOpener = null; // the control that opened the tour, if the reader asked for it
+
+  // A click on the dimmed page around a dialog closes it (the dialog's own children
+  // fill it, so only the backdrop has the dialog itself as the target).
+  for (const dialog of [aboutDialog, tourDialog]) {
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  }
 
   // About and sources
   aboutDialog.querySelector('.dialog-close').addEventListener('click', () => aboutDialog.close());
@@ -107,7 +104,8 @@ export function mountDialogs({ tourDialog, aboutDialog, openTour, openAbout, ret
     }
   }
 
-  function open() {
+  function open(opener = null) {
+    tourOpener = opener;
     step = 0;
     render();
     tourDialog.showModal();
@@ -121,7 +119,12 @@ export function mountDialogs({ tourDialog, aboutDialog, openTour, openAbout, ret
   tourDialog.addEventListener('close', () => {
     stopLoop();
     storage.markSeen();
-    returnFocus?.();
+    // Back where the reader was when they asked for it; after the first-visit tour,
+    // on the question to answer.
+    const back = tourOpener;
+    tourOpener = null;
+    if (back?.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true });
+    else returnFocus?.();
   });
   close.addEventListener('click', finish);
   skip.addEventListener('click', finish);
@@ -131,8 +134,8 @@ export function mountDialogs({ tourDialog, aboutDialog, openTour, openAbout, ret
     step += 1;
     render();
   });
-  openTour.addEventListener('click', open);
+  openTour.addEventListener('click', () => open(openTour));
 
   if (!storage.seen()) open();
-  return { openTour: open };
+  return { openTour: () => open(document.activeElement !== document.body ? document.activeElement : null) };
 }
