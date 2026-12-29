@@ -200,31 +200,39 @@ html:not(.in-frame) .mast { box-shadow: none; padding-bottom: 4px; }
 .qp-title strong { font-weight: 500; }
 .qp-title:focus { outline: none; }
 /* The actions follow the options, so the strip is as wide as its content. */
-.qp-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 48px; }
+.qp-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 40px; }
 /* Pulled out by the option padding, so each radio lines up with the headline. */
-.qp-options { display: flex; flex-wrap: wrap; gap: 6px 10px; flex: 0 1 max-content; min-width: 0; margin-left: -14px; }
+.qp-options { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; flex: 0 1 max-content; min-width: 0; margin-left: -14px; }
 .qp-option {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 18px minmax(0, max-content);
   gap: 2px 10px;
   align-items: start;
-  flex: 0 1 280px;
-  width: 280px; /* so the options' strip measures to its options, not their text */
+  align-content: start;
+  /* As wide as its own words: the label, or the description at its measure. */
+  flex: 0 1 auto;
   padding: 10px 14px;
   background: var(--panel);
   cursor: pointer;
 }
-/* No box round an option: the radio or checkbox is the control. Hover fills the
-   hit area; a chosen answer takes the navy bar the list and graph use for "chosen". */
-.qp-option:not(:has(input:checked)):hover { background: var(--ground); }
-.qp-option:has(input:checked) { box-shadow: inset 3px 0 0 var(--ink); }
+/* No box round an option: the radio or checkbox is the control and shows the
+   choice. Hover fills the hit area; a chosen answer keeps the fill. */
+.qp-option:hover, .qp-option:has(input:checked) { background: var(--ground); }
 .qp-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .qp-option input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--ink); }
 .qp-option input:focus-visible { outline: none; }
 .qp-option-text { display: contents; }
 .qp-option-label { font-weight: 500; }
-.qp-option-desc { grid-column: 2; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.qp-option-desc { grid-column: 2; max-width: 34ch; font-size: 13px; color: var(--muted); line-height: 1.4; text-wrap: pretty; }
 .qp-actions { display: flex; gap: 10px; }
+/* Wide panels: the options and the actions share one wrapping row, so Back and
+   Next follow the last option wherever it ends, and line up with the headline
+   when they start a row of their own. */
+@media (min-width: 801px) {
+  .qp-body { margin-left: -14px; gap: 6px 10px; }
+  .qp-options { display: contents; }
+  .qp-actions { margin-left: 14px; }
+}
 .qp-hint { margin: 0; }
 .qp-info-button {
   flex: none;
