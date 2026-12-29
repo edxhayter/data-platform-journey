@@ -112,8 +112,8 @@
             "meaning": "A path that carries rows from an app, through a pipe, into one table."
           },
           {
-            "term": "Offset token",
-            "meaning": "A marker sent with rows, so the app can track which rows are committed."
+            "term": "Append token",
+            "meaning": "An ID sent with rows. Callbacks return it, so the app can see which rows are stored."
           }
         ],
         "code": {
@@ -144,8 +144,8 @@
             "meaning": "A connection a producer opens to send records to one target table."
           },
           {
-            "term": "Acknowledgement",
-            "meaning": "A reply that confirms a record is stored safely."
+            "term": "Durability acknowledgement",
+            "meaning": "A reply that confirms a record is stored safely. It does not mean the record can be queried yet."
           }
         ],
         "code": {
@@ -245,11 +245,15 @@
       "terms": [
         {
           "term": "Privilege",
-          "meaning": "A right on an object, such as SELECT on a table. It is given with GRANT."
+          "meaning": "A defined level of access to an object, such as SELECT on a table. It is given with GRANT."
         },
         {
           "term": "Lineage",
-          "meaning": "The record of which tables and jobs feed a table, and what it feeds in turn."
+          "meaning": "Where data came from and where it goes: which tables and jobs feed a table, and what it feeds."
+        },
+        {
+          "term": "Tag",
+          "meaning": "A key and optional value put on a table, column or other object, so it can be found and tracked."
         }
       ],
       "tags": [
@@ -259,12 +263,12 @@
         "products": [
           "Snowflake Horizon Catalog"
         ],
-        "summary": "Snowflake Horizon Catalog is built in, and is used to find, describe and govern data inside and outside Snowflake. Masking and row access rules are enforced by the query engine itself.",
+        "summary": "Snowflake Horizon Catalog is built in. It is used to find, describe and govern data inside and outside Snowflake, with search, tags, lineage and role-based access in one place.",
         "steps": [
-          "A new table is created",
-          "A role is granted access",
-          "Policies mask columns, hide rows",
-          "The engine applies them on query",
+          "Objects live in database.schema",
+          "Tags label objects and columns",
+          "A role is granted privileges",
+          "Lineage shows what feeds what",
           "Search Snowflake Horizon Catalog"
         ],
         "links": [
@@ -277,33 +281,33 @@
         "terms": [
           {
             "term": "Role",
-            "meaning": "A named set of privileges. Users get access through the roles they hold."
+            "meaning": "An entity that holds privileges. Users get access through the roles they hold."
           },
           {
-            "term": "Masking policy",
-            "meaning": "A rule that hides a column's values unless the query runs with an allowed role."
+            "term": "Semantic view",
+            "meaning": "A schema-level object that stores business definitions (metrics, dimensions, facts) on top of tables."
           },
           {
-            "term": "Row access policy",
-            "meaning": "A rule that decides which rows each role can see in a table."
+            "term": "Universal Search",
+            "meaning": "Search in Snowsight that finds tables, views, models and other objects by their metadata, not their contents."
           }
         ],
         "code": {
           "language": "sql",
-          "text": "CREATE MASKING POLICY email_mask AS (val STRING)\n  RETURNS STRING ->\n  CASE WHEN CURRENT_ROLE() IN ('ANALYST') THEN val\n       ELSE '*****' END;\n\nALTER TABLE customers MODIFY COLUMN email\n  SET MASKING POLICY email_mask;"
+          "text": "-- Analysts can read every existing table in the schema\nGRANT SELECT ON ALL TABLES IN SCHEMA sales.public\n  TO ROLE analyst;\n\n-- What was built from this table, up to two steps away?\nSELECT distance, source_object_name, target_object_name\nFROM TABLE(SNOWFLAKE.CORE.GET_LINEAGE(\n  'sales.public.orders', 'TABLE', 'DOWNSTREAM', 2));"
         }
       },
       "databricks": {
         "products": [
           "Unity Catalog"
         ],
-        "summary": "Unity Catalog is one governance layer for data and AI. It covers access control (including row and column filters), lineage, auditing and discovery.",
+        "summary": "Unity Catalog is one governance layer for data and AI. Tables, volumes, models, functions and metric views sit in one namespace, with access control, tags, lineage and discovery.",
         "steps": [
-          "A new table is created",
-          "A group is granted access",
-          "Filters hide rows, masks columns",
-          "The engine applies them on query",
-          "Search Unity Catalog"
+          "Assets live in catalog.schema",
+          "Tags label tables and columns",
+          "A group is granted privileges",
+          "Lineage is tracked automatically",
+          "Find it all in Unity Catalog"
         ],
         "links": [
           {
@@ -315,20 +319,20 @@
         "terms": [
           {
             "term": "Catalog",
-            "meaning": "The top level of names: catalog, then schema, then table (main.sales.orders)."
+            "meaning": "The top level of the three-level namespace: catalog, then schema, then object (main.sales.orders)."
           },
           {
-            "term": "Column mask",
-            "meaning": "A function that hides a column's values unless the user is in an allowed group."
+            "term": "Metric view",
+            "meaning": "Business metric definitions stored in Unity Catalog: measures defined once, grouped by any dimension."
           },
           {
-            "term": "Row filter",
-            "meaning": "A function that decides which rows each user can see in a table."
+            "term": "Catalog Explorer",
+            "meaning": "The Databricks UI to browse, find and manage tables, models, functions and other assets in Unity Catalog."
           }
         ],
         "code": {
           "language": "sql",
-          "text": "CREATE FUNCTION email_mask(email STRING)\n  RETURN CASE WHEN is_account_group_member('analysts')\n    THEN email ELSE '*****' END;\n\nALTER TABLE customers ALTER COLUMN email\n  SET MASK email_mask;"
+          "text": "-- One grant covers every schema and table in the catalog\nGRANT USE CATALOG, USE SCHEMA, SELECT\n  ON CATALOG sales TO finance_team;\n\n-- Which tables feed this report table?\nSELECT DISTINCT source_table_full_name\nFROM system.access.table_lineage\nWHERE target_table_full_name = 'sales.reports.all_orders';"
         }
       }
     },
@@ -458,8 +462,8 @@
             "meaning": "The longest time a dynamic table may fall behind its source tables."
           },
           {
-            "term": "DOWNSTREAM lag",
-            "meaning": "A setting that refreshes a table only when the tables that read from it refresh."
+            "term": "TARGET_LAG = DOWNSTREAM",
+            "meaning": "A setting that refreshes a table only when a table that reads from it needs fresh data."
           }
         ],
         "code": {
@@ -519,6 +523,10 @@
         {
           "term": "Change data capture (CDC)",
           "meaning": "Recording each insert, update and delete so other steps can apply the same changes."
+        },
+        {
+          "term": "Slowly changing dimension (SCD)",
+          "meaning": "How a table handles changed records: type 1 overwrites old values, type 2 keeps old versions as history."
         }
       ],
       "tags": [
@@ -558,7 +566,8 @@
             "label": "Streams",
             "url": "https://docs.snowflake.com/en/user-guide/streams-intro"
           }
-        ]
+        ],
+        "note": "Streams record changes; your SQL applies them. A MERGE that updates rows in place gives SCD type 1. For SCD type 2, your SQL also keeps old versions."
       },
       "databricks": {
         "products": [
@@ -598,7 +607,8 @@
             "label": "AUTO CDC",
             "url": "https://docs.databricks.com/aws/en/ldp/cdc"
           }
-        ]
+        ],
+        "note": "AUTO CDC stores SCD type 1 by default, overwriting old values. STORED AS SCD TYPE 2 keeps each old version as a row, marked with __START_AT and __END_AT."
       }
     },
     {
@@ -661,9 +671,10 @@
         ],
         "summary": "Lakeflow Jobs run tasks (notebooks, pipelines, Python scripts, dbt and more) that can depend on each other and branch. A job starts on a schedule, when files arrive, when source tables update, continuously or by hand.",
         "steps": [
-          "Add tasks to a job",
-          "Set which tasks depend on which",
-          "Pick a schedule or trigger",
+          "Define the job in a bundle",
+          "List tasks and dependencies",
+          "Add a schedule or trigger",
+          "Deploy with the Databricks CLI",
           "Lakeflow Jobs run the graph"
         ],
         "terms": [
@@ -674,31 +685,30 @@
           {
             "term": "Trigger",
             "meaning": "The condition that starts a job, such as new files or a table update."
+          },
+          {
+            "term": "Bundle",
+            "meaning": "A project's code and settings, deployed together to a workspace as one unit."
           }
         ],
         "code": {
-          "language": "python",
-          "text": "from databricks.sdk import WorkspaceClient\nfrom databricks.sdk.service import jobs as j\nWorkspaceClient().jobs.create(\n    name=\"nightly_sales\",\n    schedule=j.CronSchedule(quartz_cron_expression=\"0 0 2 * * ?\",\n                            timezone_id=\"Europe/London\"),\n    tasks=[\n        j.Task(task_key=\"load\",\n               notebook_task=j.NotebookTask(notebook_path=\"/load\")),\n        j.Task(task_key=\"clean\",\n               depends_on=[j.TaskDependency(task_key=\"load\")],\n               notebook_task=j.NotebookTask(notebook_path=\"/clean\"))])"
+          "language": "yaml",
+          "text": "resources:\n  jobs:\n    nightly_sales:\n      tasks:\n        - task_key: load\n          notebook_task: {notebook_path: ./load.ipynb}\n        - task_key: clean\n          depends_on: [{task_key: load}]\n          notebook_task: {notebook_path: ./clean.ipynb}\n      schedule:\n        quartz_cron_expression: '0 0 2 * * ?'\n        timezone_id: Europe/London"
         },
         "links": [
           {
             "label": "Lakeflow Jobs",
             "url": "https://docs.databricks.com/aws/en/jobs/"
           }
-        ]
+        ],
+        "note": "You can also build jobs in the UI. Declarative Automation Bundles keep the job definition in YAML next to the code, ready for source control and CI/CD."
       }
     },
     {
       "id": "data-quality",
       "name": "Data quality rules",
-      "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as a pipeline writes it) and in what can happen to a bad row.",
+      "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as it is written) and in what can happen to a bad row.",
       "example": "A check finds orders with no customer ID, and the data team gets an alert before the numbers reach the finance report.",
-      "terms": [
-        {
-          "term": "Expectation",
-          "meaning": "A rule that data must meet. Data that fails the rule is recorded as a violation."
-        }
-      ],
       "tags": [
         "quality"
       ],
@@ -722,6 +732,10 @@
           {
             "term": "DMF schedule",
             "meaning": "How often the checks on a table run, for example hourly or each time the table changes."
+          },
+          {
+            "term": "Expectation",
+            "meaning": "A pass or fail rule on a DMF result, for example a blank count of 0."
           }
         ],
         "code": {
@@ -737,39 +751,40 @@
       },
       "databricks": {
         "products": [
-          "Pipeline expectations"
+          "CHECK constraints"
         ],
-        "summary": "Expectations are rules inside a Lakeflow pipeline. For each rule you choose what happens to a bad row: keep and count it, drop it, or stop the update. Data quality monitoring separately measures freshness and completeness.",
+        "summary": "CHECK and NOT NULL constraints set rules on a Delta table. A write that breaks a rule fails as a whole. Data quality monitoring separately checks freshness and completeness.",
         "steps": [
-          "A pipeline reads new rows",
-          "Pipeline expectations test rows",
-          "Bad rows: keep, drop or fail",
-          "Counts go to the event log"
+          "Add CHECK constraints to a table",
+          "A job writes new rows",
+          "Each new row is checked",
+          "A bad row fails the whole write"
         ],
         "terms": [
           {
-            "term": "Violation action",
-            "meaning": "What happens to a row that fails: keep it (warn), drop it, or stop the update (fail)."
+            "term": "CHECK constraint",
+            "meaning": "A rule on a table, such as amount > 0. A write that breaks it fails with an error."
           },
           {
-            "term": "Event log",
-            "meaning": "The pipeline's record of each update, with counts of rows that passed and failed each rule."
+            "term": "NOT NULL constraint",
+            "meaning": "A rule that a column must never hold a blank (null) value."
           }
         ],
         "code": {
           "language": "sql",
-          "text": "CREATE OR REFRESH STREAMING TABLE orders_clean (\n  CONSTRAINT has_customer\n    EXPECT (customer_id IS NOT NULL)\n    ON VIOLATION DROP ROW\n)\nAS SELECT * FROM STREAM(orders_raw);"
+          "text": "ALTER TABLE main.sales.orders\n  ALTER COLUMN customer_id SET NOT NULL;\n\nALTER TABLE main.sales.orders\n  ADD CONSTRAINT positive_amount CHECK (amount > 0);"
         },
         "links": [
           {
-            "label": "Expectations",
-            "url": "https://docs.databricks.com/aws/en/ldp/expectations"
+            "label": "Constraints",
+            "url": "https://docs.databricks.com/aws/en/tables/constraints"
           },
           {
             "label": "Data quality monitoring",
             "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-quality-monitoring"
           }
-        ]
+        ],
+        "note": "A CHECK constraint stops the whole write if one row fails. To warn about or drop single bad rows, use pipeline expectations instead."
       }
     },
     {
@@ -891,7 +906,7 @@
           },
           {
             "term": "AGENTS.md",
-            "meaning": "A file in your project that gives the CoCo command-line tool standing instructions."
+            "meaning": "A file in your project that gives CoCo standing instructions, such as coding style."
           }
         ],
         "links": [
@@ -914,12 +929,12 @@
         ],
         "terms": [
           {
-            "term": "Instructions",
+            "term": "Custom instructions",
             "meaning": "User or workspace guidance that Genie Code follows in its answers."
           },
           {
-            "term": "Lineage",
-            "meaning": "Unity Catalog's record of which tables and code feed each table."
+            "term": "Agent mode",
+            "meaning": "A Genie Code mode that plans a task of several steps, runs code and fixes errors."
           }
         ],
         "links": [
@@ -1025,7 +1040,7 @@
       "example": "On Tuesday someone deletes last month's orders by mistake; the team looks at the table as it was on Monday and restores it.",
       "terms": [
         {
-          "term": "Retention period",
+          "term": "Data retention",
           "meaning": "How long past versions of data are kept, so you can go back to them."
         }
       ],
@@ -1062,8 +1077,8 @@
             "meaning": "The unique ID of a statement. BEFORE uses it to show data just before that statement ran."
           },
           {
-            "term": "DATA_RETENTION_TIME_IN_DAYS",
-            "meaning": "The setting that controls how many days of Time Travel a table keeps."
+            "term": "Standard retention period",
+            "meaning": "The default Time Travel period of 1 day, which every Snowflake account has."
           }
         ],
         "code": {
@@ -1120,11 +1135,7 @@
       "terms": [
         {
           "term": "Clone",
-          "meaning": "A new table that starts out sharing its data with the original table."
-        },
-        {
-          "term": "Metadata",
-          "meaning": "Data about data, such as which files make up a table."
+          "meaning": "A copy of a table, made with one CLONE command."
         }
       ],
       "tags": [
@@ -1294,8 +1305,8 @@
         ],
         "terms": [
           {
-            "term": "App",
-            "meaning": "A Streamlit app stored as a Snowflake object, with its Python code and settings."
+            "term": "Streamlit app",
+            "meaning": "A Snowflake object that holds the app's Python code and settings."
           },
           {
             "term": "Owner's rights",
@@ -1425,7 +1436,7 @@
       "terms": [
         {
           "term": "Verified answer",
-          "meaning": "A question and answer the data team has checked, reused when someone asks the same thing."
+          "meaning": "An answer that uses SQL the data team has checked, given when a question matches it."
         }
       ],
       "tags": [
@@ -1545,15 +1556,15 @@
         ],
         "summary": "Databricks Apps hosts apps on serverless compute, built in Python (Streamlit, Dash, Gradio) or JavaScript (React, Angular, Svelte, Express). An app runs as itself or as the signed-in user, with Unity Catalog rules applied.",
         "steps": [
-          "Write it in Python or JavaScript",
+          "Write it in Python or Node.js",
           "Databricks Apps runs it",
           "It runs as app or as user",
           "Users get CAN USE permission"
         ],
         "terms": [
           {
-            "term": "App service principal",
-            "meaning": "An identity Databricks creates for each app. All users share its permissions."
+            "term": "App authorization",
+            "meaning": "The app acts as its own service principal. All users share its permissions."
           },
           {
             "term": "User authorization",
@@ -1607,8 +1618,8 @@
             "meaning": "A Postgres database server on its own machine, managed by Snowflake."
           },
           {
-            "term": "Compute family",
-            "meaning": "The machine size the instance runs on, chosen when you create it."
+            "term": "Instance size",
+            "meaning": "The machine tier and size, such as Standard or Burstable, chosen when you create it."
           }
         ],
         "links": [
