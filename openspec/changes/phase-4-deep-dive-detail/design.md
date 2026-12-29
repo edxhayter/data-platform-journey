@@ -21,7 +21,7 @@ After phase 3 and the design tidy-up, the deep dive fills the full width under a
 ## Decisions
 
 ### 1. New sections reuse the comparison grid
-Steps and code are platform-specific, so they are new rows in the existing comparison grid: Product, How it works, **Step by step**, Note, **In code**, Docs. A row appears only when at least one platform has it, as the Note row does today. This reuses the grid's alignment across platforms on large screens and its stacking, with a platform name on each cell, below 1000 px, so the new content needs no layout of its own.
+Steps and code are platform-specific, so they are new rows in the existing comparison grid: Product, How it works, **Step by step**, Note, **Platform terms**, **In code**, Docs. A row appears only when at least one platform has it, as the Note row does today. This reuses the grid's alignment across platforms on large screens and its stacking, with a platform name on each cell, below 1000 px, so the new content needs no layout of its own.
 
 Key terms that both platforms use are about the capability, so they go in the left column after "Why you're seeing this", where the empty space is on large screens. In the markup they come after the comparison, so when the panel stacks (iframe, phone) the comparison is read first and the terms follow as reference.
 
