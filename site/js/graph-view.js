@@ -894,6 +894,18 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
   }
 
+  // The stage a capability's tile sits in when nothing is folded: its name, null when
+  // the journey has no stages, or undefined when the tile is not in the journey at all.
+  function stageOfCapability(capabilityId) {
+    const state = store.get();
+    const { nodes } = buildGraph(state.content, state.journey, { upcoming: !overview });
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    let n = byId.get(`c:${capabilityId}`);
+    if (!n) return undefined;
+    while (n && n.type !== 'stage') n = byId.get(n.parent);
+    return n ? n.stage : null;
+  }
+
   // Focus mode. Called as the deep dive opens under the graph, whose top edge will be
   // at window y `bottom`: the capability's stage narrows to the path to it, every
   // other stage folds, and the tile comes to the middle of the band left above the
@@ -906,23 +918,27 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const node = cy.getElementById(`c:${capabilityId}`);
     const rect = container.getBoundingClientRect();
     const bandH = bottom - rect.top;
-    if (overview || node.empty() || !node.visible() || bandH < 60 || bottom >= rect.bottom - 1) {
-      return Promise.resolve(false);
-    }
-    focus = { id: capabilityId, stage: node.ancestors('.stage').data('stage') ?? null };
+    if (overview || bandH < 60 || bottom >= rect.bottom - 1) return Promise.resolve(false);
+    // The tile may be out of sight inside a folded stage (opened from the list, or
+    // its stage folded while the reader went on): focus mode unfolds that stage, so
+    // find the stage from the unfolded graph and bring the tile in once it is laid out.
+    const shown = node.nonempty() && node.visible();
+    const stage = shown ? node.ancestors('.stage').data('stage') : stageOfCapability(capabilityId);
+    if (!shown && stage === undefined) return Promise.resolve(false);
+    focus = { id: capabilityId, stage: stage ?? null };
     // The focused row is one question tall: about FOCUS_ROW_H at zoom 1. Zoom out only
     // as far as the band needs, and never below BAND_ZOOM_MIN.
     const zoom = Math.min(cy.zoom(), Math.max(BAND_ZOOM_MIN, (bandH - 24) / FOCUS_ROW_H));
-    const at = node.renderedPosition();
+    const at = shown ? node.renderedPosition() : { x: -1, y: -1 };
     const x = at.x >= 0 && at.x <= cy.width() ? at.x : cy.width() / 2;
     const y = bandH / 2;
-    const still = zoom === cy.zoom() && Math.abs(at.y - y) < 4 && x === at.x;
+    const still = shown && zoom === cy.zoom() && Math.abs(at.y - y) < 4 && x === at.x;
     return new Promise((resolve) => {
       let settled = false;
       const done = () => {
         if (!settled) { settled = true; resolve(!still); }
       };
-      viewTarget = { pin: node.id(), x, y, zoom, done, duration: FOCUS_MS };
+      viewTarget = { pin: `c:${capabilityId}`, x, y, zoom, done, duration: FOCUS_MS };
       sync(store.get(), { relayout: true });
       if (still) { settled = true; resolve(false); }
       // Another animation can stop this one before it completes: never hold the panel.
