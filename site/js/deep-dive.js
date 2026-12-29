@@ -86,7 +86,7 @@ function renderSteps(entry) {
 }
 
 // Code never wraps: a long line scrolls inside its own block, never the page.
-const LANGUAGE_NAMES = { sql: 'SQL', python: 'Python' };
+const LANGUAGE_NAMES = { sql: 'SQL', python: 'Python', yaml: 'YAML' };
 function renderCode(entry, platformName) {
   const language = LANGUAGE_NAMES[entry.code.language] ?? entry.code.language;
   return el('div', { class: 'dd-code' },

@@ -48,14 +48,14 @@ A platform entry MAY have steps. When present, they SHALL be three to five non-e
 - **THEN** the content check reports an error naming that capability
 
 ### Requirement: Platform entries may show code
-A platform entry MAY have code. When present, it SHALL have a language ("sql" or "python") and text of at most 12 lines, each at most 72 characters, with no tab characters. When a capability has entries for both platforms and one has code, the other SHALL have code too.
+A platform entry MAY have code. When present, it SHALL have a language ("sql", "python" or "yaml") and text of at most 12 lines, each at most 72 characters, with no tab characters. When a capability has entries for both platforms and one has code, the other SHALL have code too.
 
 #### Scenario: Valid code
 - **WHEN** the Databricks entry for "File loading" has Python code of 8 lines, each under 72 characters, and the Snowflake entry has SQL code
 - **THEN** the content check accepts them
 
 #### Scenario: Code out of bounds
-- **WHEN** a platform entry's code has 13 lines, or a line of 73 characters, or a tab, or a language other than "sql" or "python"
+- **WHEN** a platform entry's code has 13 lines, or a line of 73 characters, or a tab, or a language other than "sql", "python" or "yaml"
 - **THEN** the content check reports an error naming that capability and platform
 
 #### Scenario: Code on one side only

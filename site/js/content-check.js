@@ -12,7 +12,7 @@ const MAX_EXAMPLE_WORDS = 30;
 const TERMS = { min: 1, max: 4, termChars: 32, meaningWords: 20 }; // shared by both platforms
 const PLATFORM_TERMS = { ...TERMS, max: 3 }; // one platform's own words
 const STEPS = { min: 3, max: 5, chars: 32 };
-const CODE = { languages: ['sql', 'python'], lines: 12, lineChars: 72 };
+const CODE = { languages: ['sql', 'python', 'yaml'], lines: 12, lineChars: 72 };
 // The example describes the capability, never a platform.
 const PLATFORM_NAMES = /\b(snowflake|databricks)\b/i;
 
@@ -293,7 +293,7 @@ function checkCode(code, where, problems) {
     problems.push(`${where}: code must be an object with "language" and "text" if present.`);
     return;
   }
-  if (!CODE.languages.includes(code.language)) problems.push(`${where}: code language must be "sql" or "python".`);
+  if (!CODE.languages.includes(code.language)) problems.push(`${where}: code language must be "sql", "python" or "yaml".`);
   if (!isNonEmptyString(code.text)) {
     problems.push(`${where}: code text must be a non-empty string.`);
     return;

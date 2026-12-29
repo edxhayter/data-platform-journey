@@ -478,3 +478,10 @@ test('platform terms on one platform only are allowed', () => {
   c.capabilities[0].snowflake.terms = termList(1);
   assert.deepEqual(checkContent(c), []);
 });
+
+test('YAML code is allowed', () => {
+  const c = validContent();
+  c.capabilities[0].snowflake.code = codeOf(2);
+  c.capabilities[0].databricks.code = { language: 'yaml', text: 'resources:\n  jobs:\n    nightly: {}' };
+  assert.deepEqual(checkContent(c), []);
+});

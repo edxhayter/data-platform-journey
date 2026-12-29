@@ -36,7 +36,7 @@ Side by side, each platform's column sits on a faint tint of its colour (`--sf-t
 A row of three to five square boxes joined by plain lines, no arrowheads, as the graph's edges are. Boxes are white on the column's tint; a step that names one of that platform's products (from `products`) is navy with white text, so the product stands out where it acts. When the cell's space is narrower than 480 px (a container query), the row becomes a column with vertical lines. The boxes are hidden from screen readers, which hear an ordered list of the steps instead.
 
 ### 3. In code
-A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, white on the column's tint with no border, labelled with its language (SQL or Python) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters: that fits a platform column at 2560 px without scrolling; at 1440 px and below, lines over about 55 characters scroll inside the block.
+A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, white on the column's tint with no border, labelled with its language (SQL, Python or YAML: YAML for configuration-as-code such as Databricks bundles) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters: that fits a platform column at 2560 px without scrolling; at 1440 px and below, lines over about 55 characters scroll inside the block.
 
 ### 4. Key terms
 Terms split by owner: words both platforms use (schema evolution) go under "Key terms" with the capability; a platform's own words (Snowflake's stage, Databricks' volume) go in a "Platform terms" row of the comparison, after Note, in that platform's column. Each is a definition list: each term in medium weight, its meaning under it in the body size. Two to five terms; the left column has room for them on large screens and they stack in reading order elsewhere.
@@ -49,7 +49,7 @@ Terms split by owner: words both platforms use (schema evolution) go under "Key 
 | `terms` | capability | no | terms both platforms use: 1–4 items of `{ term, meaning }`; term ≤ 32 characters; meaning ≤ 20 words |
 | `terms` | platform entry | no | that platform's own terms: 1–3 items, same limits; need not come in pairs |
 | `steps` | platform entry | no | 3–5 non-empty strings, each ≤ 32 characters |
-| `code` | platform entry | no | `{ language: "sql" or "python", text }`; ≤ 12 lines; each line ≤ 72 characters; no tabs |
+| `code` | platform entry | no | `{ language: "sql", "python" or "yaml", text }`; ≤ 12 lines; each line ≤ 72 characters; no tabs |
 
 When a capability has entries for both platforms, `steps` and `code` come in pairs: if one platform's entry has it, the other's must too. Half a row would read as one platform lacking something, which is a ranking by layout.
 
