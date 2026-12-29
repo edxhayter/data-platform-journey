@@ -571,11 +571,11 @@
       },
       "databricks": {
         "products": [
-          "Delta change data feed"
+          "Change data feed"
         ],
         "summary": "Change data feed labels each changed row as an insert, update or delete, so later steps read only what changed. In Lakeflow pipelines, AUTO CDC applies incoming changes to a table, overwriting old values or keeping their history.",
         "steps": [
-          "Delta change data feed is on",
+          "Change data feed is automatic",
           "Each commit logs row changes",
           "Read changes from a version",
           "Rows carry a change type"
@@ -590,13 +590,13 @@
             "meaning": "A numbered snapshot of a Delta table, made by each change to it."
           },
           {
-            "term": "AUTO CDC",
-            "meaning": "A Lakeflow pipelines statement that applies incoming changes to a target table."
+            "term": "Row tracking",
+            "meaning": "A Delta table feature that automatic change data feed needs; on by default for new managed tables."
           }
         ],
         "code": {
           "language": "sql",
-          "text": "ALTER TABLE customers\n  SET TBLPROPERTIES (delta.enableChangeDataFeed = true);\n\nINSERT INTO customer_changes\n  SELECT id, name, _change_type, _commit_version\n  FROM table_changes('customers', 5);"
+          "text": "-- Automatic change data feed: no table setting needed\nINSERT INTO customer_changes\n  SELECT id, name, _change_type, _commit_version\n  FROM table_changes('customers', 5);"
         },
         "links": [
           {

@@ -476,3 +476,12 @@ Every term was checked against a page fetched today (2026-12-29). JSON changes 4
     They are enabled per database.
 - Validator: apply-rev.mjs only handles steps/terms/code/note. I checked the steps with it
   ("Content check passed"). I checked products by hand: the highlighted step contains "Task history".
+
+---
+
+## Change tracking: automatic change data feed (owner decision, 2026-12-29)
+
+Databricks now moved from legacy change data feed (`delta.enableChangeDataFeed = true` per table) to automatic change data feed, which "doesn't require individual table configuration" and needs a Unity Catalog table with row tracking (on by default for new managed Delta tables). Same `table_changes()` API. Product label is now "Change data feed" (doc title: "Use change data feed on Databricks"). Term "AUTO CDC" dropped (explained in the write-up and note); "Row tracking" added.
+Sources: https://docs.databricks.com/aws/en/tables/features/change-data-feed, https://docs.databricks.com/aws/en/delta/row-tracking
+
+Deploy as code as its own capability: owner decided to skip it.
