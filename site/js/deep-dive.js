@@ -70,15 +70,20 @@ function stageOf(state, capabilityId) {
  *                    panel collapses to its headline beside it on wide screens)
  *   questionPanel    clicking it while collapsed opens it out again
  *   returnFocus()    where focus goes on close when the opener is gone
+ *   canFold()        whether the question panel may fold while the panel is open
+ *   onLanded(id)     called once the panel has finished growing into place
  */
 export function mountDeepDive(root, store, {
   originRect = () => null, fallbackRect = () => null, settle = () => {},
-  layoutRoot = null, questionPanel = null, returnFocus = () => {},
+  layoutRoot = null, questionPanel = null, returnFocus = () => {}, canFold = () => true,
+  onLanded = () => {},
 } = {}) {
   let opener = null; // the element that had focus when the panel opened
 
+  // Folding the question panel moves whatever is below it. The graph pans to stay
+  // still; the list cannot, so the panel folds only when the diagram is shown.
   function setLayout(open) {
-    layoutRoot?.classList.toggle('dd-open', open);
+    layoutRoot?.classList.toggle('dd-open', open && canFold());
     questionPanel?.classList.remove('is-expanded');
     settle();
   }
@@ -100,6 +105,7 @@ export function mountDeepDive(root, store, {
       return;
     }
     const panelRect = root.getBoundingClientRect();
+    layoutRoot?.classList.remove('dd-entering');
     root.hidden = true;
     root.replaceChildren();
     settle();
@@ -167,14 +173,23 @@ export function mountDeepDive(root, store, {
     if (opening || state.deepDive !== prev?.deepDive) root.scrollTop = 0;
     if (!opening) return;
 
-    // Measure the tile before the layout changes; the graph keeps it in place after.
-    const origin = originRect(capability.id) ?? fallbackRect();
+    // Measure the tile before the layout changes (the graph keeps it in place, but the
+    // narrower canvas may hide it), and again after (a list item rewraps).
+    const before = originRect(capability.id);
     const active = document.activeElement;
     opener = active && active !== document.body ? active : null;
     root.hidden = false;
+    // While the panel grows it lies over the view, which keeps its width; the view
+    // narrows only once the panel covers that strip, so nothing is cut short early.
+    layoutRoot?.classList.add('dd-entering');
     setLayout(true);
     root.scrollTop = 0;
-    animateOpen(root, origin);
+    const origin = originRect(capability.id) ?? before ?? fallbackRect();
+    animateOpen(root, origin).then(() => {
+      layoutRoot?.classList.remove('dd-entering');
+      settle();
+      onLanded(capability.id);
+    });
     closeButton.focus({ preventScroll: true });
   }
 

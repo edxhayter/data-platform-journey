@@ -34,6 +34,24 @@ function mountFullScreenLink(link, store) {
   link.hidden = false;
 }
 
+/**
+ * In a mid-width blog iframe the footer's links move up into the title bar, so the
+ * footer keeps to one line and the diagram keeps its height.
+ */
+function mountFootLinks() {
+  const links = document.querySelector('.foot-links');
+  const foot = links?.parentElement;
+  const tools = document.querySelector('.mast-tools');
+  if (!links || !tools || !inFrame()) return;
+  const mq = window.matchMedia('(min-width: 701px) and (max-width: 900px)');
+  const place = () => {
+    if (mq.matches) tools.insertBefore(links, tools.querySelector('.view-switch'));
+    else foot.append(links);
+  };
+  mq.addEventListener('change', place);
+  place();
+}
+
 function showError(message, detail) {
   const app = document.querySelector('.app');
   app.replaceChildren();
@@ -109,16 +127,26 @@ async function main() {
     settle: () => graph.settle(),
     layoutRoot: document.querySelector('.app'),
     questionPanel: document.getElementById('question-panel'),
+    canFold: () => listPanel.hidden,
+    onLanded: (id) => graph.revealCapability(id),
     returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
   });
   mountJourneyList(document.getElementById('panel-list'), store);
   mountViewSwitch({
     tabs: { diagram: document.getElementById('tab-diagram'), list: document.getElementById('tab-list') },
     panels: { diagram: document.getElementById('panel-diagram'), list: document.getElementById('panel-list') },
-    onShow: (name) => { if (name === 'diagram') graph.show(); },
+    onShow: (name) => {
+      if (name !== 'diagram') return;
+      graph.show();
+      // On a phone the diagram sits below the questions: bring it into view.
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        diagramPanel.closest('.view-area').scrollIntoView({ block: 'start' });
+      }
+    },
   });
 
   mountFullScreenLink(document.getElementById('full-screen-link'), store);
+  mountFootLinks();
 
   mountDialogs({
     tourDialog: document.getElementById('tour-dialog'),

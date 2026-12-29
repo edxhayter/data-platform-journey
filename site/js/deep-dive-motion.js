@@ -12,6 +12,10 @@ const CLOSE_MS = 260;
 export const FADE_MS = 160;
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.4, 0, 0.2, 1)';
+// In flight the surface carries a soft shadow, so it keeps an edge over the white
+// canvas; it has none on the tile and the panel's own shadow at the panel.
+const FLIGHT_SHADOW = '0 8px 28px rgba(38, 43, 58, 0.16)';
+const PANEL_SHADOW = '0 1px 2px rgba(38, 43, 58, 0.05), 0 6px 24px rgba(38, 43, 58, 0.06)';
 
 let ghost = null;
 let running = [];
@@ -55,35 +59,38 @@ function hideGhost() {
   if (ghost) ghost.style.display = 'none';
 }
 
-/** Grow the panel out of `origin` (a rect on screen, or null). */
+/** Grow the panel out of `origin` (a rect on screen, or null). Resolves when it has landed. */
 export function animateOpen(panel, origin) {
   const from = currentGhostRect() ?? origin;
   stopAll();
   if (reducedMotion() || !from) {
     hideGhost();
-    running.push(panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'linear' }));
-    return;
+    const fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'linear' });
+    running.push(fade);
+    return fade.finished.then(() => {}, () => {});
   }
   const to = panel.getBoundingClientRect();
   const g = ghostEl(panel);
   place(g, to);
   g.style.display = 'block';
-  // The surface lifts off the tile (a quick fade in) and grows into the panel.
+  // The surface lifts off the tile (a 34 ms fade in, so the tile is never blanked)
+  // and grows into the panel.
   const grow = g.animate(
     [
-      { transform: transformFrom(from, to), opacity: 0 },
-      { opacity: 1, offset: 0.15 },
-      { transform: 'none', opacity: 1 },
+      { transform: transformFrom(from, to), opacity: 0, boxShadow: 'none' },
+      { opacity: 1, offset: 0.1 },
+      { boxShadow: FLIGHT_SHADOW, offset: 0.5 },
+      { transform: 'none', opacity: 1, boxShadow: PANEL_SHADOW },
     ],
     { duration: OPEN_MS, easing: EASE },
   );
-  // The panel's own content arrives as the surface lands.
+  // The panel's own content arrives as the surface settles, with no empty card between.
   const reveal = panel.animate(
-    [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }],
+    [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.85 }, { opacity: 1 }],
     { duration: OPEN_MS, easing: 'linear' },
   );
   running.push(grow, reveal);
-  grow.finished.then(hideGhost, () => {});
+  return grow.finished.then(hideGhost, () => {});
 }
 
 /**
@@ -105,9 +112,9 @@ export function animateClose(panel, panelRect, target, fallback) {
   }
   const into = target ?? fallback;
   if (!into) { hideGhost(); return Promise.resolve(); }
-  // Towards the graph: end as a small square at its middle, fading out.
+  // Towards the graph: end as a smaller rect at its middle, fading out.
   const end = target ? into : {
-    left: into.left + into.width / 2 - 24, top: into.top + into.height / 2 - 24, width: 48, height: 48,
+    left: into.left + into.width * 0.35, top: into.top + into.height * 0.35, width: into.width * 0.3, height: into.height * 0.3,
   };
   place(g, end);
   g.style.display = 'block';
@@ -115,9 +122,10 @@ export function animateClose(panel, panelRect, target, fallback) {
   // towards the graph, it fades all the way.
   const shrink = g.animate(
     [
-      { transform: transformFrom(from, end), opacity: 1 },
+      { transform: transformFrom(from, end), opacity: 1, boxShadow: 'none' },
+      { boxShadow: FLIGHT_SHADOW, offset: 0.4 },
       { opacity: target ? 1 : 0.6, offset: 0.7 },
-      { transform: 'none', opacity: 0 },
+      { transform: 'none', opacity: 0, boxShadow: 'none' },
     ],
     { duration: CLOSE_MS, easing: EASE_IN_OUT },
   );

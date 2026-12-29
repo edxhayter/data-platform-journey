@@ -3,7 +3,6 @@
 import { buildGraph, nextQuestion, stageNodeId } from './engine.js';
 
 import { overviewGrid } from './overview-layout.js';
-import { OPEN_MS, reducedMotion } from './deep-dive-motion.js';
 
 // Colours and the font come from the CSS tokens in styles.css (design Decision 1),
 // read once when the graph starts.
@@ -51,6 +50,8 @@ const SET_GAP = 28; // space between stacked answer sets
 const SKIP_SLOT = 36; // room kept on the centre line for an answer that goes straight on
 const TAXI_TURN = 22; // how far after its source an edge turns // below this, follow the newest nodes instead of fitting everything
 const PADDING = 30;
+const STAGE_PAD = 32; // room inside a stage region; its top strip holds the name and count
+const STAGE_INSET = 16; // where the name and count sit in from the region's sides
 
 // Below this zoom, node text is under about 6 px on screen. Zooming out past it
 // collapses the graph into the stage overview; zooming back in past OVERVIEW_EXIT
@@ -97,6 +98,47 @@ function tileImage(t, name, count, size, large) {
   return url;
 }
 
+// Text measured in the page's font, for labels Cytoscape cannot place by itself.
+let measureCtx = null;
+function textWidth(text, font) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  measureCtx.font = font;
+  return measureCtx.measureText(text).width;
+}
+
+// Lines a label wraps to at a given width (greedy, by words, as Cytoscape wraps).
+function lineCount(text, font, maxWidth) {
+  let lines = 1;
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && textWidth(next, font) > maxWidth) { lines += 1; line = word; } else line = next;
+  }
+  return lines;
+}
+
+// A stage's count ("2 capabilities", "answering now"), set muted at the right of the
+// region's top strip, opposite its name. Drawn at 3x as an image, like the tiles.
+const COUNT_SIZE = { w: 220, h: STAGE_PAD };
+const countCache = new Map();
+function countImage(t, text) {
+  if (countCache.has(text)) return countCache.get(text);
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = COUNT_SIZE.w * scale;
+  canvas.height = COUNT_SIZE.h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.font = `400 13px ${t.font}`;
+  ctx.fillStyle = t.muted;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, COUNT_SIZE.w - STAGE_INSET, 22);
+  const url = canvas.toDataURL('image/png');
+  countCache.set(text, url);
+  return url;
+}
+
 // The navy bar down a capability's left edge (Cytoscape has no per-side border).
 const leftBar = (color) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8"><rect width="4" height="8" fill="${color}"/></svg>`);
@@ -133,7 +175,8 @@ function buildStyle(t) {
       selector: 'node.question',
       style: {
         width: 210,
-        height: 58,
+        // A question that wraps to three lines gets the room for them.
+        height: (ele) => (lineCount(ele.data('label') ?? '', `400 14px ${t.font}`, 190) > 2 ? 76 : 58),
         'text-max-width': 190,
         'background-color': t.ink,
         color: '#fff',
@@ -152,15 +195,25 @@ function buildStyle(t) {
     },
     {
       // An open lifecycle stage: a pale region behind its questions and capabilities
-      // (white tiles on it, as white panels sit on the page), headed by its name and count.
+      // (white tiles on it, as white panels sit on the page). Its top strip carries
+      // the name at the left and the count, muted, at the right.
       selector: 'node.stage',
       style: {
         'background-color': t.stageFill,
-        padding: 22,
-        label: (ele) => `${ele.data('label')}   \u00b7   ${ele.data('answering') ? 'answering now' : capabilityCount(ele.data('openCount') ?? 0)}`,
+        padding: STAGE_PAD,
+        label: 'data(label)',
         'text-valign': 'top',
         'text-halign': 'center',
-        'text-margin-y': -10,
+        'text-margin-y': 27,
+        // Set after each layout, so the name starts at the region's left inset.
+        'text-margin-x': (ele) => ele.data('labelShift') ?? 0,
+        'background-image': (ele) => countImage(t, ele.data('answering') ? 'answering now' : capabilityCount(ele.data('openCount') ?? 0)),
+        'background-width': COUNT_SIZE.w,
+        'background-height': COUNT_SIZE.h,
+        'background-position-x': '100%',
+        'background-position-y': '0%',
+        'background-fit': 'none',
+        'background-repeat': 'no-repeat',
         'text-events': 'yes', // the title can be clicked
         'font-size': 15,
         'font-weight': 500,
@@ -174,6 +227,7 @@ function buildStyle(t) {
         height: FOLDED_SIZE.h,
         padding: 0,
         label: '',
+        'background-position-x': '0%',
         'background-color': t.stageFill,
         'background-image': (ele) => tileImage(t, ele.data('label'), ele.data('capabilityCount') ?? 0, FOLDED_SIZE, false),
         'background-width': '100%',
@@ -560,6 +614,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     closeStageGaps();
     centreAnswerLabels();
     const after = new Map(cy.nodes().filter((n) => !n.isParent()).map((n) => [n.id(), { ...n.position() }]));
+    placeStageNames();
     cy.edges('.wrap').removeClass('wrap');
     if (overview) wrapOverview(after);
     cy.nodes().forEach((n) => { if (!n.isParent() && before.has(n.id())) n.position(before.get(n.id())); });
@@ -609,6 +664,17 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         }
         top += it.h + SET_GAP;
       }
+    });
+  }
+
+  // Cytoscape centres a stage's label: shift it so the name starts at the region's
+  // left inset. Measured at the final positions, before the move animates.
+  function placeStageNames() {
+    const font = `500 15px ${tokens.font}`;
+    cy.nodes('.stage').forEach((n) => {
+      if (n.data('folded')) return;
+      const w = n.boundingBox({ includeLabels: false }).w;
+      n.data('labelShift', -w / 2 + textWidth(n.data('label'), font) / 2 + STAGE_INSET);
     });
   }
 
@@ -686,11 +752,15 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       return;
     }
 
+    // A short journey sits towards the left, where it grows from, rather than
+    // centred in an empty canvas; it reaches the centre as it fills the width.
+    const lead = Math.max(PADDING, w * 0.06);
     const viewportFor = (eles) => {
       const bb = eles.boundingBox();
       let zoom = Math.min((w - 2 * PADDING) / bb.w, (h - 2 * PADDING) / bb.h);
       zoom = Math.min(zoom, AUTO_ZOOM_MAX);
-      return { zoom, pan: { x: w / 2 - zoom * (bb.x1 + bb.w / 2), y: h / 2 - zoom * (bb.y1 + bb.h / 2) } };
+      const left = Math.min((w - zoom * bb.w) / 2, lead);
+      return { zoom, pan: { x: left - zoom * bb.x1, y: h / 2 - zoom * (bb.y1 + bb.h / 2) } };
     };
 
     let target = viewportFor(cy.elements());
@@ -721,20 +791,17 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: DURATION, easing: 'ease-out' });
   }
 
-  // When the deep dive opens beside the graph, the canvas narrows: once the panel has
-  // grown into place (never while it moves), bring the chosen capability back into
-  // view if it is now outside the canvas.
-  function keepSelectedInView(capabilityId) {
-    if (!capabilityId) return;
-    setTimeout(() => requestAnimationFrame(() => {
-      if (store.get().deepDive !== capabilityId) return;
-      cy.resize();
-      const node = cy.getElementById(`c:${capabilityId}`);
-      if (node.empty() || !container.offsetWidth) return;
-      const bb = node.renderedBoundingBox();
-      const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
-      if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
-    }), reducedMotion() ? 0 : OPEN_MS);
+  // When the deep dive opens beside the graph, the canvas narrows. The deep dive calls
+  // this once it has landed (never while it moves): bring the chosen capability back
+  // into view if the narrower canvas has cut it off.
+  function revealCapability(capabilityId) {
+    if (!capabilityId || store.get().deepDive !== capabilityId) return;
+    cy.resize();
+    const node = cy.getElementById(`c:${capabilityId}`);
+    if (node.empty() || !container.offsetWidth) return;
+    const bb = node.renderedBoundingBox();
+    const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
+    if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
   }
 
   // Fit the whole graph. If it would be too small to read, show the stage overview instead.
@@ -775,7 +842,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         keepInPlace(node);
         store.setStageFold(stage, 'open');
       }
-    } else if (evt.position.y < node.boundingBox({ includeLabels: false }).y1) {
+    } else if (evt.position.y < node.boundingBox({ includeLabels: false }).y1 + STAGE_PAD) {
       if (protectedStages(store.get()).has(stage)) return;
       keepInPlace(node);
       store.setStageFold(stage, 'folded');
@@ -853,7 +920,6 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       overview = false;
       sync(state, { relayout: false });
     } else if (state.deepDive !== prev.deepDive) {
-      keepSelectedInView(state.deepDive);
       // Only classes change: no layout needed.
       cy.nodes().forEach((ele) => {
         const n = ele.data();
@@ -872,5 +938,5 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     sync(store.get(), { relayout: true });
   }
 
-  return { cy, fitAll, show, settle, capabilityRect };
+  return { cy, fitAll, show, settle, capabilityRect, revealCapability };
 }
