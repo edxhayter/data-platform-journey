@@ -54,11 +54,15 @@ A footer below the graph SHALL say that the features are as of end of 2026, and 
 - **THEN** the footer reads that features are as of end of 2026 and that the guide is not affiliated with or endorsed by Snowflake or Databricks
 
 ### Requirement: Standalone page frame
-When the site is opened directly, not in an iframe, the page SHALL also show a one-sentence introduction to what the tool does. Inside an iframe it SHALL NOT be shown. The page SHALL NOT have a byline. The note on how the tool works, where its facts come from and the trademark notice SHALL be in an "About and sources" dialog, opened from a link in the footer, so the page does not need to scroll.
+When the site is opened directly, not in an iframe, the page SHALL also show a one-sentence introduction to what the tool does until the first question is answered; once a question is answered it SHALL be hidden, and Start over SHALL show it again. Inside an iframe it SHALL NOT be shown. The page SHALL NOT have a byline. The note on how the tool works, where its facts come from and the trademark notice SHALL be in an "About and sources" dialog, opened from a link in the footer, so the page does not need to scroll.
 
 #### Scenario: Opened directly
 - **WHEN** the site is opened directly
 - **THEN** the introduction is shown above the tool, with no byline
+
+#### Scenario: Journey started
+- **WHEN** the user answers the first question on the page opened directly
+- **THEN** the introduction is hidden, and it shows again after Start over
 
 #### Scenario: Inside an iframe
 - **WHEN** the site is shown inside an iframe
