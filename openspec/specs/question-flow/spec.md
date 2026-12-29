@@ -105,11 +105,15 @@ If the user goes on from an earlier question with a different choice, every answ
 - **THEN** the later answers are kept and the journey is unchanged
 
 ### Requirement: Start over clears the journey
-"Start over" SHALL clear all answers and tags, and SHALL return the journey to its starting state.
+"Start over" SHALL clear all answers and tags, and SHALL return the journey to its starting state. For six seconds afterwards, until the user answers again, the panel SHALL say "Answers cleared." and offer "Undo", which brings the cleared journey back.
 
 #### Scenario: Restart part way through
 - **WHEN** the user has answered three questions and chooses "Start over"
 - **THEN** all answers and tags are cleared and the question panel shows the first eligible question
+
+#### Scenario: Undo Start over
+- **WHEN** the user has chosen "Start over" and, within six seconds and before answering again, chooses "Undo" beside "Answers cleared."
+- **THEN** the answers, and the user's own stage folds, are back as they were before "Start over"
 
 ### Requirement: Question panel shows where the reader is
 Above the question, the panel SHALL show the question's number, its stage, a progress strip with one mark per lifecycle stage, and whether to choose one answer or all that apply. In the strip, stages before the current one SHALL be marked done, the current stage SHALL be marked as current, and later stages SHALL be marked as not reached. The strip SHALL have a text equivalent for screen readers.

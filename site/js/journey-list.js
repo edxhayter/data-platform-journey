@@ -38,6 +38,7 @@ export function mountJourneyList(root, store) {
                 el('button', {
                   type: 'button',
                   class: 'jl-capability',
+                  'data-capability-id': c.capabilityId,
                   'aria-pressed': state.deepDive === c.capabilityId ? 'true' : 'false',
                   onclick: () => store.openDeepDive(c.capabilityId),
                 }, c.name))))

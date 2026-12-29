@@ -34,6 +34,28 @@ function mountFullScreenLink(link, store) {
   link.hidden = false;
 }
 
+/**
+ * In a mid-width blog iframe the footer's links move up into the title bar, so the
+ * footer keeps to one line and the diagram keeps its height.
+ */
+function mountFootLinks() {
+  const links = document.querySelector('.foot-links');
+  const foot = links?.parentElement;
+  const tools = document.querySelector('.mast-tools');
+  if (!links || !tools || !inFrame()) return;
+  const mq = window.matchMedia('(min-width: 701px) and (max-width: 900px)');
+  const place = () => {
+    if (mq.matches) tools.insertBefore(links, tools.querySelector('.view-switch'));
+    else foot.append(links);
+  };
+  mq.addEventListener('change', place);
+  place();
+}
+
+// Readers see what happened and what to do; the cause goes to the console.
+const LOAD_FAILED = 'The questions didn\u2019t load.';
+const RELOAD = 'Refresh the page to try again.';
+
 function showError(message, detail) {
   const app = document.querySelector('.app');
   app.replaceChildren();
@@ -53,7 +75,8 @@ function showError(message, detail) {
 
 async function main() {
   if (typeof window.cytoscape !== 'function') {
-    showError('The graph library could not be loaded.', 'Check that vendor/cytoscape.min.js is present.');
+    console.error('The graph library could not be loaded: check that vendor/cytoscape.min.js is present.');
+    showError(LOAD_FAILED, RELOAD);
     return;
   }
 
@@ -61,7 +84,8 @@ async function main() {
   try {
     content = await loadContent();
   } catch (err) {
-    showError('The content could not be loaded.', err.message);
+    console.error('The content could not be loaded:', err);
+    showError(LOAD_FAILED, RELOAD);
     return;
   }
 
@@ -85,15 +109,58 @@ async function main() {
     zoomLevel: document.getElementById('zoom-level'),
   });
   if (!fontInTime) fontReady.then(() => graph.show(), () => {});
-  mountDeepDive(document.getElementById('deep-dive'), store);
+  const listPanel = document.getElementById('panel-list');
+  const diagramPanel = document.getElementById('panel-diagram');
+  // Where the deep dive grows from: the tile in the diagram, or the item in the list.
+  const onScreen = (r) => r.width > 0 && r.top >= 0 && r.left >= 0
+    && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+  mountDeepDive(document.getElementById('deep-dive'), store, {
+    originRect(id) {
+      if (!listPanel.hidden) {
+        const item = listPanel.querySelector(`[data-capability-id="${CSS.escape(id)}"]`);
+        const r = item?.getBoundingClientRect();
+        return r && onScreen(r) ? r : null;
+      }
+      return graph.capabilityRect(id);
+    },
+    // No tile to use: the view itself, kept to the part inside the window.
+    fallbackRect() {
+      const r = (listPanel.hidden ? diagramPanel : listPanel).getBoundingClientRect();
+      const top = Math.max(r.top, 0);
+      const bottom = Math.min(r.bottom, window.innerHeight);
+      return bottom > top ? { left: r.left, top, width: r.width, height: bottom - top } : null;
+    },
+    settle: () => graph.settle(),
+    layoutRoot: document.querySelector('.app'),
+    questionPanel: document.getElementById('question-panel'),
+    canFold: () => listPanel.hidden,
+    onLanded: (id) => graph.revealCapability(id),
+    onClosed: () => (listPanel.hidden ? graph.unfocus() : null),
+    makeRoom: (id, bottom) => (listPanel.hidden ? graph.focusOn(id, bottom) : Promise.resolve(false)),
+    returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
+  });
   mountJourneyList(document.getElementById('panel-list'), store);
   mountViewSwitch({
     tabs: { diagram: document.getElementById('tab-diagram'), list: document.getElementById('tab-list') },
     panels: { diagram: document.getElementById('panel-diagram'), list: document.getElementById('panel-list') },
-    onShow: (name) => { if (name === 'diagram') graph.show(); },
+    onShow: (name) => {
+      if (name !== 'diagram') return;
+      graph.show();
+      // On a phone the diagram sits below the questions: bring it into view.
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        diagramPanel.closest('.view-area').scrollIntoView({ block: 'start' });
+      }
+    },
   });
 
+  // The intro line is for a first visit: once a question is answered it gives its
+  // height back to the diagram. Start over brings it back.
+  const markStarted = () => document.documentElement.classList.toggle('started', store.get().journey.steps.length > 0);
+  markStarted();
+  store.subscribe((state, prev) => { if (state.journey !== prev.journey) markStarted(); });
+
   mountFullScreenLink(document.getElementById('full-screen-link'), store);
+  mountFootLinks();
 
   mountDialogs({
     tourDialog: document.getElementById('tour-dialog'),

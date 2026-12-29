@@ -2,6 +2,8 @@
 // The tour opens on the first visit, and from "How to use" in the footer. Each step
 // loops a few frames captured from the site (scripts in the browser checks make them).
 
+import { closeIcon } from './icons.js';
+
 const SEEN_KEY = 'dataPlatformJourney.tourSeen';
 const FRAME_MS = 1400;
 
@@ -59,7 +61,7 @@ export function mountDialogs({ tourDialog, aboutDialog, openTour, openAbout, ret
   // Tour
   const counter = el('p', { class: 'tour-count' });
   const heading = el('h2', { id: 'tour-title' });
-  const close = el('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close tour' }, '\u00d7');
+  const close = el('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close tour' }, closeIcon());
   const stage = el('div', { class: 'tour-stage' });
   const images = STEPS.map((s) => s.frames.map((name) => el('img', { src: frameSrc(name), alt: '', class: 'tour-frame', loading: 'lazy', decoding: 'async' })));
   const caption = el('p', { class: 'tour-caption', id: 'tour-caption' });

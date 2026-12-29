@@ -1,6 +1,8 @@
 // Deep-dive panel: side-by-side Snowflake and Databricks detail for one capability.
 import { capabilityReasons, everyAnswerQuestions } from './engine.js';
 import { SHOW_LOGOS, LOGO_FILES } from './config.js';
+import { closeIcon } from './icons.js';
+import { animateOpen, animateClose, reducedMotion, FADE_MS } from './deep-dive-motion.js';
 
 export const EVERY_JOURNEY = 'Every data platform needs this, so it\u2019s part of every journey.';
 
@@ -58,17 +60,114 @@ function stageOf(state, capabilityId) {
   return first ? state.content.questions.find((q) => q.id === first.questionId)?.stage : undefined;
 }
 
-export function mountDeepDive(root, store) {
-  function render(state) {
+/**
+ * Mounts the deep dive. Options (all optional):
+ *   originRect(id)   the on-screen rect of the capability's tile or list item, or null
+ *                    when it is off screen or folded away
+ *   fallbackRect()   the rect to grow from or shrink towards when there is no tile
+ *   settle()         brings the graph up to date with a layout change straight away
+ *   layoutRoot       gets dd-open and dd-split while the panel is open over the
+ *                    graph (on large screens the question panel folds to its
+ *                    headline and the graph becomes a band above the panel)
+ *   questionPanel    clicking it while collapsed opens it out again
+ *   returnFocus()    where focus goes on close when the opener is gone
+ *   canFold()        whether the question panel may fold while the panel is open
+ *   onLanded(id)     called once the panel has finished growing into place
+ *   makeRoom(id, y)  before the panel grows: moves the view so the tile is not hidden
+ *                    by a panel whose top edge will be at window y; resolves when
+ *                    still, with true if anything moved
+ *   onClosed()       called once the panel has gone, before the question panel opens
+ *                    out again; may return a promise to wait for
+ */
+export function mountDeepDive(root, store, {
+  originRect = () => null, fallbackRect = () => null, settle = () => {},
+  layoutRoot = null, questionPanel = null, returnFocus = () => {}, canFold = () => true,
+  onLanded = () => {}, makeRoom = () => Promise.resolve(false), onClosed = () => {},
+} = {}) {
+  let opener = null; // the element that had focus when the panel opened
+  let preparing = false; // the view is making room; the panel has not appeared yet
+
+  // Folding the question panel moves whatever is below it. The graph pans to stay
+  // still; the list cannot, so the panel folds only when the diagram is shown.
+  function setLayout(open) {
+    layoutRoot?.classList.toggle('dd-open', open && canFold());
+    // With the graph shown, a large window puts the panel under a band of graph.
+    layoutRoot?.classList.toggle('dd-split', open && canFold());
+    questionPanel?.classList.remove('is-expanded');
+    settle();
+  }
+
+  let fadingOut = null; // the reduced-motion fade, while it runs
+
+  function close(prevId) {
+    if (root.hidden || fadingOut) return;
+    if (preparing) {
+      // Closed before it appeared: nothing to shrink away.
+      preparing = false;
+      root.style.visibility = '';
+      layoutRoot?.classList.remove('dd-entering');
+      root.hidden = true;
+      root.replaceChildren();
+      Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
+      restoreFocus();
+      return;
+    }
+    if (reducedMotion()) {
+      // A plain fade: the panel goes with its content, in place, then is hidden.
+      fadingOut = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'linear' });
+      fadingOut.finished.then(() => {
+        fadingOut = null;
+        root.hidden = true;
+        root.replaceChildren();
+        Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
+      }, () => { fadingOut = null; });
+      restoreFocus();
+      return;
+    }
+    const panelRect = root.getBoundingClientRect();
+    layoutRoot?.classList.remove('dd-entering');
+    root.hidden = true;
+    root.replaceChildren();
+    // The graph takes its full height back at once (its top stays put, so nothing on
+    // it moves), and the surface shrinks into the tile over it.
+    layoutRoot?.classList.remove('dd-split');
+    settle();
+    // The question panel opens out again only once the surface has shrunk away, so the
+    // two never overlap; the graph stays still through both changes.
+    animateClose(root, panelRect, originRect(prevId), fallbackRect())
+      // Then the graph goes back to where it was, and only then does the question panel
+      // open out, so nothing on the graph is cut off by the move.
+      .then(() => (root.hidden ? onClosed() : null))
+      .then(() => { if (root.hidden) setLayout(false); });
+    restoreFocus();
+  }
+
+  // Back to where the reader was: the list item or control that opened it. Waits until
+  // every view has updated, since the list redraws on the same change.
+  function restoreFocus() {
+    const was = opener;
+    opener = null;
+    queueMicrotask(() => focusBack(was));
+  }
+  function focusBack(was) {
+    let back = was;
+    // The list redraws when the panel closes: find the same capability's new button.
+    const id = back?.dataset?.capabilityId;
+    if (back && !back.isConnected && id) back = document.querySelector(`[data-capability-id="${CSS.escape(id)}"]`);
+    if (back && back.isConnected && back !== document.body && back.offsetParent !== null) back.focus({ preventScroll: true });
+    else returnFocus();
+  }
+
+  function render(state, prev) {
     const capability = state.deepDive
       ? state.content.capabilities.find((c) => c.id === state.deepDive)
       : null;
     if (!capability) {
-      root.hidden = true;
-      root.replaceChildren();
+      close(prev?.deepDive);
       return;
     }
-
+    // Opened again while fading out: stay open, and show the new capability.
+    if (fadingOut) { fadingOut.cancel(); fadingOut = null; }
     // A capability every answer of some question brings in is one every journey has:
     // say so, rather than list answers that look unrelated to it.
     const everyAnswer = new Set(everyAnswerQuestions(state.content, state.journey, capability.id));
@@ -77,11 +176,11 @@ export function mountDeepDive(root, store) {
     const stage = stageOf(state, capability.id);
     const closeButton = el('button', {
       type: 'button', class: 'dd-close', 'aria-label': 'Close', onclick: () => store.closeDeepDive(),
-    }, '\u00d7');
+    }, closeIcon());
 
     root.replaceChildren(
       el('header', { class: 'dd-header' },
-        el('p', { class: 'dd-crumbs' }, stage ? `${stage}  /  ${capability.name}` : capability.name),
+        el('p', { class: 'dd-crumbs' }, stage ?? ''),
         closeButton),
       el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
       el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
@@ -94,18 +193,63 @@ export function mountDeepDive(root, store) {
       renderMatrix(capability),
     );
     root.setAttribute('aria-labelledby', 'dd-title');
-    const wasHidden = root.hidden;
+    const opening = root.hidden;
+    // Only a new capability starts at the top: answering a question while the panel
+    // is open keeps the reader's place in it.
+    if (opening || state.deepDive !== prev?.deepDive) root.scrollTop = 0;
+    if (!opening) return;
+
+    // Measure the tile before the layout changes (the graph keeps it in place, but the
+    // shorter canvas may hide it), and again after (a list item rewraps).
+    const before = originRect(capability.id);
+    const active = document.activeElement;
+    opener = active && active !== document.body ? active : null;
     root.hidden = false;
+    // While the panel grows it lies over the view, which keeps its size; the graph
+    // becomes a band only once the panel covers the rest, so nothing is cut short early.
+    layoutRoot?.classList.add('dd-entering');
+    setLayout(true);
     root.scrollTop = 0;
-    if (wasHidden) closeButton.focus({ preventScroll: true });
+    const work = root.parentElement;
+    // The graph first moves the tile clear of where the panel will be (never while the
+    // panel moves), then the panel grows out of the tile at its new place.
+    // The band ends a gap above the panel.
+    const gap = work ? parseFloat(getComputedStyle(work).rowGap) || 0 : 0;
+    const panelTop = root.getBoundingClientRect().top - gap;
+    root.style.visibility = 'hidden';
+    preparing = true;
+    makeRoom(capability.id, panelTop).then((moved) => {
+      if (!preparing) return; // closed meanwhile
+      preparing = false;
+      root.style.visibility = '';
+      const id = store.get().deepDive ?? capability.id;
+      const origin = originRect(id) ?? (moved ? null : before) ?? fallbackRect();
+      root.querySelector('.dd-close')?.focus({ preventScroll: true });
+      animateOpen(root, origin).then(() => {
+        layoutRoot?.classList.remove('dd-entering');
+        settle();
+        onLanded(store.get().deepDive);
+      });
+    });
   }
 
+  // Escape closes the top layer only: never the deep dive under an open dialog.
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && store.get().deepDive) store.closeDeepDive();
+    if (e.key !== 'Escape' || e.defaultPrevented || !store.get().deepDive) return;
+    if (document.querySelector('dialog[open]')) return;
+    store.closeDeepDive();
+  });
+
+  // Clicking the collapsed question panel opens it out again until the panel closes.
+  questionPanel?.addEventListener('click', () => {
+    if (layoutRoot?.classList.contains('dd-open') && !questionPanel.classList.contains('is-expanded')) {
+      questionPanel.classList.add('is-expanded');
+      settle();
+    }
   });
 
   store.subscribe((state, prev) => {
-    if (state.deepDive !== prev.deepDive || (state.deepDive && state.journey !== prev.journey)) render(state);
+    if (state.deepDive !== prev.deepDive || (state.deepDive && state.journey !== prev.journey)) render(state, prev);
   });
   render(store.get());
 }
