@@ -129,6 +129,7 @@ async function main() {
     questionPanel: document.getElementById('question-panel'),
     canFold: () => listPanel.hidden,
     onLanded: (id) => graph.revealCapability(id),
+    makeRoom: (id, bottom) => (listPanel.hidden ? graph.makeRoom(id, bottom) : Promise.resolve(false)),
     returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
   });
   mountJourneyList(document.getElementById('panel-list'), store);

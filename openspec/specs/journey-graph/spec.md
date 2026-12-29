@@ -97,8 +97,8 @@ The user SHALL be able to pan and zoom the graph. Zoom out, zoom in and "Zoom to
 - **THEN** the whole graph is shown in the visible area
 
 #### Scenario: Fit with the deep dive open
-- **WHEN** the deep dive is open beside the graph and the user uses "Zoom to fit"
-- **THEN** the whole graph is shown in the part of the canvas the deep dive does not cover
+- **WHEN** the deep dive is open under the graph and the user uses "Zoom to fit"
+- **THEN** the whole graph is shown in the band above the deep dive
 
 #### Scenario: Zoom buttons
 - **WHEN** the user uses the zoom in control

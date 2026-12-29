@@ -800,9 +800,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: DURATION, easing: 'ease-out' });
   }
 
-  // When the deep dive opens beside the graph, the canvas narrows. The deep dive calls
-  // this once it has landed (never while it moves): bring the chosen capability back
-  // into view if the narrower canvas has cut it off.
+  // When the deep dive opens under the graph, the canvas becomes a short band. The deep
+  // dive calls this once it has landed (never while it moves): bring the chosen
+  // capability back into view if the band has cut it off.
   function revealCapability(capabilityId) {
     if (!capabilityId || store.get().deepDive !== capabilityId) return;
     cy.resize();
@@ -811,6 +811,32 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const bb = node.renderedBoundingBox();
     const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
     if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
+  }
+
+  // Before the deep dive grows under the graph: if the band left above the panel (down
+  // to bottom, a window y) would cut the chosen capability off, pan it into the
+  // middle of the band first. Resolves once the graph is still, so the panel grows
+  // out of the tile where it now stays.
+  function makeRoom(capabilityId, bottom) {
+    const node = cy.getElementById(`c:${capabilityId}`);
+    const rect = container.getBoundingClientRect();
+    const bandH = bottom - rect.top;
+    if (node.empty() || !node.visible() || bandH < 60 || bottom >= rect.bottom - 1) return Promise.resolve(false);
+    const bb = node.renderedBoundingBox();
+    const MARGIN = 16;
+    const fitsY = bb.y1 >= MARGIN && bb.y2 <= bandH - MARGIN;
+    const fitsX = bb.x1 >= 0 && bb.x2 <= cy.width();
+    if (fitsY && fitsX) return Promise.resolve(false);
+    const pan = { ...cy.pan() };
+    pan.y += bandH / 2 - (bb.y1 + bb.y2) / 2;
+    if (!fitsX) pan.x += cy.width() / 2 - (bb.x1 + bb.x2) / 2;
+    if (!DURATION) { cy.pan(pan); return Promise.resolve(true); }
+    return new Promise((resolve) => {
+      cy.stop();
+      cy.animate({ pan }, { duration: 150, easing: 'ease-out-cubic', complete: () => resolve(true) });
+      // Another animation can stop this one before it completes: never hold the panel.
+      setTimeout(() => resolve(true), 230);
+    });
   }
 
   // Fit the whole graph. If it would be too small to read, show the stage overview instead.
@@ -947,5 +973,5 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     sync(store.get(), { relayout: true });
   }
 
-  return { cy, fitAll, show, settle, capabilityRect, revealCapability };
+  return { cy, fitAll, show, settle, capabilityRect, revealCapability, makeRoom };
 }

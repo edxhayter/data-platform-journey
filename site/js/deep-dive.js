@@ -66,24 +66,31 @@ function stageOf(state, capabilityId) {
  *                    when it is off screen or folded away
  *   fallbackRect()   the rect to grow from or shrink towards when there is no tile
  *   settle()         brings the graph up to date with a layout change straight away
- *   layoutRoot       gets the class dd-open while the panel is open (the question
- *                    panel collapses to its headline beside it on wide screens)
+ *   layoutRoot       gets dd-open and dd-split while the panel is open over the
+ *                    graph (on large screens the question panel folds to its
+ *                    headline and the graph becomes a band above the panel)
  *   questionPanel    clicking it while collapsed opens it out again
  *   returnFocus()    where focus goes on close when the opener is gone
  *   canFold()        whether the question panel may fold while the panel is open
  *   onLanded(id)     called once the panel has finished growing into place
+ *   makeRoom(id, y)  before the panel grows: moves the view so the tile is not hidden
+ *                    by a panel whose top edge will be at window y; resolves when
+ *                    still, with true if anything moved
  */
 export function mountDeepDive(root, store, {
   originRect = () => null, fallbackRect = () => null, settle = () => {},
   layoutRoot = null, questionPanel = null, returnFocus = () => {}, canFold = () => true,
-  onLanded = () => {},
+  onLanded = () => {}, makeRoom = () => Promise.resolve(false),
 } = {}) {
   let opener = null; // the element that had focus when the panel opened
+  let preparing = false; // the view is making room; the panel has not appeared yet
 
   // Folding the question panel moves whatever is below it. The graph pans to stay
   // still; the list cannot, so the panel folds only when the diagram is shown.
   function setLayout(open) {
     layoutRoot?.classList.toggle('dd-open', open && canFold());
+    // With the graph shown, a large window puts the panel under a band of graph.
+    layoutRoot?.classList.toggle('dd-split', open && canFold());
     questionPanel?.classList.remove('is-expanded');
     settle();
   }
@@ -92,6 +99,17 @@ export function mountDeepDive(root, store, {
 
   function close(prevId) {
     if (root.hidden || fadingOut) return;
+    if (preparing) {
+      // Closed before it appeared: nothing to shrink away.
+      preparing = false;
+      root.style.visibility = '';
+      layoutRoot?.classList.remove('dd-entering');
+      root.hidden = true;
+      root.replaceChildren();
+      setLayout(false);
+      restoreFocus();
+      return;
+    }
     if (reducedMotion()) {
       // A plain fade: the panel goes with its content, in place, then is hidden.
       fadingOut = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'linear' });
@@ -108,6 +126,9 @@ export function mountDeepDive(root, store, {
     layoutRoot?.classList.remove('dd-entering');
     root.hidden = true;
     root.replaceChildren();
+    // The graph takes its full height back at once (its top stays put, so nothing on
+    // it moves), and the surface shrinks into the tile over it.
+    layoutRoot?.classList.remove('dd-split');
     settle();
     // The question panel opens out again only once the surface has shrunk away, so the
     // two never overlap; the graph stays still through both changes.
@@ -154,7 +175,7 @@ export function mountDeepDive(root, store, {
 
     root.replaceChildren(
       el('header', { class: 'dd-header' },
-        el('p', { class: 'dd-crumbs' }, stage ? `${stage}  /  ${capability.name}` : capability.name),
+        el('p', { class: 'dd-crumbs' }, stage ?? ''),
         closeButton),
       el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
       el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
@@ -174,23 +195,34 @@ export function mountDeepDive(root, store, {
     if (!opening) return;
 
     // Measure the tile before the layout changes (the graph keeps it in place, but the
-    // narrower canvas may hide it), and again after (a list item rewraps).
+    // shorter canvas may hide it), and again after (a list item rewraps).
     const before = originRect(capability.id);
     const active = document.activeElement;
     opener = active && active !== document.body ? active : null;
     root.hidden = false;
-    // While the panel grows it lies over the view, which keeps its width; the view
-    // narrows only once the panel covers that strip, so nothing is cut short early.
+    // While the panel grows it lies over the view, which keeps its size; the graph
+    // becomes a band only once the panel covers the rest, so nothing is cut short early.
     layoutRoot?.classList.add('dd-entering');
     setLayout(true);
     root.scrollTop = 0;
-    const origin = originRect(capability.id) ?? before ?? fallbackRect();
-    animateOpen(root, origin).then(() => {
-      layoutRoot?.classList.remove('dd-entering');
-      settle();
-      onLanded(capability.id);
+    // The graph first moves the tile clear of where the panel will be (never while the
+    // panel moves), then the panel grows out of the tile at its new place.
+    const panelTop = root.getBoundingClientRect().top;
+    root.style.visibility = 'hidden';
+    preparing = true;
+    makeRoom(capability.id, panelTop).then((moved) => {
+      if (!preparing) return; // closed meanwhile
+      preparing = false;
+      root.style.visibility = '';
+      const id = store.get().deepDive ?? capability.id;
+      const origin = originRect(id) ?? (moved ? null : before) ?? fallbackRect();
+      root.querySelector('.dd-close')?.focus({ preventScroll: true });
+      animateOpen(root, origin).then(() => {
+        layoutRoot?.classList.remove('dd-entering');
+        settle();
+        onLanded(store.get().deepDive);
+      });
     });
-    closeButton.focus({ preventScroll: true });
   }
 
   // Escape closes the top layer only: never the deep dive under an open dialog.

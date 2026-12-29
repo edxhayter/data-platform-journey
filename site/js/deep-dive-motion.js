@@ -122,7 +122,9 @@ export function animateClose(panel, panelRect, target, fallback) {
   // towards the graph, it fades all the way.
   const shrink = g.animate(
     [
-      { transform: transformFrom(from, end), opacity: 1, boxShadow: 'none' },
+      // It starts as the panel did, shadow included: on a large screen the graph grows
+      // back under it at once, and a flat white surface would vanish into the canvas.
+      { transform: transformFrom(from, end), opacity: 1, boxShadow: PANEL_SHADOW },
       { boxShadow: FLIGHT_SHADOW, offset: 0.4 },
       { opacity: target ? 1 : 0.6, offset: 0.7 },
       { transform: 'none', opacity: 0, boxShadow: 'none' },

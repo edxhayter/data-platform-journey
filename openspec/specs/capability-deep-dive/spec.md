@@ -82,23 +82,27 @@ If the capability being shown is removed from the graph, the deep-dive panel SHA
 - **WHEN** the panel is showing a capability and the user changes an earlier answer so that no chosen answer brings that capability in
 - **THEN** the panel closes
 
-### Requirement: Deep dive sits beside the graph on wide screens
-On a screen at least 1000 px wide, the open deep dive SHALL take its own column beside the graph, and the graph SHALL use the remaining width. The capability being shown SHALL stay visible in the graph. On a narrower screen, the deep dive SHALL cover the active view until it is closed.
+### Requirement: Deep dive sits under the graph on large screens
+On a window at least 1000 px wide and more than 720 px high, with the graph shown, the open deep dive SHALL take the lower part of the work area at its full width, and the graph SHALL stay in a band above it, no taller than 320 px. The capability being shown SHALL stay visible in that band. With the list shown, on a narrower screen or in a shorter window, the deep dive SHALL cover the active view until it is closed.
 
-#### Scenario: Wide screen
-- **WHEN** the user opens a deep dive on a screen 1280 px wide
-- **THEN** the deep dive and the graph are side by side, and the chosen capability node is visible in the graph
+#### Scenario: Large screen
+- **WHEN** the user opens a deep dive from the graph in a window 1440 px wide and 900 px high
+- **THEN** the graph is a band across the top of the work area, the deep dive fills the width below it, and the chosen capability node is visible in the band
+
+#### Scenario: Wide but short window
+- **WHEN** the user opens a deep dive in a window 1100 px wide and 600 px high
+- **THEN** the deep dive covers the graph or list, and closing it shows the view again
 
 #### Scenario: Narrow screen
 - **WHEN** the user opens a deep dive on a screen 600 px wide
 - **THEN** the deep dive covers the graph or list, and closing it shows the view again
 
-### Requirement: Deep dive width and notes
-At 1000 px wide and more, the deep-dive panel SHALL take half the width of the work area, and never less than 420 px. A platform's note SHALL be set like a footnote: the word "Note" run in at the start in the ink colour, then the note in smaller, muted text, with no box, tint or coloured bar.
+### Requirement: Deep dive line length and notes
+Running text in the deep dive SHALL keep a readable line length, however wide the panel is. A platform's note SHALL be set like a footnote: the word "Note" run in at the start in the ink colour, then the note in smaller, muted text, with no box, tint or coloured bar.
 
-#### Scenario: Wide screen
-- **WHEN** the deep dive is open on a window 1440 px wide
-- **THEN** the panel is half the width of the work area
+#### Scenario: Wide panel
+- **WHEN** the deep dive is open under the graph in a window 1440 px wide
+- **THEN** its summary keeps a line length of no more than about 70 characters
 
 #### Scenario: Note as a footnote
 - **WHEN** the Snowflake entry has a note
