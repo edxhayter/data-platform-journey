@@ -18,7 +18,7 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 ## 3. Content
 
 - [x] 3.1 Draft the example for all 23 capabilities (in `reference/research/fact-cards/05-where-it-fits.md`)
-- [ ] 3.2 For each stage: research the vendor documentation and draft steps, code and key terms where they suit into `reference/research/fact-cards/05-deep-dive-detail.md`, with sources; verify every draft meets the limits
+- [x] 3.2 For each stage: research the vendor documentation and draft steps, code and key terms where they suit into `reference/research/fact-cards/05-deep-dive-detail.md`, with sources; verify every draft meets the limits
 - [ ] 3.3 Owner review, one stage at a time; verify the owner has approved or edited every capability's example and chosen its sections
 - [ ] 3.4 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
 
