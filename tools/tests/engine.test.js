@@ -354,6 +354,47 @@ describe('stages', () => {
   });
 });
 
+describe('focus on a capability', () => {
+  const node = (g, id) => g.nodes.find((n) => n.id === id);
+  // Get: files -> load, stream -> ingest; Store: open -> catalog + formats; Prepare: two questions.
+  const journey = () => runStaged(['in', ['files', 'stream']], ['keep', ['open']], ['quality', ['yes']], ['python', ['yes']]);
+
+  test('in its stage, only the answer that brought it in and the capability are drawn', () => {
+    const g = buildGraph(staged, journey(), { focus: 'load' });
+    assert.ok(node(g, 'c:load'));
+    assert.equal(node(g, 'c:ingest'), undefined);
+    assert.equal(node(g, 's:in:stream'), undefined);
+    assert.deepEqual(g.edges.filter((e) => e.source === 'q:in').map((e) => e.id), ['e:in:files']);
+    // Other stages are untouched.
+    assert.ok(node(g, 'c:catalog') && node(g, 'c:formats') && node(g, 'c:dq'));
+  });
+
+  test('other capabilities of the same answer are left out', () => {
+    const g = buildGraph(staged, journey(), { focus: 'catalog' });
+    assert.ok(node(g, 'c:catalog'));
+    assert.equal(node(g, 'c:formats'), undefined);
+    assert.ok(node(g, 's:keep:open'));
+  });
+
+  test('a question in the same stage keeps a plain line on, so the flow stays joined', () => {
+    const g = buildGraph(staged, journey(), { focus: 'dq' });
+    assert.equal(node(g, 'c:py'), undefined);
+    const on = g.edges.find((e) => e.id === 'f:q:python');
+    assert.deepEqual([on.source, on.target, on.kind], ['q:python', 'q:use', 'next']);
+    assert.equal(g.edges.some((e) => e.source === 's:python:yes'), false);
+  });
+
+  test('an unknown capability changes nothing', () => {
+    assert.deepEqual(buildGraph(staged, journey(), { focus: 'nope' }), buildGraph(staged, journey()));
+  });
+
+  test('focus and folding work together', () => {
+    const g = buildGraph(staged, journey(), { focus: 'load', folded: ['Store', 'Prepare'] });
+    assert.equal(node(g, 'st:Store').folded, true);
+    assert.ok(node(g, 'c:load'));
+  });
+});
+
 describe('upcoming stages', () => {
   const node = (g, id) => g.nodes.find((n) => n.id === id);
   test('off by default', () => {

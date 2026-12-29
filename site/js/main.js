@@ -135,8 +135,8 @@ async function main() {
     questionPanel: document.getElementById('question-panel'),
     canFold: () => listPanel.hidden,
     onLanded: (id) => graph.revealCapability(id),
-    onClosed: () => (listPanel.hidden ? graph.restoreView() : null),
-    makeRoom: (id, bottom) => (listPanel.hidden ? graph.makeRoom(id, bottom) : Promise.resolve(false)),
+    onClosed: () => (listPanel.hidden ? graph.unfocus() : null),
+    makeRoom: (id, bottom) => (listPanel.hidden ? graph.focusOn(id, bottom) : Promise.resolve(false)),
     returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
   });
   mountJourneyList(document.getElementById('panel-list'), store);

@@ -83,11 +83,15 @@ If the capability being shown is removed from the graph, the deep-dive panel SHA
 - **THEN** the panel closes
 
 ### Requirement: Deep dive sits under the graph on large screens
-On a window at least 1000 px wide and more than 720 px high, with the graph shown, the open deep dive SHALL take the lower part of the work area at its full width, and the graph SHALL stay in a band above it, no taller than 200 px. The capability being shown SHALL stay visible in that band. When the deep dive closes, the graph SHALL return to the view it had before the deep dive opened, or follow the journey if it changed meanwhile. With the list shown, on a narrower screen or in a shorter window, the deep dive SHALL cover the active view until it is closed.
+On a window at least 1000 px wide and more than 720 px high, with the graph shown, the open deep dive SHALL take the lower part of the work area at its full width, and the graph SHALL stay in a band above it, no taller than 200 px. The band SHALL show the graph focused on the capability being shown, as the journey-graph spec describes, so it stays one question tall whatever the stage holds. The capability's tile SHALL stay where it is on screen where it can, so the deep dive grows out of it. When the deep dive closes, the graph SHALL leave focus and return to the view it had before the deep dive opened, or keep the tile where it is if the journey changed meanwhile. With the list shown, on a narrower screen or in a shorter window, the deep dive SHALL cover the active view until it is closed.
 
 #### Scenario: Large screen
 - **WHEN** the user opens a deep dive from the graph in a window 1440 px wide and 900 px high
 - **THEN** the graph is a band across the top of the work area, the deep dive fills the width below it, and the chosen capability node is visible in the band
+
+#### Scenario: A stage with two answers chosen
+- **WHEN** the user opens the deep dive of one capability in a stage where two answers brought in four capabilities
+- **THEN** the band shows only that stage's question, the answer that brought the capability in and the capability, and closing the deep dive shows both answers and all four capabilities again
 
 #### Scenario: Wide but short window
 - **WHEN** the user opens a deep dive in a window 1100 px wide and 600 px high

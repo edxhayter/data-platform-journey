@@ -210,9 +210,12 @@ export function mountDeepDive(root, store, {
     layoutRoot?.classList.add('dd-entering');
     setLayout(true);
     root.scrollTop = 0;
+    const work = root.parentElement;
     // The graph first moves the tile clear of where the panel will be (never while the
     // panel moves), then the panel grows out of the tile at its new place.
-    const panelTop = root.getBoundingClientRect().top;
+    // The band ends a gap above the panel.
+    const gap = work ? parseFloat(getComputedStyle(work).rowGap) || 0 : 0;
+    const panelTop = root.getBoundingClientRect().top - gap;
     root.style.visibility = 'hidden';
     preparing = true;
     makeRoom(capability.id, panelTop).then((moved) => {

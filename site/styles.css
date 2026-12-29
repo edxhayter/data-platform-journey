@@ -338,7 +338,7 @@ html:not(.in-frame) .mast { box-shadow: none; padding-bottom: 4px; }
    work area at full width and the graph stays as a band above it, in its own
    left-to-right layout. With the list shown, the deep dive covers the list. */
 @media (min-width: 1000px) and (min-height: 721px) {
-  .work { position: relative; --band: clamp(140px, 24%, 200px); }
+  .work { position: relative; --band: clamp(150px, 26%, 184px); }
   .deep-dive { inset: 0; }
   .app.dd-split .work { flex-direction: column; }
   .app.dd-split .view-area { flex: 0 0 var(--band); }

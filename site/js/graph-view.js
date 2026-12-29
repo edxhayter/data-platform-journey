@@ -45,7 +45,11 @@ const LAYOUT = {
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
 const AUTO_ZOOM_MIN = 0.8;
+const UPCOMING_H = 36; // a stage still ahead: a slim placeholder, not a tile
+const UPCOMING_PAD = 14;
 const BAND_ZOOM_MIN = 0.75; // the least zoom the graph takes in the band over the deep dive
+const FOCUS_MS = 240; // into and out of focus mode: quicker than a layout, as the panel waits on it
+const FOCUS_ROW_H = 150; // a focused stage's height at zoom 1: one question, padded
 const STAGE_GAP = 90; // space between neighbouring stage boxes
 const SET_GAP = 28; // space between stacked answer sets
 const SKIP_SLOT = 36; // room kept on the centre line for an answer that goes straight on
@@ -94,25 +98,6 @@ function tileImage(t, name, count, size, large) {
   ctx.fillStyle = t.muted;
   ctx.font = `400 ${large ? 15 : 12}px ${family}`;
   ctx.fillText(count === 1 ? 'capability' : 'capabilities', pad, size.h - pad);
-  const url = canvas.toDataURL('image/png');
-  tileCache.set(key, url);
-  return url;
-}
-
-// A stage still ahead: only its name, muted, where a folded tile has its name.
-function upcomingImage(t, name, size) {
-  const key = `upcoming|${name}|${size.w}|${size.h}`;
-  if (tileCache.has(key)) return tileCache.get(key);
-  const scale = 3;
-  const canvas = document.createElement('canvas');
-  canvas.width = size.w * scale;
-  canvas.height = size.h * scale;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(scale, scale);
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 14px ${t.font}`;
-  ctx.fillText(name, 14, 26, size.w - 28);
   const url = canvas.toDataURL('image/png');
   tileCache.set(key, url);
   return url;
@@ -257,11 +242,27 @@ function buildStyle(t) {
     },
     // The stages still ahead: the folded tile's shape, half as strong, with only a
     // name. They lead nowhere yet, so they take no clicks.
+    // An empty, dashed placeholder (dashed, like the question being answered, means
+    // "not filled in yet"): only the stage's name, muted, and no fill or count.
     {
       selector: 'node.stage.upcoming',
       style: {
-        'background-opacity': 0.5,
-        'background-image': (ele) => upcomingImage(t, ele.data('label'), FOLDED_SIZE),
+        width: (ele) => textWidth(ele.data('label'), `400 13px ${t.font}`) + 2 * UPCOMING_PAD,
+        height: UPCOMING_H,
+        'background-opacity': 0,
+        'background-image': 'none',
+        'border-width': 1,
+        'border-style': 'dashed',
+        'border-color': t.wire,
+        label: 'data(label)',
+        'font-family': t.font,
+        'font-size': 13,
+        color: t.muted,
+        'text-valign': 'center',
+        'text-halign': 'center',
+        'text-margin-x': 0,
+        'text-margin-y': 0,
+        padding: 0,
       },
     },
     // Stage overview (zoomed out): every stage is a larger tile; edges carry no text.
@@ -394,6 +395,16 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   let wrapped = false; // the overview is drawn in more than one row
   let layouts = 0; // how many layouts have run: a saved view is stale after one
   let savedView = null; // the view before the deep dive made room, to go back to
+  // Focus mode, while the deep dive is open under the graph: { id, stage, layouts }.
+  // The capability's stage shows only the path to it; every other stage is folded.
+  let focus = null;
+  // Where the view goes during the next layout, moving with it (not after it):
+  //   { pin: node id, x, y, zoom }  that node ends at (x, y) on the canvas
+  //   { viewport: { zoom, pan } }   the view ends there
+  // plus done(), called once the layout and the view are still.
+  let viewTarget = null;
+  let graphOrder = new Map(); // element id -> its place in the last buildGraph output
+  let pendingStage = null; // a stage clicked in the band: open it once the panel has gone
 
   // The stages that must stay open: the current question's (the last stage once the
   // journey is complete) and the stage of a question being re-answered.
@@ -427,6 +438,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   function chooseFolded(state) {
     const stages = journeyStages(state);
     if (overview) return stages;
+    // Focused: every stage but the capability's own is folded to its overview tile,
+    // except the stage being answered, which keeps its question in view.
+    if (focus) {
+      const answering = nextQuestion(state.content, state.journey)?.stage;
+      return stages.filter((st) => st !== focus.stage && st !== answering);
+    }
     const overrides = state.stageOverrides ?? {};
     const keep = protectedStages(state);
     const result = new Set(stages.filter((st) => overrides[st] === 'folded' && !keep.has(st)));
@@ -471,7 +488,8 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.elements().toggleClass('overview', overview);
     cy.nodes('.stage').forEach((n) => {
       if (n.data('folded')) return;
-      const count = n.descendants('.capability').length;
+      // Focused, a stage draws one capability but still counts them all.
+      const count = n.data('focusCount') ?? n.descendants('.capability').length;
       n.data({ openCount: count, answering: count === 0 && n.descendants('.question.current').nonempty() });
     });
   });
@@ -546,7 +564,8 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   function sync(state, { relayout }) {
     folded = chooseFolded(state);
     // The stages ahead are shown except in the overview, which is the journey so far.
-    const graph = buildGraph(state.content, state.journey, { folded, upcoming: !overview });
+    const graph = buildGraph(state.content, state.journey, { folded, upcoming: !overview, focus: focus?.id });
+    graphOrder = new Map([...graph.nodes, ...graph.edges].map((x, i) => [x.id, i]));
     const wantedNodes = new Map(graph.nodes.map((n) => [n.id, n]));
     const wantedEdges = new Map(graph.edges.map((e) => [e.id, e]));
     let changed = false;
@@ -623,6 +642,13 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
 
   function runLayout(newNodes) {
     layouts += 1;
+    // Focused and nothing else asked for: the capability's tile stays where it is.
+    if (focus && !viewTarget) {
+      const tile = cy.getElementById(`c:${focus.id}`);
+      if (tile.nonempty()) viewTarget = { pin: tile.id(), ...tile.renderedPosition(), zoom: cy.zoom() };
+    }
+    const target = viewTarget;
+    viewTarget = null;
     // Switching the overview is instant: the view is then moved to keep the
     // reader's place, which an animation would fight.
     const animate = LAYOUT.animate && !anchor;
@@ -631,7 +657,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     // them, but keeps the cards inside a set in order. So feed it the top-level
     // elements in reverse and each set's cards forwards, next to their set: both
     // then read top to bottom in content order.
-    const index = new Map(cy.elements().map((ele, i) => [ele.id(), i]));
+    // In journey order (as buildGraph lists them), not the order elements were added:
+    // a branch that comes back after focus mode then lands where it was before.
+    const index = new Map(cy.elements().map((ele, i) => [ele.id(), graphOrder.get(ele.id()) ?? 1e5 + i]));
     const key = (ele) =>
       ele.isNode() && ele.isChild() ? -index.get(ele.parent().id()) + index.get(ele.id()) / 1e6 : -index.get(ele.id());
     // Lay out instantly, put each set's cards back in content order (dagre's crossing
@@ -655,11 +683,20 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.edges('.wrap').removeClass('wrap');
     if (overview) wrapOverview(after);
     cy.nodes().forEach((n) => { if (!n.isParent() && before.has(n.id())) n.position(before.get(n.id())); });
+    // The view to end on, if one was asked for. It moves with the nodes, with the same
+    // timing and easing, so a pinned node stays put on screen the whole way.
+    let view = null;
+    if (target?.viewport) view = target.viewport;
+    else if (target?.pin && after.has(target.pin)) {
+      const p = after.get(target.pin);
+      view = { zoom: target.zoom, pan: { x: target.x - target.zoom * p.x, y: target.y - target.zoom * p.y } };
+    }
+    const duration = target?.duration ?? LAYOUT.animationDuration;
     layout = cy.layout({
       name: 'preset',
       positions: (n) => after.get(n.id()),
       animate,
-      animationDuration: LAYOUT.animationDuration,
+      animationDuration: duration,
       animationEasing: LAYOUT.animationEasing,
       fit: false,
     });
@@ -673,9 +710,16 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
         correcting = false;
         return;
       }
-      if (anchor) applyAnchor();
+      if (view) {
+        if (!animate) cy.viewport(view);
+        target.done?.();
+      } else if (anchor) applyAnchor();
       else follow(newNodes);
     });
+    if (view && animate) {
+      cy.stop();
+      cy.animate(view, { duration, easing: LAYOUT.animationEasing });
+    }
     layout.run();
   }
 
@@ -850,59 +894,80 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
   }
 
-  // Before the deep dive grows under the graph: move the view so the chosen capability
-  // and its stage sit in the band left above the panel (down to bottom, a window y).
-  // Resolves once the graph is still, so the panel grows out of the tile where it
-  // now stays.
-  function makeRoom(capabilityId, bottom) {
+  // Focus mode. Called as the deep dive opens under the graph, whose top edge will be
+  // at window y `bottom`: the capability's stage narrows to the path to it, every
+  // other stage folds, and the tile comes to the middle of the band left above the
+  // panel. If the tile is already there it stays put, and this resolves at once (the
+  // panel grows while the graph changes around it); otherwise it resolves, with true,
+  // once the tile has arrived.
+  function focusOn(capabilityId, bottom) {
     // Kept with the canvas's top edge, which moves as the question panel folds back.
     savedView = { zoom: cy.zoom(), pan: { ...cy.pan() }, top: container.getBoundingClientRect().top, layouts };
     const node = cy.getElementById(`c:${capabilityId}`);
     const rect = container.getBoundingClientRect();
     const bandH = bottom - rect.top;
-    if (node.empty() || !node.visible() || bandH < 60 || bottom >= rect.bottom - 1) return Promise.resolve(false);
-    // Show the tile's whole stage in the band, zooming out a little if it must (never
-    // below BAND_ZOOM_MIN, where the words get too small); centre it down the band.
-    const MARGIN = 12;
-    const stage = node.ancestors('.stage');
-    const box = (stage.nonempty() ? stage : node).boundingBox({ includeLabels: false });
-    const zoom = Math.min(cy.zoom(), Math.max(BAND_ZOOM_MIN, (bandH - 2 * MARGIN) / box.h));
-    const rb = node.renderedBoundingBox();
-    const tileX = (rb.x1 + rb.x2) / 2;
-    const screenX = rb.x1 >= 0 && rb.x2 <= cy.width() ? tileX : cy.width() / 2;
-    const p = node.position();
-    const pan = { x: screenX - zoom * p.x, y: bandH / 2 - zoom * (box.y1 + box.h / 2) };
-    // A stage too tall even then: keep the tile itself in the band.
-    const tb = node.boundingBox({ includeLabels: false });
-    if (pan.y + zoom * tb.y1 < MARGIN || pan.y + zoom * tb.y2 > bandH - MARGIN) pan.y = bandH / 2 - zoom * p.y;
-    const cur = cy.pan();
-    if (zoom === cy.zoom() && Math.abs(pan.x - cur.x) < 1 && Math.abs(pan.y - cur.y) < 1) return Promise.resolve(false);
-    if (!DURATION) { cy.viewport({ zoom, pan }); return Promise.resolve(true); }
+    if (overview || node.empty() || !node.visible() || bandH < 60 || bottom >= rect.bottom - 1) {
+      return Promise.resolve(false);
+    }
+    focus = { id: capabilityId, stage: node.ancestors('.stage').data('stage') ?? null };
+    // The focused row is one question tall: about FOCUS_ROW_H at zoom 1. Zoom out only
+    // as far as the band needs, and never below BAND_ZOOM_MIN.
+    const zoom = Math.min(cy.zoom(), Math.max(BAND_ZOOM_MIN, (bandH - 24) / FOCUS_ROW_H));
+    const at = node.renderedPosition();
+    const x = at.x >= 0 && at.x <= cy.width() ? at.x : cy.width() / 2;
+    const y = bandH / 2;
+    const still = zoom === cy.zoom() && Math.abs(at.y - y) < 4 && x === at.x;
     return new Promise((resolve) => {
-      cy.stop();
-      cy.animate({ zoom, pan }, { duration: 150, easing: 'ease-out-cubic', complete: () => resolve(true) });
+      let settled = false;
+      const done = () => {
+        if (!settled) { settled = true; resolve(!still); }
+      };
+      viewTarget = { pin: node.id(), x, y, zoom, done, duration: FOCUS_MS };
+      sync(store.get(), { relayout: true });
+      if (still) { settled = true; resolve(false); }
       // Another animation can stop this one before it completes: never hold the panel.
-      setTimeout(() => resolve(true), 230);
+      setTimeout(done, FOCUS_MS + 120);
     });
   }
 
-  // After the deep dive has shrunk away: put the view back as it was before it opened,
-  // or, if the journey has changed meanwhile, follow it as after any answer.
-  function restoreView() {
+  // Out of focus mode, once the deep dive has shrunk away and before the question panel
+  // opens out: the graph unfolds and goes back to the view it had before the panel
+  // opened. If the journey changed meanwhile, the tile stays put instead (or, if it is
+  // gone, the graph follows the journey). A stage clicked in the band opens instead.
+  function unfocus() {
     const saved = savedView;
+    const was = focus;
     savedView = null;
+    focus = null;
     if (store.get().deepDive || !container.offsetWidth) return Promise.resolve();
     cy.resize();
-    if (!saved || saved.layouts !== layouts) {
-      follow(null);
+    if (pendingStage) {
+      const stage = pendingStage;
+      pendingStage = null;
+      anchor = { focus: stage };
+      if (store.get().stageOverrides[stage] === 'open') sync(store.get(), { relayout: true });
+      else store.setStageFold(stage, 'open');
       return Promise.resolve();
     }
-    const dy = saved.top - container.getBoundingClientRect().top;
-    const pan = { x: saved.pan.x, y: saved.pan.y + dy };
-    if (!DURATION) { cy.viewport({ zoom: saved.zoom, pan }); return Promise.resolve(); }
+    const dy = saved ? saved.top - container.getBoundingClientRect().top : 0;
+    const back = saved && { zoom: saved.zoom, pan: { x: saved.pan.x, y: saved.pan.y + dy } };
+    if (!was) {
+      // Nothing was folded: only the view moved.
+      if (!saved || saved.layouts !== layouts) { follow(null); return Promise.resolve(); }
+      if (!DURATION) { cy.viewport(back); return Promise.resolve(); }
+      return new Promise((resolve) => {
+        cy.animate(back, { duration: DURATION, easing: 'ease-out', complete: resolve });
+        setTimeout(resolve, DURATION + 80); // never hold the question panel back
+      });
+    }
     return new Promise((resolve) => {
-      cy.animate({ zoom: saved.zoom, pan }, { duration: DURATION, easing: 'ease-out', complete: resolve });
-      setTimeout(resolve, DURATION + 80); // never hold the question panel back
+      const tile = cy.getElementById(`c:${was.id}`);
+      // The fold into focus is one layout. Count from before it, as an Escape can arrive
+      // while the fold is still running, before it has recorded its own count.
+      if (back && layouts === saved.layouts + 1) viewTarget = { viewport: back, done: resolve, duration: FOCUS_MS };
+      else if (tile.nonempty()) viewTarget = { pin: tile.id(), ...tile.renderedPosition(), zoom: cy.zoom(), done: resolve, duration: FOCUS_MS };
+      sync(store.get(), { relayout: true });
+      setTimeout(resolve, FOCUS_MS + 120);
     });
   }
 
@@ -935,6 +1000,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   cy.on('tap', 'node.stage', (evt) => {
     const node = evt.target;
     if (node.data('upcoming')) return;
+    // In the band over the deep dive, a folded stage closes the panel and opens there.
+    if (focus && node.data('folded')) {
+      pendingStage = node.data('stage');
+      store.closeDeepDive();
+      return;
+    }
     const stage = node.data('stage');
     if (node.data('folded')) {
       if (overview) {
@@ -1046,5 +1117,5 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     sync(store.get(), { relayout: true });
   }
 
-  return { cy, fitAll, show, settle, capabilityRect, revealCapability, makeRoom, restoreView };
+  return { cy, fitAll, show, settle, capabilityRect, revealCapability, focusOn, unfocus };
 }

@@ -29,15 +29,15 @@ The question being asked SHALL appear as a question node marked as current. Once
 - **THEN** that question's node is no longer marked as current and the next question's node is marked as current
 
 ### Requirement: The stages ahead are shown after the current question
-Until the journey is complete, every stage the reader has not reached yet, and that every journey reaches, SHALL be drawn after the current question as a faint tile showing only the stage's name, joined by a dotted line, in content order. These tiles SHALL take no clicks, SHALL NOT count when the view zooms to fit or follows the journey, and SHALL NOT appear in the stage overview. A stage's tile SHALL become that stage when the journey reaches it.
+Until the journey is complete, every stage the reader has not reached yet, and that every journey reaches, SHALL be drawn after the current question as a slim, empty placeholder with a dashed outline and only the stage's name, in muted text, joined by a dotted line, in content order. These tiles SHALL take no clicks, SHALL NOT count when the view zooms to fit or follows the journey, and SHALL NOT appear in the stage overview. A stage's tile SHALL become that stage when the journey reaches it.
 
 #### Scenario: First question
 - **WHEN** the reader opens the site
-- **THEN** the graph shows the first stage with its question, followed by faint tiles named for each later stage
+- **THEN** the graph shows the first stage with its question, followed by dashed placeholders named for each later stage
 
 #### Scenario: Journey complete
 - **WHEN** the reader answers the last question
-- **THEN** no faint stage tiles remain
+- **THEN** no stage placeholders remain
 
 ### Requirement: Chosen answers are drawn as labelled edges
 For each answered question, the graph SHALL draw one edge per chosen answer, labelled with the answer's text, leaving the question node. Answers that were not chosen SHALL NOT be drawn.
@@ -178,6 +178,21 @@ When the open graph would not fit the visible area at a readable zoom, the graph
 #### Scenario: Wide screen
 - **WHEN** the open graph fits the visible area at a readable zoom
 - **THEN** no stage is folded
+
+### Requirement: The graph focuses on the capability in the deep dive
+While a deep dive is open with the graph in a band above it, the graph SHALL show only the path to that capability within its stage: the stage's questions, the answer that brought the capability in, and the capability. The stage's other answers, sets and capabilities SHALL be hidden, and its box SHALL still give the stage's full capability count. Every other stage the journey has reached SHALL be folded, except the stage of the question being answered, which stays open. The stages ahead stay as placeholders. Focus SHALL NOT change the reader's own fold choices, and the graph SHALL leave focus when the deep dive closes.
+
+#### Scenario: Focus on one of several capabilities
+- **WHEN** the deep dive opens for "Orchestration" in a stage that also holds "Declarative pipelines"
+- **THEN** the band shows that stage's question, its answer and "Orchestration" only, and the stage still says it holds 2 capabilities
+
+#### Scenario: Focus ends
+- **WHEN** the deep dive closes
+- **THEN** every stage, answer and capability hidden or folded for focus shows again as it did before
+
+#### Scenario: Folded stage clicked in the band
+- **WHEN** the user clicks a stage folded for focus while the deep dive is open
+- **THEN** the deep dive closes and the graph opens that stage and shows it
 
 ### Requirement: The reader can fold and unfold stages
 A reader's choice to fold or unfold a stage SHALL take priority over automatic folding for that stage until the journey restarts. A folded stage SHALL show its title and how many capabilities it holds.
