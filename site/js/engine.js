@@ -185,12 +185,18 @@ export const stageNodeId = (stage) => `st:${stage}`;
  *   end:        {}
  * Edges: { id, source, target, kind: 'answer'|'next', label?, questionId?, answerId?, skip? }
  *   skip is true for an answer edge that goes straight on (it skips the set column).
+ *
+ * Options:
+ *   folded    stages drawn as single boxes (see foldStages)
+ *   upcoming  draw the stages still ahead as placeholders after the current question
+ *   focus     a capability id: in its stage, draw only the path to it (see focusOn)
  */
-export function buildGraph(content, journey, { folded = [] } = {}) {
+export function buildGraph(content, journey, { folded = [], upcoming = false, focus = null } = {}) {
   const nodes = [];
   const edges = [];
   const { path, complete } = walk(content, journey);
   const stages = new Set();
+  const onwardOf = new Map(); // question node -> the node its answers lead on to
 
   path.forEach(({ question, answers, current }, i) => {
     const qId = questionNodeId(question.id);
@@ -208,6 +214,7 @@ export function buildGraph(content, journey, { folded = [] } = {}) {
     // Where this question's answers lead: the next question, or End once complete.
     const next = path[i + 1];
     const onward = next ? questionNodeId(next.question.id) : complete ? END_NODE_ID : null;
+    if (onward) onwardOf.set(qId, onward);
 
     for (const { answer: a, fresh } of answers) {
       const ids = { questionId: question.id, answerId: a.id };
@@ -234,8 +241,65 @@ export function buildGraph(content, journey, { folded = [] } = {}) {
   });
 
   if (complete) nodes.push({ id: END_NODE_ID, type: 'end', label: 'End' });
+  const graph = { nodes, edges };
+  if (focus) focusOn(graph, focus, onwardOf);
 
-  return foldStages({ nodes, edges }, folded);
+  // The stages still ahead, as plain tiles in a line after the current question, so
+  // the reader sees where the journey goes. Each becomes its real stage when reached.
+  // Only a stage with a question every journey is asked is sure to come.
+  if (upcoming && !complete && path.length) {
+    let from = questionNodeId(path.at(-1).question.id);
+    const sure = content.questions.filter((q) => q.stage && !q.showIf).map((q) => q.stage);
+    for (const stage of new Set(sure)) {
+      const stId = stageNodeId(stage);
+      if (stages.has(stId)) continue;
+      graph.nodes.push({ id: stId, type: 'stage', label: stage, stage, folded: true, upcoming: true });
+      graph.edges.push({ id: `u:${stId}`, source: from, target: stId, kind: 'upcoming' });
+      from = stId;
+    }
+  }
+
+  return foldStages(graph, folded);
+}
+
+/**
+ * Focus on one capability, in place: in its stage, keep only the answer that brought
+ * it in and the capability itself. Every other answer, set and capability in that
+ * stage goes; a question left with nothing leading on gets a plain line to the node
+ * after it, so the flow stays joined. Does nothing if the capability is not drawn.
+ */
+function focusOn(graph, capabilityId, onwardOf) {
+  const cap = graph.nodes.find((n) => n.type === 'capability' && n.capabilityId === capabilityId);
+  const set = cap && graph.nodes.find((n) => n.id === cap.parent);
+  if (!set) return;
+  const stage = set.parent;
+  // The stage still says how many capabilities it holds in all.
+  const stageNode = stage && graph.nodes.find((n) => n.id === stage);
+  if (stageNode) {
+    const sets = new Set(graph.nodes.filter((n) => n.type === 'set' && n.parent === stage).map((n) => n.id));
+    stageNode.focusCount = graph.nodes.filter((n) => n.type === 'capability' && sets.has(n.parent)).length;
+  }
+  const gone = new Set();
+  for (const n of graph.nodes) {
+    const otherSet = n.type === 'set' && n.id !== set.id && (stage ? n.parent === stage : true);
+    if (otherSet) gone.add(n.id);
+    if (n.type === 'capability' && (gone.has(n.parent) || (n.parent === set.id && n.id !== cap.id))) gone.add(n.id);
+  }
+  const questions = new Set(graph.nodes
+    .filter((n) => n.type === 'question' && (stage ? n.parent === stage : n.id === questionNodeId(set.questionId)))
+    .map((n) => n.id));
+  const keptAnswer = answerEdgeId(set.questionId, set.answerId);
+  graph.edges = graph.edges.filter((e) => {
+    if (gone.has(e.source) || gone.has(e.target)) return false;
+    return !(e.kind === 'answer' && questions.has(e.source) && e.id !== keptAnswer);
+  });
+  for (const q of questions) {
+    const target = onwardOf.get(q);
+    if (target && !graph.edges.some((e) => e.source === q)) {
+      graph.edges.push({ id: `f:${q}`, source: q, target, kind: 'next' });
+    }
+  }
+  graph.nodes = graph.nodes.filter((n) => !gone.has(n.id));
 }
 
 /**

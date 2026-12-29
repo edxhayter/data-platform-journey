@@ -43,8 +43,15 @@ function stagesOf(content) {
   return [...new Set(content.questions.map((q) => q.stage))];
 }
 
+// How long "Answers cleared" and its Undo stay after Start over.
+const UNDO_MS = 6000;
+
 export function mountQuestionPanel(root, store) {
   let firstRender = true;
+  let undoTimer = null;
+  // The panel is redrawn on every change, so the announcement lives outside it.
+  const live = el('p', { class: 'visually-hidden', role: 'status' });
+  root.after(live);
 
   function render(state) {
     const { content, journey, editing } = state;
@@ -52,9 +59,13 @@ export function mountQuestionPanel(root, store) {
       ? content.questions.find((q) => q.id === editing)
       : nextQuestion(content, journey);
     const asked = journey.steps.length;
-    const startOver = asked > 0 || editing
+    let startOver = asked > 0 || editing
       ? el('button', { type: 'button', class: 'qp-start-over qp-restart', onclick: () => store.restart() }, 'Start over')
       : null;
+    if (state.cleared) {
+      startOver = el('span', { class: 'qp-start-over qp-undo' }, 'Answers cleared. ',
+        el('button', { type: 'button', class: 'qp-undo-button', onclick: () => store.undoRestart() }, 'Undo'));
+    }
 
     let part;
     if (question) {
@@ -74,6 +85,14 @@ export function mountQuestionPanel(root, store) {
     if (!firstRender) root.querySelector('input, .qp-title')?.focus({ preventScroll: true });
     firstRender = false;
   }
+
+  // Start over can be undone for a few seconds, and is announced.
+  store.subscribe((state, prev) => {
+    if (state.cleared === prev.cleared) return;
+    clearTimeout(undoTimer);
+    live.textContent = state.cleared ? 'Answers cleared.' : '';
+    if (state.cleared) undoTimer = setTimeout(() => store.dismissUndo(), UNDO_MS);
+  });
 
   // One mark per stage: done, current (doneCount marks the current one), or not reached.
   function progress(stages, currentIndex, currentName) {
@@ -197,6 +216,14 @@ export function mountQuestionPanel(root, store) {
 
   store.subscribe((state, prev) => {
     if (state.journey !== prev.journey || state.editing !== prev.editing) render(state);
+    // Only the Undo offer ended: take the note away in place, so focus stays put
+    // (unless it was on Undo itself).
+    else if (prev.cleared && !state.cleared) {
+      const note = root.querySelector('.qp-undo');
+      const hadFocus = note?.contains(document.activeElement);
+      note?.remove();
+      if (hadFocus) root.querySelector('input, .qp-title')?.focus({ preventScroll: true });
+    }
   });
   render(store.get());
 }

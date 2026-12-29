@@ -12,8 +12,9 @@
 :root {
   --ground: #f1f4f9;
   --panel: #ffffff;
-  --stage-fill: #fbfcfe;
+  --stage-fill: #f1f4f9; /* a stage region in the graph: the page ground again */
   --ink: #262b3a;
+  --ink-hover: #3b4257;
   --muted: #5f6779;
   --line: #dfe4ec;
   --line-strong: #8b93a3;
@@ -92,29 +93,32 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .mast-tools { display: flex; align-items: center; gap: 16px; }
 .mast-link { font-size: 13px; color: var(--ink); }
 .mast-link[hidden] { display: none; }
-.view-switch { display: inline-flex; border: 1px solid var(--line); }
+.view-switch { display: inline-flex; gap: 2px; }
 .view-switch [role="tab"] {
   border: 0;
   padding: 6px 14px;
   font-size: 13px;
-  background: var(--panel);
+  background: none;
   color: var(--muted);
   cursor: pointer;
 }
+.view-switch [role="tab"]:hover { color: var(--ink); background: var(--ground); }
 .view-switch [role="tab"][aria-selected="true"] { background: var(--ink); color: #fff; }
-.view-switch [role="tab"]:focus-visible { outline-offset: -4px; outline-color: var(--sf-text); }
 
-/* Standalone introduction */
+/* Standalone introduction: on a wide page it reads as the title bar's second line,
+   on the same white band; on a phone it is a line of its own under the bar. */
 .intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 24px;
-  margin: 12px var(--gap) 0;
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding: 0 140px 12px 24px;
   font-size: 14px;
   color: var(--muted);
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
+html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px; }
+.started .intro { display: none; }
 .intro p { margin: 0; }
 .intro-text { max-width: 80ch; }
 
@@ -125,7 +129,9 @@ a { color: var(--ink); text-underline-offset: 3px; }
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: var(--gap) var(--gap) 0;
+  --app-pad-top: var(--gap);
+  --app-pad-x: var(--gap);
+  padding: var(--app-pad-top) var(--app-pad-x) 0;
 }
 
 /* Buttons */
@@ -140,7 +146,8 @@ a { color: var(--ink); text-underline-offset: 3px; }
   font-weight: 500;
   cursor: pointer;
 }
-.button:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Not yet available: a quiet block that keeps its shape and arrow, never a grey slab. */
+.button:disabled { background: var(--ground); border-color: var(--ground); color: var(--muted); cursor: not-allowed; }
 .button-secondary { background: var(--panel); color: var(--ink); border-color: var(--line-strong); font-weight: 400; }
 .button-arrow { width: 56px; height: 12px; flex: none; }
 
@@ -166,7 +173,8 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .qp-steps { display: inline-flex; gap: 3px; }
 .qp-steps i { width: 22px; height: 4px; background: var(--line); }
 .qp-steps i.done { background: var(--ink); }
-.qp-steps i.now { background: var(--line-strong); outline: 1px solid var(--ink); outline-offset: 0; }
+/* The current stage is the long mark: position reads by shape, not by an outline. */
+.qp-steps i.now { width: 38px; background: var(--ink); }
 .qp-start-over {
   margin-left: auto;
   padding: 2px 0;
@@ -178,7 +186,21 @@ a { color: var(--ink); text-underline-offset: 3px; }
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.qp-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* After Start over: a muted note with its Undo, in Start over's place. */
+.qp-undo { color: var(--muted); text-decoration: none; cursor: default; }
+.qp-undo-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.qp-undo-button:hover { text-decoration-thickness: 2px; }
+.qp-form fieldset { position: relative; border: 0; margin: 0; padding: 0; min-width: 0; }
 .qp-title {
   display: flex;
   align-items: flex-start;
@@ -192,59 +214,77 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 .qp-title strong { font-weight: 500; }
 .qp-title:focus { outline: none; }
-.qp-body { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
-.qp-options { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 520px; min-width: 0; }
+/* The actions follow the options, so the strip is as wide as its content. */
+.qp-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 40px; }
+/* Pulled out by the option padding, so each radio lines up with the headline. */
+.qp-options { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; flex: 0 1 max-content; min-width: 0; margin-left: -14px; }
 .qp-option {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 18px minmax(0, max-content);
   gap: 2px 10px;
   align-items: start;
-  flex: 0 1 280px;
+  align-content: start;
+  /* As wide as its own words: the label, or the description at its measure. */
+  flex: 0 1 auto;
   padding: 10px 14px;
-  border: 1px solid var(--line);
   background: var(--panel);
   cursor: pointer;
 }
-.qp-option:hover { border-color: var(--line-strong); }
-.qp-option:has(input:checked) { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+/* No box round an option: the radio or checkbox is the control and shows the
+   choice. Hover fills the hit area; a chosen answer keeps the fill. */
+.qp-option:hover, .qp-option:has(input:checked) { background: var(--ground); }
 .qp-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .qp-option input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--ink); }
 .qp-option input:focus-visible { outline: none; }
 .qp-option-text { display: contents; }
 .qp-option-label { font-weight: 500; }
-.qp-option-desc { grid-column: 2; font-size: 13px; color: var(--muted); line-height: 1.4; }
-.qp-actions { display: flex; gap: 10px; margin-left: auto; }
+.qp-option-desc { grid-column: 2; max-width: 34ch; font-size: 13px; color: var(--muted); line-height: 1.4; text-wrap: pretty; }
+.qp-actions { display: flex; gap: 10px; }
+/* Wide panels: the options and the actions share one wrapping row, so Back and
+   Next follow the last option wherever it ends, and line up with the headline
+   when they start a row of their own. */
+@media (min-width: 801px) {
+  .qp-body { margin-left: -14px; gap: 6px 10px; }
+  .qp-options { display: contents; }
+  .qp-actions { margin-left: 14px; }
+}
 .qp-hint { margin: 0; }
 .qp-info-button {
   flex: none;
   width: 24px; height: 24px;
   margin-top: 4px;
   padding: 0;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  border: 0;
+  background: var(--ground);
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
   cursor: pointer;
 }
-.qp-info-button[aria-expanded="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.qp-info-button:hover { background: var(--line); }
+.qp-info-button[aria-expanded="true"] { background: var(--ink); color: #fff; }
+/* The hint opens over the options, so nothing moves under the pointer. */
 .qp-info-text {
-  margin: -4px 0 12px;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid var(--ink);
+  position: absolute;
+  z-index: 4;
+  margin: -6px 0 0;
+  padding: 10px 14px;
   font-size: 14px;
-  max-width: 70ch;
+  color: var(--ink);
+  max-width: 62ch;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgba(38, 43, 58, 0.16);
 }
 .qp-complete-text { margin: 0; color: var(--muted); max-width: 70ch; }
 
 /* Working area: the diagram or list, and the deep dive */
 .work {
-  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: var(--gap);
+  --work-gap: var(--gap);
+  gap: var(--work-gap);
 }
 .view-area {
   position: relative;
@@ -265,7 +305,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
   display: flex;
   align-items: stretch;
   background: var(--panel);
-  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
 }
 .zoom-button {
   min-width: 38px;
@@ -277,53 +317,108 @@ a { color: var(--ink); text-underline-offset: 3px; }
   cursor: pointer;
 }
 .zoom-button[aria-label] { font-size: 18px; }
-.zoom-button + .zoom-button, .zoom-level { border-left: 1px solid var(--line); }
 .zoom-button:hover { background: var(--ground); }
 .zoom-button:focus-visible { outline-offset: -3px; }
+.zoom-level:empty { display: none; }
 .zoom-level { min-width: 104px; padding: 0 12px; font-size: 12px; line-height: 36px; text-align: center; color: var(--muted); }
 
-/* Deep dive: covers the diagram on narrower screens */
+/* Deep dive: in narrow or short windows it covers the whole working area, question
+   panel included, so a 600 px iframe still gives the comparison its full height. */
+.app { position: relative; }
 .deep-dive {
   position: absolute;
-  top: 0; right: 0; bottom: 0;
-  width: min(520px, 100%);
+  inset: var(--app-pad-top) var(--app-pad-x) 0;
   z-index: 3;
   overflow-y: auto;
   padding: 20px 24px 28px;
   background: var(--panel);
-  box-shadow: var(--shadow), -8px 0 24px rgba(38, 43, 58, 0.08);
+  box-shadow: var(--shadow);
 }
 .deep-dive[hidden] { display: none; }
-@media (min-width: 1000px) {
-  .deep-dive {
-    position: static;
-    /* Half the work area: two platform columns need the room. */
-    flex: 0 0 max(420px, 50%);
-    width: auto;
-    box-shadow: var(--shadow);
+/* Large windows: with the graph shown, the deep dive takes the lower part of the
+   work area at full width and the graph stays as a band above it, in its own
+   left-to-right layout. With the list shown, the deep dive covers the list. */
+@media (min-width: 1000px) and (min-height: 721px) {
+  .work { position: relative; --band: clamp(150px, 26%, 184px); }
+  .deep-dive { inset: 0; }
+  .app.dd-split .work { flex-direction: column; }
+  .app.dd-split .view-area { flex: 0 0 var(--band); }
+  /* The band is for keeping your place, not for zooming: its controls come back on close. */
+  .app.dd-split:not(.dd-entering) .zoom { display: none; }
+  .app.dd-split .deep-dive { position: relative; inset: auto; flex: 1; min-height: 0; }
+  /* While the panel grows in, it lies over the graph at its final place and size, so
+     the graph keeps its height until the panel covers it (js/deep-dive.js). */
+  .app.dd-split.dd-entering .view-area { flex: 1; }
+  .app.dd-split.dd-entering .deep-dive {
+    position: absolute; top: calc(var(--band) + var(--work-gap)); right: 0; bottom: 0; left: 0;
+    /* Paint the gutter the settled layout will have, so the commit cannot be seen. */
+    box-shadow: 0 calc(-1 * var(--work-gap)) 0 0 var(--ground), var(--shadow);
   }
+  /* The width goes to an asymmetric spread: what the capability is and why it is
+     here on the left, the platform comparison on the right. The last row takes the
+     slack, so the left column never spreads out to match the comparison's height. */
+  .deep-dive:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 56px;
+    align-content: start;
+  }
+  .dd-header { grid-column: 1 / -1; }
+  .dd-title, .dd-in, .dd-intro, .dd-why { grid-column: 1; }
+  .dd-matrix { grid-column: 2; grid-row: 2 / -1; align-self: start; margin-top: 12px; }
+  .dd-why { margin-bottom: 0; }
+  /* While comparing, the question panel folds to its scope line and headline, so the
+     comparison and graph get the height. Focus or a click opens it out again. */
+  .app.dd-open .question-panel:not(.is-expanded):not(:focus-within) { cursor: pointer; }
+  .app.dd-open .question-panel:not(.is-expanded):not(:focus-within) :is(.qp-body, .qp-info-text, .qp-complete-text) {
+    height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+  .app.dd-open .question-panel:not(.is-expanded):not(:focus-within) .qp-title { margin-bottom: 0; }
 }
+
+/* The surface that grows from a tile into the deep dive and shrinks back. It is
+   only drawn while it moves (js/deep-dive-motion.js). */
+.dd-ghost {
+  position: fixed;
+  display: none;
+  background: var(--panel);
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.graph:focus-visible { outline-offset: -3px; }
 .dd-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .dd-crumbs { margin: 0; font-size: 13px; color: var(--muted); }
-.dd-close {
+/* Close buttons: a cross in a square hit area, filled on hover. */
+.dd-close, .dialog-close {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 32px; height: 32px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
-  font-size: 18px;
-  line-height: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
 }
-.dd-close:hover { border-color: var(--ink); }
+.dd-close:hover, .dialog-close:hover { background: var(--ground); }
+.close-icon { width: 14px; height: 14px; }
 .dd-title { margin: 10px 0 2px; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
 .dd-in { margin: 0 0 12px; font-size: 15px; color: var(--muted); }
 .dd-in .sf { color: var(--sf-text); font-weight: 500; }
 .dd-in .db { color: var(--db-text); font-weight: 500; }
-.dd-intro { margin: 0 0 16px; }
-.dd-why { margin: 0 0 20px; padding: 2px 0 2px 14px; border-left: 3px solid var(--ink); font-size: 14px; }
-.dd-why h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.dd-intro { margin: 0 0 16px; max-width: 62ch; }
+/* Why it's here: a small label like the comparison's row labels, then the answers
+   that brought it in, with the answer in the heavier weight. No box, no bar. */
+.dd-why { margin: 0 0 24px; font-size: 14px; }
+.dd-why h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dd-why p, .dd-why ul { margin: 0; }
-.dd-why ul { padding-left: 1.1rem; }
+.dd-why ul { padding: 0; list-style: none; color: var(--muted); }
+.dd-why li + li { margin-top: 2px; }
+.dd-why strong { font-weight: 500; color: var(--ink); }
 .dd-every + ul { margin-top: 4px; }
 /* The comparison: one grid, so each row lines up across both platforms. */
 .dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
@@ -361,32 +456,36 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 .jl-questions { list-style: none; margin: 0; padding: 0; }
 .jl-question { margin: 0 0 14px; }
-.jl-question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jl-question-head { display: flex; align-items: baseline; gap: 14px; }
 .jl-prompt { margin: 0 0 6px; font-size: 15px; font-weight: 500; }
 .jl-current { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .jl-reanswer {
-  padding: 3px 10px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  padding: 2px 0;
+  border: 0;
+  background: none;
   font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
   white-space: nowrap;
 }
-.jl-reanswer[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
-.jl-answers { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1.5px solid var(--wire); }
+.jl-reanswer:hover { text-decoration-thickness: 2px; }
+.jl-reanswer[aria-pressed="true"] { font-weight: 500; text-decoration: none; }
+.jl-answers { list-style: none; margin: 0; padding: 0 0 0 14px; }
 .jl-answer { margin: 0 0 8px; }
 .jl-answer-label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
 .jl-capabilities { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .jl-capability {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
+  padding: 6px 12px 6px 14px;
+  border: 0;
   box-shadow: inset 3px 0 0 var(--ink);
   background: var(--panel);
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
-.jl-capability:hover { border-color: var(--ink); }
-.jl-capability[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.jl-capability:hover { box-shadow: inset 6px 0 0 var(--ink); }
+.jl-capability[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .jl-nothing-new { font-size: 13px; color: var(--muted); }
 .jl-complete { margin: 18px 0 0; font-weight: 500; }
 
@@ -403,6 +502,12 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .foot strong { font-weight: 500; color: var(--ink); }
 
 .foot-links { display: flex; gap: 16px; margin-left: auto; }
+/* Links moved into the title bar (a mid-width iframe; see js/main.js). */
+.mast-tools .foot-links { margin: 0; gap: 14px; font-size: 13px; }
+@media (min-width: 701px) and (max-width: 900px) {
+  .in-frame .mast { padding-right: 14px; }
+  .in-frame .mast-tools { position: relative; z-index: 1; gap: 14px; }
+}
 .link-button {
   padding: 0;
   border: 0;
@@ -413,7 +518,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.link-button:hover { color: var(--sf-text); }
+.link-button:hover { text-decoration-thickness: 2px; }
 
 /* Dialogs: About and sources, and the tour */
 .dialog {
@@ -421,7 +526,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 0;
-  border-left: 6px solid var(--ink);
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 18px 48px rgba(38, 43, 58, 0.25);
@@ -429,16 +533,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .dialog::backdrop { background: rgba(38, 43, 58, 0.45); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px 0; }
 .dialog-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
-.dialog-close {
-  flex: none;
-  width: 32px; height: 32px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-.dialog-close:hover { border-color: var(--ink); }
 .dialog-body { padding: 12px 22px 22px; font-size: 14px; line-height: 1.55; }
 .about h3 { margin: 6px 0 4px; font-size: 15px; font-weight: 500; }
 .about p { margin: 0 0 12px; }
@@ -447,43 +541,78 @@ a { color: var(--ink); text-underline-offset: 3px; }
 /* Error state */
 .error-message {
   margin: var(--gap);
-  padding: 16px;
-  border-left: 4px solid var(--db-text);
+  padding: 16px 20px;
   background: var(--panel);
   box-shadow: var(--shadow);
 }
 .error-message p { margin: 4px 0 0; }
+
+/* Laptop-height windows: tighter gutters and a slimmer title bar once the journey
+   has started, so the deep dive keeps its room under the graph band. */
+@media (max-height: 820px) {
+  .app { gap: 8px; --app-pad-top: 8px; }
+  .work { --work-gap: 8px; }
+  .started .mast { padding-top: 8px; padding-bottom: 8px; }
+  .started .app-title { font-size: 18px; }
+  .started .view-switch [role="tab"] { padding: 4px 12px; }
+}
+@media (min-width: 1000px) and (min-height: 721px) and (max-height: 820px) {
+  .work { --band: 130px; }
+}
 
 /* Short windows (such as a wide 600 px iframe): keep the diagram usable. */
 @media (max-height: 720px) {
   .qp-option-desc { display: none; }
   .qp-title { font-size: 22px; margin-bottom: 8px; }
   .question-panel { padding: 12px 20px 14px; }
-  .app { gap: 12px; padding-top: 12px; }
-  .work { gap: 12px; }
 }
 
 /* Narrow: options in two columns, the actions in a full-width row. */
 @media (max-width: 800px) {
   body { border-left-width: 5px; }
   .mast { padding: 10px 90px 10px 14px; }
+  .intro { padding: 0 90px 10px 14px; font-size: 13px; }
   .mast::after { width: 70px; }
   .app-title { font-size: 17px; }
-  .app { padding: 10px 10px 0; gap: 10px; }
-  .work { gap: 10px; }
+  .app { --app-pad-top: 10px; --app-pad-x: 10px; gap: 10px; }
+  .work { --work-gap: 10px; }
   .question-panel { padding: 12px 14px 14px; }
   .qp-title { font-size: 20px; margin-bottom: 8px; }
   .qp-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-basis: 100%; }
-  .qp-option { padding: 8px 10px; }
+  .qp-option { width: auto; padding: 8px 10px; }
+  .qp-options { margin-left: -10px; }
   .qp-option-desc { display: none; }
-  .qp-actions { width: 100%; }
-  .qp-actions .qp-continue { flex: 1; justify-content: space-between; }
   .zoom-level { display: none; }
   .foot { padding: 6px 10px 8px; }
 }
 @media (max-width: 480px) {
   .qp-options { grid-template-columns: 1fr; }
   .qp-steps { display: none; }
+  .qp-actions { width: 100%; }
+  .qp-actions .qp-continue { flex: 1; justify-content: space-between; }
+  /* One line for the title bar: the title stays whole beside the view switch. */
+  .mast { padding-right: 14px; }
+  .mast-tools { position: relative; z-index: 1; }
+  .app-title { font-size: 16px; white-space: nowrap; }
+  /* The selection hint takes its own line, so Start over stays on the first. */
+  .qp-hint { order: 5; flex-basis: 100%; }
+  /* The comparison stacks: each cell names its platform, in its colour. */
+  .dd-matrix { grid-template-columns: minmax(0, 1fr); }
+  .dd-platform-name { display: none; }
+  .dd-cell .visually-hidden {
+    position: static;
+    width: auto; height: auto;
+    margin: 10px 0 2px; padding: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .dd-cell.dd-snowflake > .visually-hidden { color: var(--sf-text); }
+  .dd-cell.dd-databricks > .visually-hidden { color: var(--db-text); }
+  .dd-row-label { padding-top: 18px; }
 }
 
 /* Phone: one scrolling page. The title bar sticks to the top, the question panel
@@ -496,8 +625,10 @@ a { color: var(--ink); text-underline-offset: 3px; }
   .app { display: block; }
   .question-panel { max-height: none; overflow: visible; margin-bottom: 10px; }
   .work { display: block; }
-  .view-area { min-height: 360px; }
-  .graph-area { position: relative; height: 70vh; min-height: 360px; }
+  .view-area { scroll-margin-top: 64px; }
+  .graph-area { position: relative; height: 62vh; min-height: 340px; }
+  .intro { padding: 10px 14px 0; background: none; box-shadow: none; }
+  html:not(.in-frame) .mast { box-shadow: var(--shadow); padding-bottom: 10px; }
   .journey-list { position: static; overflow: visible; }
   .deep-dive {
     position: fixed;
@@ -518,7 +649,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   aspect-ratio: 3 / 2;
   max-height: calc(100dvh - 250px);
   margin: 0 auto;
-  border: 1px solid var(--line);
   background: var(--ground);
   overflow: hidden;
 }
