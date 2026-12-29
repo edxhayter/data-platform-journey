@@ -4,10 +4,6 @@
       "id": "file-loading",
       "name": "File loading",
       "summary": "Files (JSON, text files) land in cloud storage (AWS S3, Google Cloud Storage etc.). File loading picks each new file up and loads it into a table shortly after it arrives. Both platforms also keep track of what they've already loaded, so the same file isn't loaded twice.",
-      "fits": {
-        "in": "Files in cloud storage",
-        "out": "Tables ready to query"
-      },
       "example": "A retailer's till files land in cloud storage every few minutes and load into a sales table as they arrive.",
       "tags": [
         "files"
@@ -43,10 +39,6 @@
       "id": "streaming-ingestion",
       "name": "Streaming ingestion",
       "summary": "Some pipelines have data 'pushed' from a system one record at a time (clicks in an app, readings from a sensor), ready for real-time analysis. Streaming ingestion lets apps and devices send those records straight into tables, with no files in between. Both platforms can also take in data already flowing through Kafka (a widely used streaming system).",
-      "fits": {
-        "in": "Records sent from apps and devices",
-        "out": "Rows in tables as they arrive"
-      },
       "example": "A delivery firm's vans send their location every few seconds, so the control room map shows where each van is now.",
       "tags": [
         "streaming"
@@ -80,10 +72,6 @@
       "id": "managed-connectors",
       "name": "Managed connectors",
       "summary": "Ready-made connectors copy data from business apps (Salesforce, Workday) and databases (PostgreSQL, SQL Server) into the platform, with no custom code. After the first full copy, they bring across only what has changed. If the connector you need doesn't exist, both platforms let you build your own.",
-      "fits": {
-        "in": "Business apps and databases",
-        "out": "Copies kept up to date in tables"
-      },
       "example": "Customer records copy from the sales team's CRM into the platform every hour, bringing across only the records that changed.",
       "tags": [
         "connectors"
@@ -117,10 +105,6 @@
       "id": "catalog",
       "name": "Catalog",
       "summary": "The catalog is the platform's record of every table, file, model and definition: what exists, who can use it and where it came from (its lineage). Access rules are set once in the catalog and applied wherever the data is queried.",
-      "fits": {
-        "in": "Tables, files, models and definitions",
-        "out": "One place to find and control them"
-      },
       "example": "An analyst searches for 'customer', finds the right table, and sees who owns it and where its data came from.",
       "tags": [
         "stored"
@@ -156,10 +140,6 @@
       "id": "open-table-formats",
       "name": "Open table formats",
       "summary": "Data can be stored in an open table format (Apache Iceberg or Delta Lake), so other tools can use the same tables without copying them. The catalog is what makes this work: it tells those tools where the tables are and who may use them.",
-      "fits": {
-        "in": "Tables stored in an open format",
-        "out": "Tables other tools can use too"
-      },
       "example": "A separate machine learning tool reads the data team's tables straight from cloud storage, with no copy to keep in step.",
       "tags": [
         "open-format"
@@ -201,10 +181,6 @@
       "id": "declarative-pipelines",
       "name": "Declarative pipelines",
       "summary": "You describe the table you want (as a query) and the platform keeps it up to date. There's no schedule to write and no update steps to code. Where it can, the platform processes only the data that changed rather than rebuilding everything.",
-      "fits": {
-        "in": "A query describing the table you want",
-        "out": "A table kept up to date for you"
-      },
       "example": "A daily sales summary is written once as a query, and the platform refreshes it as new orders arrive, with no schedule to maintain.",
       "tags": [
         "declarative"
@@ -238,10 +214,6 @@
       "id": "change-tracking",
       "name": "Change tracking",
       "summary": "Change tracking keeps a record of which rows were added, changed or deleted, so the next step processes only those rows instead of the whole table again.",
-      "fits": {
-        "in": "Rows added, changed or deleted",
-        "out": "Only those rows, for the next step"
-      },
       "example": "Of ten million customer rows, two hundred changed overnight, so the morning job processes those two hundred instead of the whole table.",
       "tags": [
         "cdc"
@@ -279,10 +251,6 @@
       "id": "orchestration",
       "name": "Orchestration",
       "summary": "Orchestration runs the steps of a pipeline in the right order: on a schedule, after another step finishes, or when something happens (like new data arriving). Steps can run one after another or side by side, forming a graph (the same idea as this diagram).",
-      "fits": {
-        "in": "Pipeline steps and their order",
-        "out": "Steps run in the right order"
-      },
       "example": "At two every morning new files load, the clean-up step runs after, and the sales dashboard refreshes only when both have finished.",
       "tags": [
         "orchestration"
@@ -316,10 +284,6 @@
       "id": "data-quality",
       "name": "Data quality rules",
       "summary": "Data quality rules check for problems (blank IDs, duplicates, values out of range) and record or alert when a check fails. The platforms differ in when the check runs (after the data lands, or as a pipeline writes it) and in what can happen to a bad row.",
-      "fits": {
-        "in": "Data that may have problems",
-        "out": "A record of failed checks and alerts"
-      },
       "example": "A check finds orders with no customer ID, and the data team gets an alert before the numbers reach the finance report.",
       "tags": [
         "quality"
@@ -357,10 +321,6 @@
       "id": "python",
       "name": "Python on the platform",
       "summary": "Write Python as well as SQL, and run it on the platform's compute (next to the data) instead of pulling data down to a laptop or moving the data back and forth with a cloud provider. Both platforms offer a DataFrame style (tables you transform in code) and a pandas-style option for people who already know pandas.",
-      "fits": {
-        "in": "Python code from your team",
-        "out": "Results worked out next to the data"
-      },
       "example": "A Python sales forecast runs on the platform's compute against two years of orders, without downloading the data to a laptop.",
       "tags": [
         "python"
@@ -394,10 +354,6 @@
       "id": "ai-assisted-development",
       "name": "AI-assisted development",
       "summary": "Both platforms offer AI assistance that writes, explains and fixes SQL and Python alongside your team, and can carry out several steps on its own. It works within the user's existing permissions, only reaching data and assets they can already reach, and can ask for approval before it acts.",
-      "fits": {
-        "in": "A request in plain words",
-        "out": "SQL and Python, ready for review"
-      },
       "example": "An engineer asks the assistant why a query fails; it explains the error, suggests a fix and waits for approval before running it.",
       "tags": [
         "ai-build"
@@ -431,10 +387,6 @@
       "id": "warehouse",
       "name": "Warehouse",
       "summary": "A warehouse is the compute that runs queries, dashboards and reports. It's separate from where the data is stored, so it can scale separately from storage. It switches itself off when idle and back on when a query arrives. When many people query at once it adds compute side by side, which can help fight bottlenecks.",
-      "fits": {
-        "in": "Queries from people and tools",
-        "out": "Results, with compute sized to demand"
-      },
       "example": "Fifty people open the sales dashboard at nine on Monday; the warehouse adds compute to keep up, then switches off when the queries stop.",
       "tags": [
         "queried"
@@ -479,10 +431,6 @@
       "id": "time-travel",
       "name": "Time travel",
       "summary": "Deleted the wrong rows on Tuesday? Time travel lets you look at a table as it was on Monday, or roll it back. A dropped table can be brought back within a recovery window too. It's a safety net for mistakes, not a long-term backup.",
-      "fits": {
-        "in": "A table's recent history",
-        "out": "The table as it was, or restored"
-      },
       "example": "On Tuesday someone deletes last month's orders by mistake; the team looks at the table as it was on Monday and restores it.",
       "tags": [
         "time-travel"
@@ -529,10 +477,6 @@
       "id": "cloning",
       "name": "Efficient cloning",
       "summary": "Efficient cloning makes a copy of real data to test changes on, without touching the original or storing the data twice. Only the changes you make to the copy take up new space. A copy can also be taken as the data was at an earlier point.",
-      "fits": {
-        "in": "A table, schema or database",
-        "out": "A test copy, without double storage"
-      },
       "example": "Before changing how revenue is worked out, an engineer clones the live tables and tests the change on real data, leaving the original untouched.",
       "tags": [
         "clone"
@@ -566,10 +510,6 @@
       "id": "masking",
       "name": "Masking and row filters",
       "summary": "Hide sensitive values (emails, salaries) or whole rows from people who shouldn't see them. The stored data doesn't change; what each person sees depends on who they are. Rules are written once, live in the catalog and apply whenever the data is queried.",
-      "fits": {
-        "in": "Sensitive columns and rows",
-        "out": "Each person sees only what they may"
-      },
       "example": "Everyone queries the same staff table, but only HR sees salaries, and each manager sees only the rows for their own team.",
       "tags": [
         "masking"
@@ -614,10 +554,6 @@
       "id": "dashboards",
       "name": "Dashboards",
       "summary": "Charts and reports built on the platform's data, for people who read the numbers rather than write the queries. Most organizations also connect a separate BI tool (Tableau, Power BI and others), and both platforms support that.",
-      "fits": {
-        "in": "Tables and business definitions",
-        "out": "Charts and reports for readers"
-      },
       "example": "Store managers open a weekly dashboard of sales against target, without writing a query or asking an analyst.",
       "tags": [
         "dashboards"
@@ -651,10 +587,6 @@
       "id": "semantic-layer",
       "name": "Semantic layer",
       "summary": "Business definitions (what counts as 'revenue' or an 'active customer') are written once and reused everywhere, so dashboards, AI assistants and reports give the same answer. The definitions live in the catalog alongside the tables, and both platforms take part in Apache Ossie, an open standard for sharing them between tools.",
-      "fits": {
-        "in": "Business definitions, written once",
-        "out": "The same answer in every tool"
-      },
       "example": "'Active customer' is defined once, so the dashboard, the AI assistant and the monthly report all count the same customers.",
       "tags": [
         "semantic"
@@ -688,10 +620,6 @@
       "id": "natural-language-questions",
       "name": "Natural-language questions",
       "summary": "Business users type a question in plain English ('what were sales last week?') and get an answer, table or chart, with the SQL behind it. Answers follow each user's own access rules, and they're better when the data team has set up definitions first (see the semantic layer).",
-      "fits": {
-        "in": "A question in plain English",
-        "out": "An answer, table or chart, with SQL"
-      },
       "example": "A sales manager types 'which regions missed target last quarter?' and gets a chart back, without waiting for an analyst.",
       "tags": [
         "nl-questions"
@@ -730,10 +658,6 @@
       "id": "data-apps",
       "name": "Data apps",
       "summary": "Sometimes a report isn't enough and someone needs a small app (a form, a tool, a chat) on top of the data. Both platforms host these apps themselves, next to the data and under its access rules, with no separate servers to run.",
-      "fits": {
-        "in": "Tables and their access rules",
-        "out": "A small app hosted next to the data"
-      },
       "example": "The finance team adjusts next quarter's forecast in a small form app, which saves the changes straight to a table.",
       "tags": [
         "data-apps"
@@ -767,10 +691,6 @@
       "id": "operational-database",
       "name": "Operational database",
       "summary": "Analytics is primarily optimised for reads. An app that takes orders or bookings saves and updates one record at a time, quickly, so it needs to be optimised for writes. Both platforms now include a managed Postgres database, allowing operational databases to live on the same platform.",
-      "fits": {
-        "in": "Orders, bookings and app records",
-        "out": "Fast saves, one record at a time"
-      },
       "example": "A booking website saves and updates thousands of reservations an hour in a Postgres database run on the same platform as its analytics.",
       "tags": [
         "operational"
@@ -804,10 +724,6 @@
       "id": "data-sharing",
       "name": "Data sharing",
       "summary": "Give another team, customer or partner live, read-only access to data, without copying it or emailing files around. Both platforms also run a marketplace where data can be published as a product.",
-      "fits": {
-        "in": "Tables you choose to share",
-        "out": "Live, read-only access for others"
-      },
       "example": "A wholesaler gives each supplier live access to its own sales figures, so no one emails spreadsheets at the end of the month.",
       "tags": [
         "sharing"
@@ -841,10 +757,6 @@
       "id": "cost-management",
       "name": "Cost management",
       "summary": "See where the money goes (by team, project or workload) and get a warning before a budget runs out. Tags on resources let you split costs by team or project.",
-      "fits": {
-        "in": "Usage by team, project or workload",
-        "out": "Spend reports and budget warnings"
-      },
       "example": "The marketing team has a monthly budget, and its lead gets a warning when spending passes eighty percent.",
       "tags": [
         "cost"
@@ -888,10 +800,6 @@
       "id": "pipeline-monitoring",
       "name": "Pipeline monitoring",
       "summary": "See which jobs ran, which failed and how long they took, and get told when something goes wrong (by email, Slack or other tools) rather than finding out when a report comes up empty.",
-      "fits": {
-        "in": "Job runs, failures and timings",
-        "out": "Alerts when something goes wrong"
-      },
       "example": "The overnight load fails at three in the morning, and the on-call engineer gets a Slack message before anyone opens an empty report.",
       "tags": [
         "monitoring"

@@ -8,8 +8,10 @@ const MAX_LABEL_CHARS = 30;
 const MAX_SUMMARY_WORDS = 60;
 const MAX_WRITEUP_WORDS = 40;
 const MAX_NOTE_WORDS = 30;
-const MAX_FITS_CHARS = 40;
 const MAX_EXAMPLE_WORDS = 30;
+const TERMS = { min: 2, max: 5, termChars: 32, meaningWords: 20 };
+const STEPS = { min: 3, max: 5, chars: 32 };
+const CODE = { languages: ['sql', 'python'], lines: 12, lineChars: 72 };
 // The example describes the capability, never a platform.
 const PLATFORM_NAMES = /\b(snowflake|databricks)\b/i;
 
@@ -163,8 +165,8 @@ export function checkContent(content) {
       checkWords(c.summary, MAX_SUMMARY_WORDS, `${where}: summary`, problems);
     }
 
-    checkFits(c.fits, where, problems);
     checkExample(c.example, where, problems);
+    if (c.terms !== undefined) checkTerms(c.terms, where, problems);
 
     if (!Array.isArray(c.tags) || c.tags.length === 0 || !c.tags.every(isNonEmptyString)) {
       problems.push(`${where}: tags must be a non-empty list of tags.`);
@@ -178,6 +180,15 @@ export function checkContent(content) {
     }
     for (const platform of present) {
       checkPlatformEntry(c[platform], `${where}, ${platform}`, problems);
+    }
+    // Steps and code come in pairs: half a row would read as one platform lacking it.
+    if (present.length === PLATFORMS.length) {
+      for (const field of ['steps', 'code']) {
+        const has = present.filter((p) => isPlainObject(c[p]) && c[p][field] !== undefined);
+        if (has.length === 1) {
+          problems.push(`${where}: ${field} is on ${has[0]} only; give both platforms ${field}, or neither.`);
+        }
+      }
     }
   });
 
@@ -218,6 +229,8 @@ function checkPlatformEntry(entry, where, problems) {
       checkWords(entry.note, MAX_NOTE_WORDS, `${where}: note`, problems);
     }
   }
+  if (entry.steps !== undefined) checkSteps(entry.steps, where, problems);
+  if (entry.code !== undefined) checkCode(entry.code, where, problems);
   if (!Array.isArray(entry.links) || entry.links.length < 1 || entry.links.length > MAX_LINKS) {
     problems.push(`${where}: must have 1 or ${MAX_LINKS} links.`);
     return;
@@ -233,22 +246,6 @@ function checkPlatformEntry(entry, where, problems) {
   });
 }
 
-// "Where it fits": what goes into the capability and what comes out, for both platforms at once.
-function checkFits(fits, where, problems) {
-  if (!isPlainObject(fits)) {
-    problems.push(`${where}: missing fits (an object with "in" and "out").`);
-    return;
-  }
-  for (const side of ['in', 'out']) {
-    const phrase = fits[side];
-    if (!isNonEmptyString(phrase)) {
-      problems.push(`${where}: fits.${side} must be a non-empty string.`);
-    } else if (phrase.length > MAX_FITS_CHARS) {
-      problems.push(`${where}: fits.${side} has ${phrase.length} characters; the limit is ${MAX_FITS_CHARS}.`);
-    }
-  }
-}
-
 function checkExample(example, where, problems) {
   if (!isNonEmptyString(example)) {
     problems.push(`${where}: missing example.`);
@@ -257,6 +254,54 @@ function checkExample(example, where, problems) {
   checkWords(example, MAX_EXAMPLE_WORDS, `${where}: example`, problems);
   const named = example.match(PLATFORM_NAMES);
   if (named) problems.push(`${where}: example names "${named[1]}"; describe the capability, not a platform.`);
+}
+
+function checkTerms(terms, where, problems) {
+  if (!Array.isArray(terms) || terms.length < TERMS.min || terms.length > TERMS.max) {
+    problems.push(`${where}: terms must be a list of ${TERMS.min} to ${TERMS.max} items if present.`);
+    return;
+  }
+  terms.forEach((t, k) => {
+    const tWhere = `${where}, term #${k + 1}`;
+    if (!isPlainObject(t)) {
+      problems.push(`${tWhere}: expected an object with "term" and "meaning".`);
+      return;
+    }
+    if (!isNonEmptyString(t.term)) problems.push(`${tWhere}: missing term.`);
+    else if (t.term.length > TERMS.termChars) problems.push(`${tWhere}: term has ${t.term.length} characters; the limit is ${TERMS.termChars}.`);
+    if (!isNonEmptyString(t.meaning)) problems.push(`${tWhere}: missing meaning.`);
+    else checkWords(t.meaning, TERMS.meaningWords, `${tWhere}: meaning`, problems);
+  });
+}
+
+function checkSteps(steps, where, problems) {
+  if (!Array.isArray(steps) || steps.length < STEPS.min || steps.length > STEPS.max) {
+    problems.push(`${where}: steps must be a list of ${STEPS.min} to ${STEPS.max} items if present.`);
+    return;
+  }
+  steps.forEach((step, k) => {
+    if (!isNonEmptyString(step)) problems.push(`${where}: step #${k + 1} must be a non-empty string.`);
+    else if (step.length > STEPS.chars) problems.push(`${where}: step #${k + 1} has ${step.length} characters; the limit is ${STEPS.chars}.`);
+  });
+}
+
+// Code never wraps in the deep dive, so its size is capped to fit the column.
+function checkCode(code, where, problems) {
+  if (!isPlainObject(code)) {
+    problems.push(`${where}: code must be an object with "language" and "text" if present.`);
+    return;
+  }
+  if (!CODE.languages.includes(code.language)) problems.push(`${where}: code language must be "sql" or "python".`);
+  if (!isNonEmptyString(code.text)) {
+    problems.push(`${where}: code text must be a non-empty string.`);
+    return;
+  }
+  const lines = code.text.replace(/\n$/, '').split('\n');
+  if (lines.length > CODE.lines) problems.push(`${where}: code has ${lines.length} lines; the limit is ${CODE.lines}.`);
+  lines.forEach((line, k) => {
+    if (line.length > CODE.lineChars) problems.push(`${where}: code line ${k + 1} has ${line.length} characters; the limit is ${CODE.lineChars}.`);
+  });
+  if (code.text.includes('\t')) problems.push(`${where}: code must not contain tabs; use spaces.`);
 }
 
 function checkWords(text, limit, what, problems) {

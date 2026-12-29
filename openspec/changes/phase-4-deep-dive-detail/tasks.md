@@ -4,21 +4,25 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 ## 1. Content rules
 
-- [x] 1.1 Add the `fits` (`in`, `out`, each at most 40 characters) and `example` (at most 30 words, no "Snowflake" or "Databricks") rules to the content check, with unit tests for valid, missing, empty, too long and platform-named cases; verify with `npm test`
+- [x] 1.1 Add the `example` rule (at most 30 words, no "Snowflake" or "Databricks") to the content check, with unit tests; verify with `npm test`
+- [x] 1.2 Remove the dropped `fits` rule and data; add the optional `terms`, `steps` and `code` rules (limits and pairing from design Decision 5), with unit tests for valid, missing, out-of-bounds and one-sided cases; verify with `npm test` and `npm run check`
 
-## 2. Content
+## 2. Deep dive layout
 
-- [x] 2.1 Draft the in and out phrases and the example for all 23 capabilities into `reference/research/fact-cards/05-where-it-fits.md`, grouped by stage; verify every draft meets the length limits
-- [ ] 2.2 Owner review of the drafts; verify the owner has approved or edited every capability
-- [ ] 2.3 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
+- [ ] 2.1 Remove the "where it fits" diagram; keep "In practice" under the summary
+- [ ] 2.2 Add the "Step by step" row: boxes joined by lines, product steps navy, stacking under 480 px, an ordered list for screen readers
+- [ ] 2.3 Add the "In code" row: language label, monospace block, sideways scroll inside the block only
+- [ ] 2.4 Add "Key terms" after "Why you're seeing this", in the left column on large screens
+- [ ] 2.5 With File loading filled in as a sample, and a test capability at every content limit, verify at 2560 × 1440, 1440 × 900, the 760 × 600 iframe and 390 × 844: nothing cut off or overlapping, no sideways page scroll, only code blocks scroll
 
-## 3. Deep dive
+## 3. Content
 
-- [x] 3.1 Build the "where it fits" diagram under the summary: three square boxes joined by lines, the capability box navy, a one-sentence text equivalent; verify the order and the hidden sentence in a browser check
-- [x] 3.2 Stack the diagram top to bottom when its space is narrower than 420 px; verify at 390 px that the boxes stack and no text is cut off
-- [x] 3.3 Show the example under the diagram, headed "In practice" in the row-label style; verify the heading and text in a browser check
+- [x] 3.1 Draft the example for all 23 capabilities (in `reference/research/fact-cards/05-where-it-fits.md`)
+- [ ] 3.2 For each stage: research the vendor documentation and draft steps, code and key terms where they suit into `reference/research/fact-cards/05-deep-dive-detail.md`, with sources; verify every draft meets the limits
+- [ ] 3.3 Owner review, one stage at a time; verify the owner has approved or edited every capability's example and chosen its sections
+- [ ] 3.4 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
 
 ## 4. Verification and review
 
-- [ ] 4.1 Re-capture the tour frames if the deep dive frame changed; run all browser checks, `npm test` and `npm run check`; verify all pass
-- [ ] 4.2 Owner review of the deep dive at 1440 px, in the 760 × 600 iframe and at 390 px; verify the owner approves
+- [ ] 4.1 Re-capture the tour frames if the deep dive frame changed; run the browser checks, `npm test` and `npm run check`; verify all pass
+- [ ] 4.2 Owner review of the deep dive at 2560 px, 1440 px, in the 760 × 600 iframe and at 390 px; verify the owner approves

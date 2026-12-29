@@ -2,46 +2,63 @@
 
 ## Context
 
-After phase 3 and the design tidy-up, the deep dive fills the full width under a graph band (no taller than 200 px) on windows at least 1000 px wide and more than 720 px high, and covers the graph on smaller windows. It grows out of the capability tile and shrinks back into it on close. It shows the crumbs, the name, "in Snowflake and Databricks", the summary, "Why you're seeing this", then the platform rows (Product, How it works, Note, Docs). The look is the house style after the design tidy-up: square boxes, few borders, navy for capabilities, no rounded corners, no tinted callout boxes, and no rules between rows. Content is in `site/content/capabilities.json` and is checked by `site/js/content-check.js`. The owner decides which facts go in, through fact cards, and reviews wording in the files.
+After phase 3 and the design tidy-up, the deep dive fills the full width under a graph band (no taller than 200 px) on windows at least 1000 px wide and more than 720 px high, and covers the graph on smaller windows. It grows out of the capability tile and shrinks back into it on close. On large screens it is a two-column spread: what the capability is and why it is here on the left (one third), and the platform comparison on the right (two thirds), a grid of rows (Product, How it works, Note, Docs) that lines up across Snowflake and Databricks. Below 1000 px the comparison stacks, and each cell names its platform in its colour. The look is the house style after the tidy-up: square boxes, few borders, navy for capabilities, no rounded corners, no tinted callout boxes with coloured bars, and no rules between rows. Content is in `site/content/capabilities.json` and is checked by `site/js/content-check.js`.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- A diagram and an example sentence on every capability, consistent across all 23.
-- Content that is easy to change later: plain fields in the content file, checked for length.
-- Neutral between the platforms: the new content describes the capability, never a product.
+- More useful detail per capability, filling the empty lower half of the panel on large screens.
+- Sections chosen per capability: only what suits it.
+- No content can break the layout at any supported size: limits in the content check, and every new block contained in its column.
+- Neutral between the platforms: facts only, never "better".
 
 **Non-Goals:**
-- Related-capability links (considered and left out by the owner).
-- Bespoke drawings per capability, vendor screenshots or logos.
-- Changes to the graph, the question panel or the tour, other than re-capturing tour frames if the deep dive frame changes.
+- The generic "where it fits" diagram (built, reviewed and dropped by the owner).
+- Related-capability links (left out by the owner).
+- Vendor screenshots or logos.
+- Changes to the graph, the question panel or the tour, other than re-capturing tour frames.
 
 ## Decisions
 
-### 1. Content shape: `fits: { in, out }` and `example`
-Two short phrases and one sentence per capability. Phrases are at most 40 characters so the boxes stay small and do not wrap past two lines at the panel's narrowest; the example is at most 30 words. The content check enforces both, and refuses an example that names Snowflake or Databricks, so neutrality is checked, not only reviewed. A product name check is not attempted: product names are many and change; the owner's review covers them.
+### 1. New sections reuse the comparison grid
+Steps and code are platform-specific, so they are new rows in the existing comparison grid: Product, How it works, **Step by step**, Note, **In code**, Docs. A row appears only when at least one platform has it, as the Note row does today. This reuses the grid's alignment across platforms on large screens and its stacking, with a platform name on each cell, below 1000 px, so the new content needs no layout of its own.
 
-Alternative considered: a free-form list of diagram steps. Rejected: more to write and review, and the diagrams would stop looking alike.
+Key terms are about the capability, not a platform, so they go in the left column after "Why you're seeing this", where the empty space is on large screens.
 
-### 2. The diagram is HTML and CSS, not an image
-Three boxes and two connecting lines in a flex row, built in `deep-dive.js`. It uses the site's font and tokens, scales with the panel, and needs no image files. The in and out boxes have the pale ground fill and no border (the design tidy-up removed tile borders), and the capability box is navy with white text, like the chosen capability in the graph. Lines are plain rules with no arrowheads, as the graph's edges are. When the diagram's own space is narrower than 420 px (a container query), the row becomes a column with vertical lines: on phones, and in the narrow left column of the large-screen layout on windows near 1000 px.
+"In practice" goes under the summary, before "Why you're seeing this", as planned.
 
-The diagram is a `figure` with `aria-hidden` boxes and a visually hidden sentence ("Files in cloud storage go into File loading, which gives tables ready to query.") so a screen reader hears one sentence, not three fragments.
+Alternative considered: a separate full-width band under both columns. Rejected: it would need its own column layout at every size and would not line up with the platform columns.
 
-Alternative considered: SVG generated per capability. Rejected: text wrapping in SVG is manual, and HTML gets it free.
+### 2. Step by step
+A row of three to five square boxes joined by plain lines, no arrowheads, as the graph's edges are. Boxes have the pale ground fill; a step that names one of that platform's products (from `products`) is navy with white text, so the product stands out where it acts. When the cell's space is narrower than 480 px (a container query), the row becomes a column with vertical lines. The boxes are hidden from screen readers, which hear an ordered list of the steps instead.
 
-### 3. Placement and heading
-Under the summary and before "Why you're seeing this", as the owner chose: the picture backs up the definition before the platform detail. The example follows the diagram under a small "In practice" label in the same style as the row labels (Product, How it works), so it adds no new visual device.
+### 3. In code
+A `pre` block in a monospace stack (`ui-monospace`, SF Mono, Menlo, Consolas), 12.5 px, on the pale ground with no border, labelled with its language (SQL or Python) in the row-label style. Lines never wrap: a block wider than its cell scrolls sideways inside itself, and the cell keeps `min-width: 0`, so a long line can never widen the grid or the page. The content check caps code at 12 lines of at most 72 characters, which fits the column at 1440 px without scrolling.
 
-### 4. Content process, as phase 2
-1. Draft the in and out phrases and the example for all 23 capabilities into `reference/research/fact-cards/05-where-it-fits.md`, with `ed-writing-style` and an ASD-STE100 fallback.
-2. The owner reviews the file and edits it.
-3. The agreed text goes into `site/content/capabilities.json`, and the check runs.
+### 4. Key terms
+A definition list: each term in medium weight, its meaning under it in the body size. Two to five terms; the left column has room for them on large screens and they stack in reading order elsewhere.
 
-The drafts follow the agreed content rules: facts only, no "better", no GA status, current names, and the example describes the capability, not a platform.
+### 5. Content shape and limits
+
+| Field | Where | Required | Limits |
+|---|---|---|---|
+| `example` | capability | yes | ≤ 30 words; must not name Snowflake or Databricks |
+| `terms` | capability | no | 2–5 items of `{ term, meaning }`; term ≤ 32 characters; meaning ≤ 20 words |
+| `steps` | platform entry | no | 3–5 non-empty strings, each ≤ 32 characters |
+| `code` | platform entry | no | `{ language: "sql" or "python", text }`; ≤ 12 lines; each line ≤ 72 characters; no tabs |
+
+When a capability has entries for both platforms, `steps` and `code` come in pairs: if one platform's entry has it, the other's must too. Half a row would read as one platform lacking something, which is a ranking by layout.
+
+### 6. Content process, as phase 2
+1. For each stage, research the current vendor documentation and draft into `reference/research/fact-cards/05-deep-dive-detail.md`: the example, and for each capability the optional sections that suit it, with the source for every step and snippet.
+2. The owner reviews one stage at a time in chat, decides which sections each capability gets, and edits the wording.
+3. Agreed text goes into `site/content/capabilities.json`, and the check runs.
+
+Code is checked against the documentation it came from, and kept to the smallest form that works (placeholders such as `my_table` are fine). Drafts follow the agreed content rules: facts only, no "better", no release status, current names only.
 
 ## Risks / Trade-offs
 
-- [Some capabilities are not a flow, such as the catalog, masking or cost management] → The in and out phrases still work as "what it acts on" and "what you get": for example the catalog takes "Tables, files and models" and gives "One place to find and control them". Drafts will show this for the owner to judge.
-- [Examples can drift into marketing] → One sentence, a plain situation, no product names, and the owner's review.
-- [The panel gets longer] → The diagram is one row of small boxes and the example one sentence; the platform rows still start within the first screen at 1440 × 900.
+- [Code goes out of date as products change] → Smallest working forms only, each with a documentation link in the fact card; the "as of end of 2026" date covers the site.
+- [The panel gets long on small screens] → Every section is optional and capped; on phones the deep dive already scrolls as one page.
+- [Steps can imply one platform is more complex] → Three to five steps on both sides, at the same level of detail; the owner's review.
+- [Key terms repeat the summary] → Only terms the summary or write-ups use without explaining.

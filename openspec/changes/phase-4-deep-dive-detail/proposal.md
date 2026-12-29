@@ -2,15 +2,18 @@
 
 ## Why
 
-The deep dive now fills the full width under the graph band on large screens, and it has room for more than the summary and the platform rows. Two of the site's readers need more help than they get today. A newcomer to data engineering sees a definition but no picture of where the capability sits. A business reader sees product names but no situation they recognise. A small "where it fits" diagram and one example sentence per capability round the deep dive out, without adding long text and without ranking the platforms.
+On a large screen the deep dive ends halfway down its panel: the left column stops after "Why you're seeing this" and the platform comparison after Docs, leaving the lower half empty. The content itself also stops short for two of the site's readers. A newcomer to data engineering reads a definition but meets words they don't know and has no picture of how each platform does the job. A reader who builds pipelines sees product names but not what using them looks like. More detail, chosen to suit each capability, fills the space with something useful and still ranks neither platform.
+
+A generic "where it fits" diagram (in → capability → out) was built first and dropped after the owner's review: it repeated the summary and added nothing.
 
 ## What Changes
 
-- **Where it fits.** Each capability gets a small diagram under its summary: what goes in, the capability, and what comes out (for example, "Files in cloud storage" → File loading → "Tables ready to query"). It is drawn from one shared template in the house style, filled from two short phrases per capability, so it stays consistent and is easy to change.
-- **In practice.** Each capability gets one plain example sentence of the capability in a real situation, shown under the diagram. It describes the capability, not either platform, so it stays neutral.
-- **New content for all 23 capabilities.** The phrases and examples are drafted, then agreed with the owner in the same fact-card way as phase 2: the owner decides what is relevant, and the owner reviews the wording in the files.
-- **Content check.** The check requires the new fields on every capability and limits their length.
-- Phase 3 must be approved, archived and merged before this change is built. This change only adds requirements, so it does not depend on phase 3's spec wording.
+- **In practice.** Each capability gets one plain example sentence of the capability in a real situation, shown under the summary. It describes the capability, not either platform, so it stays neutral.
+- **Step by step (optional, per platform).** A small drawing of three to five steps in each platform's column, built from that platform's own parts (for example, Snowflake: a stage, a pipe started by a storage event, a table; Databricks: a volume, Auto Loader with its checkpoint, a Delta table). It shows how the platforms differ in practice.
+- **In code (optional, per platform).** A short SQL or Python snippet per platform showing the smallest working setup, for capabilities where code is how you use it. Left out where it isn't (for example, cost management).
+- **Key terms (optional).** Two to five terms a newcomer will meet on the topic, each with a one-line meaning, in the left column.
+- **Content check.** The check requires the example on every capability and limits every new field, including line length and line count for code, so no content can break the layout.
+- **New content.** Drafted for all 23 capabilities, stage by stage, from vendor documentation, and agreed with the owner in the same fact-card way as phase 2. Each capability gets only the optional sections that suit it.
 
 ## Capabilities
 
@@ -20,14 +23,14 @@ None.
 
 ### Modified Capabilities
 
-- `journey-content`: capabilities gain a "where it fits" pair (in, out) and an example, with length limits in the content check.
-- `capability-deep-dive`: the deep dive shows the "where it fits" diagram and the example under the summary.
+- `journey-content`: capabilities gain a required example and optional key terms; platform entries gain optional steps and code, all with limits in the content check.
+- `capability-deep-dive`: the deep dive shows the example, key terms, steps and code.
 
 ## Impact
 
-- `site/content/capabilities.json`: two new fields on all 23 capabilities.
+- `site/content/capabilities.json`: the example on all 23 capabilities; steps, code and key terms where they suit.
 - `site/js/content-check.js` and its tests: rules for the new fields.
-- `site/js/deep-dive.js` and `site/styles.css`: the diagram and the example.
-- `reference/research/fact-cards/`: a draft file of the new content for the owner's review.
-- Browser checks: the diagram, its text equivalent, and its layout in a narrow panel.
+- `site/js/deep-dive.js` and `site/styles.css`: the new sections, in the existing two-column comparison and the left column.
+- `reference/research/fact-cards/05-deep-dive-detail.md`: drafts and sources for the owner's review.
+- Browser checks: the new sections at 2560, 1440, the 760 × 600 iframe and 390 px.
 - Tour frames: re-captured if the deep dive frame changes.

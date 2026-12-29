@@ -2,21 +2,6 @@
 
 ## ADDED Requirements
 
-### Requirement: Capabilities say where they fit
-Each capability SHALL have a "where it fits" pair: an in phrase naming what goes into the capability, and an out phrase naming what comes out of it. Each phrase SHALL be a non-empty string of at most 40 characters. The phrases SHALL describe the capability for both platforms at once.
-
-#### Scenario: Valid pair
-- **WHEN** the capability "File loading" has the in phrase "Files in cloud storage" and the out phrase "Tables ready to query"
-- **THEN** the content check accepts it
-
-#### Scenario: Missing pair
-- **WHEN** a capability has no "where it fits" pair, or one of its phrases is empty
-- **THEN** the content check reports an error naming that capability
-
-#### Scenario: Phrase too long
-- **WHEN** a capability's in phrase has more than 40 characters
-- **THEN** the content check reports an error naming that capability
-
 ### Requirement: Capabilities give an example
 Each capability SHALL have an example: one sentence of at most 30 words that shows the capability in a real situation. The example SHALL NOT name Snowflake, Databricks or any of their products.
 
@@ -24,10 +9,55 @@ Each capability SHALL have an example: one sentence of at most 30 words that sho
 - **WHEN** the capability "File loading" has the example "A retailer's till files land in cloud storage every few minutes and load into a sales table as they arrive."
 - **THEN** the content check accepts it
 
+#### Scenario: Missing example
+- **WHEN** a capability has no example, or an empty one
+- **THEN** the content check reports an error naming that capability
+
 #### Scenario: Example too long
 - **WHEN** a capability's example has more than 30 words
 - **THEN** the content check reports an error naming that capability
 
 #### Scenario: Example names a platform
-- **WHEN** a capability's example contains "Snowflake" or "Databricks"
+- **WHEN** a capability's example contains "Snowflake" or "Databricks", in any capitalisation
+- **THEN** the content check reports an error naming that capability
+
+### Requirement: Capabilities may list key terms
+A capability MAY have key terms. When present, they SHALL be two to five items, each a term of at most 32 characters and a meaning of at most 20 words.
+
+#### Scenario: Valid terms
+- **WHEN** "File loading" has the terms "Stage" and "Checkpoint", each with a one-line meaning
+- **THEN** the content check accepts them
+
+#### Scenario: Terms out of bounds
+- **WHEN** a capability has one key term, or six, or a term with an empty meaning, or a meaning of 21 words
+- **THEN** the content check reports an error naming that capability
+
+### Requirement: Platform entries may show steps
+A platform entry MAY have steps. When present, they SHALL be three to five non-empty strings of at most 32 characters each. When a capability has entries for both platforms and one has steps, the other SHALL have steps too.
+
+#### Scenario: Valid steps
+- **WHEN** the Snowflake entry for "File loading" has the steps "Files land in a stage", "Storage event starts Snowpipe", "Rows load into a table", and the Databricks entry has three steps too
+- **THEN** the content check accepts them
+
+#### Scenario: Steps out of bounds
+- **WHEN** a platform entry has two steps, or six, or a step of 33 characters
+- **THEN** the content check reports an error naming that capability and platform
+
+#### Scenario: Steps on one side only
+- **WHEN** a capability has both platform entries and only the Snowflake entry has steps
+- **THEN** the content check reports an error naming that capability
+
+### Requirement: Platform entries may show code
+A platform entry MAY have code. When present, it SHALL have a language ("sql" or "python") and text of at most 12 lines, each at most 72 characters, with no tab characters. When a capability has entries for both platforms and one has code, the other SHALL have code too.
+
+#### Scenario: Valid code
+- **WHEN** the Databricks entry for "File loading" has Python code of 8 lines, each under 72 characters, and the Snowflake entry has SQL code
+- **THEN** the content check accepts them
+
+#### Scenario: Code out of bounds
+- **WHEN** a platform entry's code has 13 lines, or a line of 73 characters, or a tab, or a language other than "sql" or "python"
+- **THEN** the content check reports an error naming that capability and platform
+
+#### Scenario: Code on one side only
+- **WHEN** a capability has both platform entries and only the Databricks entry has code
 - **THEN** the content check reports an error naming that capability
