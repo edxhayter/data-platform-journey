@@ -8,6 +8,10 @@ const MAX_LABEL_CHARS = 30;
 const MAX_SUMMARY_WORDS = 60;
 const MAX_WRITEUP_WORDS = 40;
 const MAX_NOTE_WORDS = 30;
+const MAX_FITS_CHARS = 40;
+const MAX_EXAMPLE_WORDS = 30;
+// The example describes the capability, never a platform.
+const PLATFORM_NAMES = /\b(snowflake|databricks)\b/i;
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -159,6 +163,9 @@ export function checkContent(content) {
       checkWords(c.summary, MAX_SUMMARY_WORDS, `${where}: summary`, problems);
     }
 
+    checkFits(c.fits, where, problems);
+    checkExample(c.example, where, problems);
+
     if (!Array.isArray(c.tags) || c.tags.length === 0 || !c.tags.every(isNonEmptyString)) {
       problems.push(`${where}: tags must be a non-empty list of tags.`);
     } else {
@@ -224,6 +231,32 @@ function checkPlatformEntry(entry, where, problems) {
     if (!isNonEmptyString(link.label)) problems.push(`${lWhere}: missing label.`);
     if (!isHttpsUrl(link.url)) problems.push(`${lWhere}: URL must start with https://.`);
   });
+}
+
+// "Where it fits": what goes into the capability and what comes out, for both platforms at once.
+function checkFits(fits, where, problems) {
+  if (!isPlainObject(fits)) {
+    problems.push(`${where}: missing fits (an object with "in" and "out").`);
+    return;
+  }
+  for (const side of ['in', 'out']) {
+    const phrase = fits[side];
+    if (!isNonEmptyString(phrase)) {
+      problems.push(`${where}: fits.${side} must be a non-empty string.`);
+    } else if (phrase.length > MAX_FITS_CHARS) {
+      problems.push(`${where}: fits.${side} has ${phrase.length} characters; the limit is ${MAX_FITS_CHARS}.`);
+    }
+  }
+}
+
+function checkExample(example, where, problems) {
+  if (!isNonEmptyString(example)) {
+    problems.push(`${where}: missing example.`);
+    return;
+  }
+  checkWords(example, MAX_EXAMPLE_WORDS, `${where}: example`, problems);
+  const named = example.match(PLATFORM_NAMES);
+  if (named) problems.push(`${where}: example names "${named[1]}"; describe the capability, not a platform.`);
 }
 
 function checkWords(text, limit, what, problems) {

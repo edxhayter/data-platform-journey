@@ -1,10 +1,10 @@
 # Tasks
 
-Build only after phase 3 is approved, archived and merged; then rebase this branch on main.
+Build only after phase 3 is approved, archived and merged; then merge main into this branch.
 
 ## 1. Content rules
 
-- [ ] 1.1 Add the `fits` (`in`, `out`, each at most 40 characters) and `example` (at most 30 words, no "Snowflake" or "Databricks") rules to the content check, with unit tests for valid, missing, empty, too long and platform-named cases; verify with `npm test`
+- [x] 1.1 Add the `fits` (`in`, `out`, each at most 40 characters) and `example` (at most 30 words, no "Snowflake" or "Databricks") rules to the content check, with unit tests for valid, missing, empty, too long and platform-named cases; verify with `npm test`
 
 ## 2. Content
 
