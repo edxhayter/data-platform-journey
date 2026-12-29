@@ -2,7 +2,7 @@
 
 ## Context
 
-After phase 3, the deep dive takes half the work area at 1000 px and wider, and covers the graph on narrower screens. It shows the crumbs, the name, "in Snowflake and Databricks", the summary, "Why you're seeing this", then the platform rows (Product, How it works, Note, Docs). The look is the phase 3 house style: square boxes, navy for capabilities, no rounded corners, no tinted callout boxes, and no rules between rows. Content is in `site/content/capabilities.json` and is checked by `site/js/content-check.js`. The owner decides which facts go in, through fact cards, and reviews wording in the files.
+After phase 3 and the design tidy-up, the deep dive fills the full width under a graph band (no taller than 200 px) on windows at least 1000 px wide and more than 720 px high, and covers the graph on smaller windows. It grows out of the capability tile and shrinks back into it on close. It shows the crumbs, the name, "in Snowflake and Databricks", the summary, "Why you're seeing this", then the platform rows (Product, How it works, Note, Docs). The look is the house style after the design tidy-up: square boxes, few borders, navy for capabilities, no rounded corners, no tinted callout boxes, and no rules between rows. Content is in `site/content/capabilities.json` and is checked by `site/js/content-check.js`. The owner decides which facts go in, through fact cards, and reviews wording in the files.
 
 ## Goals / Non-Goals
 

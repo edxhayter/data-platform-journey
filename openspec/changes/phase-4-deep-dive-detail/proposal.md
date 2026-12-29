@@ -2,7 +2,7 @@
 
 ## Why
 
-The deep dive is now half the screen, and it has room for more than the summary and the platform rows. Two of the site's readers need more help than they get today. A newcomer to data engineering sees a definition but no picture of where the capability sits. A business reader sees product names but no situation they recognise. A small "where it fits" diagram and one example sentence per capability round the deep dive out, without adding long text and without ranking the platforms.
+The deep dive now fills the full width under the graph band on large screens, and it has room for more than the summary and the platform rows. Two of the site's readers need more help than they get today. A newcomer to data engineering sees a definition but no picture of where the capability sits. A business reader sees product names but no situation they recognise. A small "where it fits" diagram and one example sentence per capability round the deep dive out, without adding long text and without ranking the platforms.
 
 ## What Changes
 
