@@ -85,7 +85,32 @@ async function main() {
     zoomLevel: document.getElementById('zoom-level'),
   });
   if (!fontInTime) fontReady.then(() => graph.show(), () => {});
-  mountDeepDive(document.getElementById('deep-dive'), store);
+  const listPanel = document.getElementById('panel-list');
+  const diagramPanel = document.getElementById('panel-diagram');
+  // Where the deep dive grows from: the tile in the diagram, or the item in the list.
+  const onScreen = (r) => r.width > 0 && r.top >= 0 && r.left >= 0
+    && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+  mountDeepDive(document.getElementById('deep-dive'), store, {
+    originRect(id) {
+      if (!listPanel.hidden) {
+        const item = listPanel.querySelector(`[data-capability-id="${CSS.escape(id)}"]`);
+        const r = item?.getBoundingClientRect();
+        return r && onScreen(r) ? r : null;
+      }
+      return graph.capabilityRect(id);
+    },
+    // No tile to use: the view itself, kept to the part inside the window.
+    fallbackRect() {
+      const r = (listPanel.hidden ? diagramPanel : listPanel).getBoundingClientRect();
+      const top = Math.max(r.top, 0);
+      const bottom = Math.min(r.bottom, window.innerHeight);
+      return bottom > top ? { left: r.left, top, width: r.width, height: bottom - top } : null;
+    },
+    settle: () => graph.settle(),
+    layoutRoot: document.querySelector('.app'),
+    questionPanel: document.getElementById('question-panel'),
+    returnFocus: () => (listPanel.hidden ? document.getElementById('graph') : listPanel).focus({ preventScroll: true }),
+  });
   mountJourneyList(document.getElementById('panel-list'), store);
   mountViewSwitch({
     tabs: { diagram: document.getElementById('tab-diagram'), list: document.getElementById('tab-list') },

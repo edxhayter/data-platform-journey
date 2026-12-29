@@ -3,6 +3,7 @@
 import { buildGraph, nextQuestion, stageNodeId } from './engine.js';
 
 import { overviewGrid } from './overview-layout.js';
+import { OPEN_MS, reducedMotion } from './deep-dive-motion.js';
 
 // Colours and the font come from the CSS tokens in styles.css (design Decision 1),
 // read once when the graph starts.
@@ -678,6 +679,13 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const h = cy.height();
     if (!w || !h || cy.nodes().empty()) return;
 
+    // The journey has just been finished: show all of it (or the stage overview,
+    // when all of it would be too small to read), not only its last stage.
+    if (newNodes && newNodes.some((n) => n.is('.end'))) {
+      fitAll();
+      return;
+    }
+
     const viewportFor = (eles) => {
       const bb = eles.boundingBox();
       let zoom = Math.min((w - 2 * PADDING) / bb.w, (h - 2 * PADDING) / bb.h);
@@ -713,18 +721,20 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.animate({ zoom: target.zoom, pan: target.pan }, { duration: DURATION, easing: 'ease-out' });
   }
 
-  // When the deep dive opens beside the graph, the canvas narrows: once it has,
-  // bring the chosen capability back into view if it is now outside it.
+  // When the deep dive opens beside the graph, the canvas narrows: once the panel has
+  // grown into place (never while it moves), bring the chosen capability back into
+  // view if it is now outside the canvas.
   function keepSelectedInView(capabilityId) {
     if (!capabilityId) return;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    setTimeout(() => requestAnimationFrame(() => {
+      if (store.get().deepDive !== capabilityId) return;
       cy.resize();
       const node = cy.getElementById(`c:${capabilityId}`);
       if (node.empty() || !container.offsetWidth) return;
       const bb = node.renderedBoundingBox();
       const inside = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= cy.width() && bb.y2 <= cy.height();
       if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
-    }));
+    }), reducedMotion() ? 0 : OPEN_MS);
   }
 
   // Fit the whole graph. If it would be too small to read, show the stage overview instead.
@@ -809,8 +819,33 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   cy.on('zoom', showLevel);
   cy.on('layoutstop', showLevel);
 
-  // Keep the canvas sized to its container (e.g. when the panel layout changes).
-  new ResizeObserver(() => cy.resize()).observe(container);
+  // Keep the canvas sized to its container (e.g. when the panel layout changes). When
+  // the canvas's top edge moves (the question panel above it grows or collapses), pan
+  // by the same amount, so the graph stays still on screen.
+  let lastTop = null;
+  function settle() {
+    const visible = container.offsetWidth > 0 && container.offsetHeight > 0;
+    const top = visible ? container.getBoundingClientRect().top + window.scrollY : null;
+    cy.resize();
+    if (top !== null && lastTop !== null && top !== lastTop) cy.panBy({ x: 0, y: lastTop - top });
+    lastTop = top;
+  }
+  new ResizeObserver(settle).observe(container);
+
+  // A capability's tile on screen, or null when it is folded away, hidden, or scrolled
+  // out of the canvas or the window.
+  function capabilityRect(capabilityId) {
+    const node = cy.getElementById(`c:${capabilityId}`);
+    if (node.empty() || !container.offsetWidth) return null;
+    const box = container.getBoundingClientRect();
+    const bb = node.renderedBoundingBox({ includeLabels: false });
+    const rect = { left: box.left + bb.x1, top: box.top + bb.y1, width: bb.w, height: bb.h };
+    const right = rect.left + rect.width;
+    const bottom = rect.top + rect.height;
+    const inCanvas = bb.x1 >= 0 && bb.y1 >= 0 && bb.x2 <= box.width && bb.y2 <= box.height;
+    const inWindow = rect.left >= 0 && rect.top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight;
+    return inCanvas && inWindow ? rect : null;
+  }
 
   store.subscribe((state, prev) => {
     if (state.journey !== prev.journey || state.stageOverrides !== prev.stageOverrides || state.editing !== prev.editing) {
@@ -837,5 +872,5 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     sync(store.get(), { relayout: true });
   }
 
-  return { cy, fitAll, show };
+  return { cy, fitAll, show, settle, capabilityRect };
 }
