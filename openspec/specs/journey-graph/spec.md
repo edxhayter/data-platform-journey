@@ -191,7 +191,7 @@ A question SHALL be drawn as a navy square node with white text, and the current
 - **THEN** each answer's label sits on its own line from the question to its capabilities, and the lines run only horizontally and vertically
 
 ### Requirement: Capabilities and stages are drawn as square panels
-A capability SHALL be drawn as a white square node with a navy bar down its left edge, and the capability whose deep dive is open as a navy node with white text. A folded stage SHALL be a white box showing the stage name and its capability count as a large number. An open stage SHALL be a light panel behind its elements, headed by the stage name and its capability count.
+A capability SHALL be drawn as a white square node with a navy bar down its left edge, and the capability whose deep dive is open as a navy node with white text. A folded stage SHALL be a pale box, like an open stage's region, showing the stage name and its capability count as a large number. An open stage SHALL be a pale region behind its elements, with no drawn border, headed by the stage name and its capability count.
 
 #### Scenario: Deep dive open
 - **WHEN** the user opens the deep dive for the warehouse
