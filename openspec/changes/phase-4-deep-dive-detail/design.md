@@ -24,7 +24,7 @@ Two short phrases and one sentence per capability. Phrases are at most 40 charac
 Alternative considered: a free-form list of diagram steps. Rejected: more to write and review, and the diagrams would stop looking alike.
 
 ### 2. The diagram is HTML and CSS, not an image
-Three boxes and two connecting lines in a flex row, built in `deep-dive.js`. It uses the site's font and tokens, scales with the panel, and needs no image files. The in and out boxes are white with the line colour border, the capability box navy with white text, matching capability nodes in the graph. Lines are plain rules with no arrowheads, as the graph's edges are. Below 420 px the row becomes a column with vertical lines.
+Three boxes and two connecting lines in a flex row, built in `deep-dive.js`. It uses the site's font and tokens, scales with the panel, and needs no image files. The in and out boxes have the pale ground fill and no border (the design tidy-up removed tile borders), and the capability box is navy with white text, like the chosen capability in the graph. Lines are plain rules with no arrowheads, as the graph's edges are. When the diagram's own space is narrower than 420 px (a container query), the row becomes a column with vertical lines: on phones, and in the narrow left column of the large-screen layout on windows near 1000 px.
 
 The diagram is a `figure` with `aria-hidden` boxes and a visually hidden sentence ("Files in cloud storage go into File loading, which gives tables ready to query.") so a screen reader hears one sentence, not three fragments.
 

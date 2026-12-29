@@ -360,12 +360,12 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
   .deep-dive:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(6, auto) 1fr;
     column-gap: 56px;
     align-content: start;
   }
   .dd-header { grid-column: 1 / -1; }
-  .dd-title, .dd-in, .dd-intro, .dd-why { grid-column: 1; }
+  .dd-title, .dd-in, .dd-intro, .dd-fits, .dd-practice, .dd-why { grid-column: 1; }
   .dd-matrix { grid-column: 2; grid-row: 2 / -1; align-self: start; margin-top: 12px; }
   .dd-why { margin-bottom: 0; }
   /* While comparing, the question panel folds to its scope line and headline, so the
@@ -414,13 +414,41 @@ html:not(.in-frame):not(.started) .mast { box-shadow: none; padding-bottom: 4px;
 /* Why it's here: a small label like the comparison's row labels, then the answers
    that brought it in, with the answer in the heavier weight. No box, no bar. */
 .dd-why { margin: 0 0 24px; font-size: 14px; }
-.dd-why h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.dd-why h3, .dd-practice h3 { margin: 0 0 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dd-why p, .dd-why ul { margin: 0; }
 .dd-why ul { padding: 0; list-style: none; color: var(--muted); }
 .dd-why li + li { margin-top: 2px; }
 .dd-why strong { font-weight: 500; color: var(--ink); }
 .dd-every + ul { margin-top: 4px; }
 /* The comparison: one grid, so each row lines up across both platforms. */
+/* Where it fits: the capability between what goes in and what comes out, as in the
+   graph (pale ground for the ends, navy for the capability, plain lines, no arrows).
+   It stacks top to bottom when its space is narrower than 420 px. */
+.dd-fits { margin: 0 0 18px; container-type: inline-size; }
+.dd-fits-row { display: flex; align-items: stretch; }
+.dd-fits-box {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  background: var(--ground);
+}
+.dd-fits-cap { font-weight: 500; color: #fff; background: var(--ink); }
+.dd-fits-line { flex: 0 0 14px; align-self: center; height: 1.5px; background: var(--wire); }
+@container (max-width: 419px) {
+  .dd-fits-row { flex-direction: column; }
+  .dd-fits-box { flex: none; padding: 7px 10px; }
+  .dd-fits-line { flex: 0 0 10px; width: 1.5px; height: auto; }
+}
+.dd-practice { margin: 0 0 18px; font-size: 14px; }
+.dd-practice p { margin: 0; max-width: 62ch; }
+
 .dd-matrix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; font-size: 14px; line-height: 1.55; }
 .dd-platform-name { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; font-size: 15px; font-weight: 500; border-bottom: 3px solid; }
 .dd-platform-name.dd-snowflake { border-color: var(--sf); }

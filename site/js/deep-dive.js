@@ -54,6 +54,27 @@ function renderMatrix(capability) {
     ...rows.flatMap(([row, label]) => [row === 'note' ? null : el('p', { class: 'dd-row-label' }, label), ...PLATFORMS.map((p) => cell(p, row))].filter(Boolean)));
 }
 
+// Where it fits: what goes in, the capability, what comes out, joined by lines. The
+// boxes are hidden from screen readers, which hear one sentence instead.
+function renderFits(capability) {
+  const fits = capability.fits;
+  if (!fits?.in || !fits?.out) return null;
+  const box = (text, extra = '') => el('span', { class: `dd-fits-box${extra}` }, text);
+  const line = () => el('span', { class: 'dd-fits-line' });
+  return el('figure', { class: 'dd-fits' },
+    el('div', { class: 'dd-fits-row', 'aria-hidden': 'true' },
+      box(fits.in), line(), box(capability.name, ' dd-fits-cap'), line(), box(fits.out)),
+    el('figcaption', { class: 'visually-hidden' },
+      `Where it fits: in, ${fits.in}; through ${capability.name}; out, ${fits.out}.`));
+}
+
+function renderExample(capability) {
+  if (!capability.example) return null;
+  return el('div', { class: 'dd-practice' },
+    el('h3', {}, 'In practice'),
+    el('p', {}, capability.example));
+}
+
 // The stage where the capability first comes into this journey, for the crumbs.
 function stageOf(state, capabilityId) {
   const first = capabilityReasons(state.content, state.journey, capabilityId)[0];
@@ -185,6 +206,8 @@ export function mountDeepDive(root, store, {
       el('h2', { class: 'dd-title', id: 'dd-title' }, capability.name),
       el('p', { class: 'dd-in' }, 'in ', el('span', { class: 'sf' }, 'Snowflake'), ' and ', el('span', { class: 'db' }, 'Databricks')),
       el('p', { class: 'dd-intro' }, capability.summary),
+      renderFits(capability),
+      renderExample(capability),
       el('div', { class: 'dd-why' },
         el('h3', {}, 'Why you\u2019re seeing this'),
         everyAnswer.size ? el('p', { class: 'dd-every' }, EVERY_JOURNEY) : null,

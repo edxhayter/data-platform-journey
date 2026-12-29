@@ -62,11 +62,7 @@ test('valid content has no problems', () => {
 test('the real content files are valid', () => {
   const q = JSON.parse(readFileSync(new URL('../../site/content/questions.json', import.meta.url)));
   const c = JSON.parse(readFileSync(new URL('../../site/content/capabilities.json', import.meta.url)));
-  // Until phase 4 task 2.3 adds the agreed text, the missing fits and example are expected.
-  // Remove this filter in task 2.3.
-  const pending = /: (missing fits|missing example)/;
-  const problems = checkContent({ questions: q.questions, capabilities: c.capabilities });
-  assert.deepEqual(problems.filter((p) => !pending.test(p)), []);
+  assert.deepEqual(checkContent({ questions: q.questions, capabilities: c.capabilities }), []);
 });
 
 test('missing top-level arrays are reported', () => {

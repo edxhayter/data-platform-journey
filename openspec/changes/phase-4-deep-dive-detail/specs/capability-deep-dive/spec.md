@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Deep dive shows where the capability fits
-The deep-dive panel SHALL show a "where it fits" diagram under the summary and before "Why you're seeing this". The diagram SHALL show three square boxes joined by lines, left to right: the in phrase, the capability name, and the out phrase. The capability box SHALL be navy with white text. The diagram SHALL have a one-sentence text equivalent, and SHALL stack top to bottom in a panel narrower than 420 px.
+The deep-dive panel SHALL show a "where it fits" diagram under the summary and before "Why you're seeing this". The diagram SHALL show three square boxes joined by lines, left to right: the in phrase, the capability name, and the out phrase. The capability box SHALL be navy with white text. The diagram SHALL have a one-sentence text equivalent, and SHALL stack top to bottom when the space it has is narrower than 420 px.
 
 #### Scenario: Diagram shown
 - **WHEN** the reader opens the deep dive for "File loading"

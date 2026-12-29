@@ -14,9 +14,9 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 ## 3. Deep dive
 
-- [ ] 3.1 Build the "where it fits" diagram under the summary: three square boxes joined by lines, the capability box navy, a one-sentence text equivalent; verify the order and the hidden sentence in a browser check
-- [ ] 3.2 Stack the diagram top to bottom in a panel narrower than 420 px; verify at 390 px that the boxes stack and no text is cut off
-- [ ] 3.3 Show the example under the diagram, headed "In practice" in the row-label style; verify the heading and text in a browser check
+- [x] 3.1 Build the "where it fits" diagram under the summary: three square boxes joined by lines, the capability box navy, a one-sentence text equivalent; verify the order and the hidden sentence in a browser check
+- [x] 3.2 Stack the diagram top to bottom when its space is narrower than 420 px; verify at 390 px that the boxes stack and no text is cut off
+- [x] 3.3 Show the example under the diagram, headed "In practice" in the row-label style; verify the heading and text in a browser check
 
 ## 4. Verification and review
 
