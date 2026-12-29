@@ -695,7 +695,10 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   // stages comes out about twice the gap inside one. Lines between stages carry no
   // label, so close each gap to STAGE_GAP by sliding everything after it left.
   function closeStageGaps() {
-    const stages = cy.nodes('.stage').sort((a, b) => a.boundingBox().x1 - b.boundingBox().x1);
+    // Order by the boxes alone: a stage's name is offset to its left inset, and an
+    // offset from an earlier layout must not change the order.
+    const box = (n) => n.boundingBox({ includeLabels: false });
+    const stages = cy.nodes('.stage').sort((a, b) => box(a).x1 - box(b).x1);
     if (stages.length < 2) return;
     const leaves = cy.nodes().filter((n) => !n.isParent());
     let shift = 0;
@@ -748,9 +751,12 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const h = cy.height();
     if (!w || !h || cy.nodes().empty()) return;
 
-    // The journey has just been finished: show all of it (or the stage overview,
-    // when all of it would be too small to read), not only its last stage.
-    if (newNodes && newNodes.some((n) => n.is('.end'))) {
+    // The journey is finished, just now or before the diagram was shown: show all
+    // of it (or the stage overview, when all of it would be too small to read), not
+    // only its last stage.
+    const complete = cy.nodes('.end').nonempty() && cy.nodes('.question.current, .question.editing').empty();
+    const nothingNew = !newNodes || newNodes.empty();
+    if (complete && (nothingNew || newNodes.some((n) => n.is('.end')))) {
       fitAll();
       return;
     }
