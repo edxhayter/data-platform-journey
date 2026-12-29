@@ -8,7 +8,7 @@ Build only after phase 3 is approved, archived and merged; then merge main into 
 
 ## 2. Content
 
-- [ ] 2.1 Draft the in and out phrases and the example for all 23 capabilities into `reference/research/fact-cards/05-where-it-fits.md`, grouped by stage; verify every draft meets the length limits
+- [x] 2.1 Draft the in and out phrases and the example for all 23 capabilities into `reference/research/fact-cards/05-where-it-fits.md`, grouped by stage; verify every draft meets the length limits
 - [ ] 2.2 Owner review of the drafts; verify the owner has approved or edited every capability
 - [ ] 2.3 Add the agreed text to `site/content/capabilities.json`; verify with `npm run check`
 
