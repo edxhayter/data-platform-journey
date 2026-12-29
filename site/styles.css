@@ -338,10 +338,12 @@ html:not(.in-frame) .mast { box-shadow: none; padding-bottom: 4px; }
    work area at full width and the graph stays as a band above it, in its own
    left-to-right layout. With the list shown, the deep dive covers the list. */
 @media (min-width: 1000px) and (min-height: 721px) {
-  .work { position: relative; --band: clamp(200px, 38%, 320px); }
+  .work { position: relative; --band: clamp(140px, 24%, 200px); }
   .deep-dive { inset: 0; }
   .app.dd-split .work { flex-direction: column; }
   .app.dd-split .view-area { flex: 0 0 var(--band); }
+  /* The band is for keeping your place, not for zooming: its controls come back on close. */
+  .app.dd-split:not(.dd-entering) .zoom { display: none; }
   .app.dd-split .deep-dive { position: relative; inset: auto; flex: 1; min-height: 0; }
   /* While the panel grows in, it lies over the graph at its final place and size, so
      the graph keeps its height until the panel covers it (js/deep-dive.js). */

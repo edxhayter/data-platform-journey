@@ -186,7 +186,7 @@ export const stageNodeId = (stage) => `st:${stage}`;
  * Edges: { id, source, target, kind: 'answer'|'next', label?, questionId?, answerId?, skip? }
  *   skip is true for an answer edge that goes straight on (it skips the set column).
  */
-export function buildGraph(content, journey, { folded = [] } = {}) {
+export function buildGraph(content, journey, { folded = [], upcoming = false } = {}) {
   const nodes = [];
   const edges = [];
   const { path, complete } = walk(content, journey);
@@ -234,6 +234,21 @@ export function buildGraph(content, journey, { folded = [] } = {}) {
   });
 
   if (complete) nodes.push({ id: END_NODE_ID, type: 'end', label: 'End' });
+
+  // The stages still ahead, as plain tiles in a line after the current question, so
+  // the reader sees where the journey goes. Each becomes its real stage when reached.
+  // Only a stage with a question every journey is asked is sure to come.
+  if (upcoming && !complete && path.length) {
+    let from = questionNodeId(path.at(-1).question.id);
+    const sure = content.questions.filter((q) => q.stage && !q.showIf).map((q) => q.stage);
+    for (const stage of new Set(sure)) {
+      const stId = stageNodeId(stage);
+      if (stages.has(stId)) continue;
+      nodes.push({ id: stId, type: 'stage', label: stage, stage, folded: true, upcoming: true });
+      edges.push({ id: `u:${stId}`, source: from, target: stId, kind: 'upcoming' });
+      from = stId;
+    }
+  }
 
   return foldStages({ nodes, edges }, folded);
 }

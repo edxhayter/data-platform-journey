@@ -76,11 +76,13 @@ function stageOf(state, capabilityId) {
  *   makeRoom(id, y)  before the panel grows: moves the view so the tile is not hidden
  *                    by a panel whose top edge will be at window y; resolves when
  *                    still, with true if anything moved
+ *   onClosed()       called once the panel has gone, before the question panel opens
+ *                    out again; may return a promise to wait for
  */
 export function mountDeepDive(root, store, {
   originRect = () => null, fallbackRect = () => null, settle = () => {},
   layoutRoot = null, questionPanel = null, returnFocus = () => {}, canFold = () => true,
-  onLanded = () => {}, makeRoom = () => Promise.resolve(false),
+  onLanded = () => {}, makeRoom = () => Promise.resolve(false), onClosed = () => {},
 } = {}) {
   let opener = null; // the element that had focus when the panel opened
   let preparing = false; // the view is making room; the panel has not appeared yet
@@ -106,7 +108,7 @@ export function mountDeepDive(root, store, {
       layoutRoot?.classList.remove('dd-entering');
       root.hidden = true;
       root.replaceChildren();
-      setLayout(false);
+      Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
       restoreFocus();
       return;
     }
@@ -117,7 +119,7 @@ export function mountDeepDive(root, store, {
         fadingOut = null;
         root.hidden = true;
         root.replaceChildren();
-        setLayout(false);
+        Promise.resolve(onClosed()).then(() => { if (root.hidden) setLayout(false); });
       }, () => { fadingOut = null; });
       restoreFocus();
       return;
@@ -133,6 +135,9 @@ export function mountDeepDive(root, store, {
     // The question panel opens out again only once the surface has shrunk away, so the
     // two never overlap; the graph stays still through both changes.
     animateClose(root, panelRect, originRect(prevId), fallbackRect())
+      // Then the graph goes back to where it was, and only then does the question panel
+      // open out, so nothing on the graph is cut off by the move.
+      .then(() => (root.hidden ? onClosed() : null))
       .then(() => { if (root.hidden) setLayout(false); });
     restoreFocus();
   }

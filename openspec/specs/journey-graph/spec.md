@@ -28,6 +28,17 @@ The question being asked SHALL appear as a question node marked as current. Once
 - **WHEN** the user goes on from the current question
 - **THEN** that question's node is no longer marked as current and the next question's node is marked as current
 
+### Requirement: The stages ahead are shown after the current question
+Until the journey is complete, every stage the reader has not reached yet, and that every journey reaches, SHALL be drawn after the current question as a faint tile showing only the stage's name, joined by a dotted line, in content order. These tiles SHALL take no clicks, SHALL NOT count when the view zooms to fit or follows the journey, and SHALL NOT appear in the stage overview. A stage's tile SHALL become that stage when the journey reaches it.
+
+#### Scenario: First question
+- **WHEN** the reader opens the site
+- **THEN** the graph shows the first stage with its question, followed by faint tiles named for each later stage
+
+#### Scenario: Journey complete
+- **WHEN** the reader answers the last question
+- **THEN** no faint stage tiles remain
+
 ### Requirement: Chosen answers are drawn as labelled edges
 For each answered question, the graph SHALL draw one edge per chosen answer, labelled with the answer's text, leaving the question node. Answers that were not chosen SHALL NOT be drawn.
 

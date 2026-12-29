@@ -354,6 +354,31 @@ describe('stages', () => {
   });
 });
 
+describe('upcoming stages', () => {
+  const node = (g, id) => g.nodes.find((n) => n.id === id);
+  test('off by default', () => {
+    const g = buildGraph(staged, startJourney());
+    assert.equal(g.nodes.some((n) => n.upcoming), false);
+  });
+  test('the stages ahead follow the current question in content order, as folded tiles', () => {
+    const g = buildGraph(staged, runStaged(['in', ['files']]), { upcoming: true });
+    const ahead = g.nodes.filter((n) => n.upcoming).map((n) => n.id);
+    assert.deepEqual(ahead, ['st:Prepare', 'st:Use']);
+    assert.equal(node(g, 'st:Prepare').folded, true);
+    const chain = g.edges.filter((e) => e.kind === 'upcoming').map((e) => [e.source, e.target]);
+    assert.deepEqual(chain, [['q:keep', 'st:Prepare'], ['st:Prepare', 'st:Use']]);
+  });
+  test('a stage already reached is not repeated', () => {
+    const g = buildGraph(staged, runStaged(['in', ['files']], ['keep', ['open']], ['quality', ['yes']]), { upcoming: true });
+    assert.deepEqual(g.nodes.filter((n) => n.upcoming).map((n) => n.id), ['st:Use']);
+    assert.equal(node(g, 'st:Prepare').upcoming, undefined);
+  });
+  test('none once the journey is complete', () => {
+    const g = buildGraph(staged, fullStaged(), { upcoming: true });
+    assert.equal(g.nodes.some((n) => n.upcoming), false);
+  });
+});
+
 describe('folding stages', () => {
   const node = (g, id) => g.nodes.find((n) => n.id === id);
   const valid = (g) => {

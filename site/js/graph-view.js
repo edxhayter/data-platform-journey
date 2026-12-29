@@ -45,6 +45,7 @@ const LAYOUT = {
 
 const AUTO_ZOOM_MAX = 1.1; // don't zoom in past this when following the journey
 const AUTO_ZOOM_MIN = 0.8;
+const BAND_ZOOM_MIN = 0.75; // the least zoom the graph takes in the band over the deep dive
 const STAGE_GAP = 90; // space between neighbouring stage boxes
 const SET_GAP = 28; // space between stacked answer sets
 const SKIP_SLOT = 36; // room kept on the centre line for an answer that goes straight on
@@ -93,6 +94,25 @@ function tileImage(t, name, count, size, large) {
   ctx.fillStyle = t.muted;
   ctx.font = `400 ${large ? 15 : 12}px ${family}`;
   ctx.fillText(count === 1 ? 'capability' : 'capabilities', pad, size.h - pad);
+  const url = canvas.toDataURL('image/png');
+  tileCache.set(key, url);
+  return url;
+}
+
+// A stage still ahead: only its name, muted, where a folded tile has its name.
+function upcomingImage(t, name, size) {
+  const key = `upcoming|${name}|${size.w}|${size.h}`;
+  if (tileCache.has(key)) return tileCache.get(key);
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = size.w * scale;
+  canvas.height = size.h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = t.muted;
+  ctx.font = `400 14px ${t.font}`;
+  ctx.fillText(name, 14, 26, size.w - 28);
   const url = canvas.toDataURL('image/png');
   tileCache.set(key, url);
   return url;
@@ -235,6 +255,15 @@ function buildStyle(t) {
         'background-fit': 'none',
       },
     },
+    // The stages still ahead: the folded tile's shape, half as strong, with only a
+    // name. They lead nowhere yet, so they take no clicks.
+    {
+      selector: 'node.stage.upcoming',
+      style: {
+        'background-opacity': 0.5,
+        'background-image': (ele) => upcomingImage(t, ele.data('label'), FOLDED_SIZE),
+      },
+    },
     // Stage overview (zoomed out): every stage is a larger tile; edges carry no text.
     {
       selector: 'node.stage.folded.overview',
@@ -314,6 +343,7 @@ function buildStyle(t) {
         'target-text-offset': (ele) => ele.data('labelOffset') ?? 60,
       },
     },
+    { selector: 'edge.upcoming', style: { 'line-style': 'dotted', 'line-opacity': 0.6 } },
     // In a wrapped overview, a line to the next row drops through the gap between rows.
     { selector: 'edge.wrap', style: { 'taxi-direction': 'downward', 'taxi-turn': '50%' } },
     // Hover cues for clickable nodes, now that no node has an edge to darken:
@@ -328,7 +358,7 @@ function buildStyle(t) {
 function classesFor(node, state) {
   const c = [node.type];
   // node.type is one of: stage, question, set, capability, end
-  if (node.type === 'stage' && node.folded) c.push('folded', 'clickable');
+  if (node.type === 'stage' && node.folded) c.push('folded', node.upcoming ? 'upcoming' : 'clickable');
   if (node.type === 'question') {
     if (node.current) c.push('current');
     if (state.editing === node.questionId) c.push('editing');
@@ -362,6 +392,8 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   let overview = false; // zoomed out: every stage folded into one box
   let anchor = null; // after the next layout, where to put the view (see setOverview)
   let wrapped = false; // the overview is drawn in more than one row
+  let layouts = 0; // how many layouts have run: a saved view is stale after one
+  let savedView = null; // the view before the deep dive made room, to go back to
 
   // The stages that must stay open: the current question's (the last stage once the
   // journey is complete) and the stage of a question being re-answered.
@@ -449,7 +481,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     const mid = { x: cy.width() / 2, y: cy.height() / 2 };
     let best = null;
     let bestDist = Infinity;
-    cy.nodes('.stage').forEach((n) => {
+    cy.nodes('.stage').not('.upcoming').forEach((n) => {
       const bb = n.renderedBoundingBox({ includeLabels: false });
       const dx = Math.max(bb.x1 - mid.x, 0, mid.x - bb.x2);
       const dy = Math.max(bb.y1 - mid.y, 0, mid.y - bb.y2);
@@ -513,7 +545,8 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
 
   function sync(state, { relayout }) {
     folded = chooseFolded(state);
-    const graph = buildGraph(state.content, state.journey, { folded });
+    // The stages ahead are shown except in the overview, which is the journey so far.
+    const graph = buildGraph(state.content, state.journey, { folded, upcoming: !overview });
     const wantedNodes = new Map(graph.nodes.map((n) => [n.id, n]));
     const wantedEdges = new Map(graph.edges.map((e) => [e.id, e]));
     let changed = false;
@@ -589,6 +622,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
   }
 
   function runLayout(newNodes) {
+    layouts += 1;
     // Switching the overview is instant: the view is then moved to keep the
     // reader's place, which an animation would fight.
     const animate = LAYOUT.animate && !anchor;
@@ -772,13 +806,16 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
       return { zoom, pan: { x: left - zoom * bb.x1, y: h / 2 - zoom * (bb.y1 + bb.h / 2) } };
     };
 
-    let target = viewportFor(cy.elements());
+    // The stages ahead trail off to the right: they never set the zoom or the focus.
+    const reached = cy.elements().not('.upcoming');
+    let target = viewportFor(reached);
     // With nothing new to show (a re-layout), follow the question being asked, or
     // the last stage once the journey is complete.
-    const fresh = newNodes && newNodes.nonempty() ? newNodes
+    const newReached = newNodes ? newNodes.not('.upcoming') : cy.collection();
+    const fresh = newReached.nonempty() ? newReached
       : cy.nodes('.question.current, .question.editing').union(cy.nodes('.end'));
     if (target.zoom < AUTO_ZOOM_MIN && fresh.nonempty()) {
-      let focus = fresh.union(fresh.incomers('node'));
+      let focus = fresh.union(fresh.incomers('node')).not('.upcoming');
       // Take in the stage boxes too, so their headings stay in view.
       focus = focus.union(focus.ancestors('.stage'));
       target = viewportFor(focus);
@@ -813,41 +850,73 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     if (!inside) cy.animate({ center: { eles: node } }, { duration: DURATION, easing: 'ease-out' });
   }
 
-  // Before the deep dive grows under the graph: if the band left above the panel (down
-  // to bottom, a window y) would cut the chosen capability off, pan it into the
-  // middle of the band first. Resolves once the graph is still, so the panel grows
-  // out of the tile where it now stays.
+  // Before the deep dive grows under the graph: move the view so the chosen capability
+  // and its stage sit in the band left above the panel (down to bottom, a window y).
+  // Resolves once the graph is still, so the panel grows out of the tile where it
+  // now stays.
   function makeRoom(capabilityId, bottom) {
+    // Kept with the canvas's top edge, which moves as the question panel folds back.
+    savedView = { zoom: cy.zoom(), pan: { ...cy.pan() }, top: container.getBoundingClientRect().top, layouts };
     const node = cy.getElementById(`c:${capabilityId}`);
     const rect = container.getBoundingClientRect();
     const bandH = bottom - rect.top;
     if (node.empty() || !node.visible() || bandH < 60 || bottom >= rect.bottom - 1) return Promise.resolve(false);
-    const bb = node.renderedBoundingBox();
-    const MARGIN = 16;
-    const fitsY = bb.y1 >= MARGIN && bb.y2 <= bandH - MARGIN;
-    const fitsX = bb.x1 >= 0 && bb.x2 <= cy.width();
-    if (fitsY && fitsX) return Promise.resolve(false);
-    const pan = { ...cy.pan() };
-    pan.y += bandH / 2 - (bb.y1 + bb.y2) / 2;
-    if (!fitsX) pan.x += cy.width() / 2 - (bb.x1 + bb.x2) / 2;
-    if (!DURATION) { cy.pan(pan); return Promise.resolve(true); }
+    // Show the tile's whole stage in the band, zooming out a little if it must (never
+    // below BAND_ZOOM_MIN, where the words get too small); centre it down the band.
+    const MARGIN = 12;
+    const stage = node.ancestors('.stage');
+    const box = (stage.nonempty() ? stage : node).boundingBox({ includeLabels: false });
+    const zoom = Math.min(cy.zoom(), Math.max(BAND_ZOOM_MIN, (bandH - 2 * MARGIN) / box.h));
+    const rb = node.renderedBoundingBox();
+    const tileX = (rb.x1 + rb.x2) / 2;
+    const screenX = rb.x1 >= 0 && rb.x2 <= cy.width() ? tileX : cy.width() / 2;
+    const p = node.position();
+    const pan = { x: screenX - zoom * p.x, y: bandH / 2 - zoom * (box.y1 + box.h / 2) };
+    // A stage too tall even then: keep the tile itself in the band.
+    const tb = node.boundingBox({ includeLabels: false });
+    if (pan.y + zoom * tb.y1 < MARGIN || pan.y + zoom * tb.y2 > bandH - MARGIN) pan.y = bandH / 2 - zoom * p.y;
+    const cur = cy.pan();
+    if (zoom === cy.zoom() && Math.abs(pan.x - cur.x) < 1 && Math.abs(pan.y - cur.y) < 1) return Promise.resolve(false);
+    if (!DURATION) { cy.viewport({ zoom, pan }); return Promise.resolve(true); }
     return new Promise((resolve) => {
       cy.stop();
-      cy.animate({ pan }, { duration: 150, easing: 'ease-out-cubic', complete: () => resolve(true) });
+      cy.animate({ zoom, pan }, { duration: 150, easing: 'ease-out-cubic', complete: () => resolve(true) });
       // Another animation can stop this one before it completes: never hold the panel.
       setTimeout(() => resolve(true), 230);
     });
   }
 
+  // After the deep dive has shrunk away: put the view back as it was before it opened,
+  // or, if the journey has changed meanwhile, follow it as after any answer.
+  function restoreView() {
+    const saved = savedView;
+    savedView = null;
+    if (store.get().deepDive || !container.offsetWidth) return Promise.resolve();
+    cy.resize();
+    if (!saved || saved.layouts !== layouts) {
+      follow(null);
+      return Promise.resolve();
+    }
+    const dy = saved.top - container.getBoundingClientRect().top;
+    const pan = { x: saved.pan.x, y: saved.pan.y + dy };
+    if (!DURATION) { cy.viewport({ zoom: saved.zoom, pan }); return Promise.resolve(); }
+    return new Promise((resolve) => {
+      cy.animate({ zoom: saved.zoom, pan }, { duration: DURATION, easing: 'ease-out', complete: resolve });
+      setTimeout(resolve, DURATION + 80); // never hold the question panel back
+    });
+  }
+
   // Fit the whole graph. If it would be too small to read, show the stage overview instead.
   function fitAll() {
-    const bb = cy.elements().boundingBox();
+    // The journey so far: the stages ahead are not part of it.
+    const eles = cy.elements().not('.upcoming');
+    const bb = eles.boundingBox();
     const zoom = Math.min((cy.width() - 2 * PADDING) / bb.w, (cy.height() - 2 * PADDING) / bb.h);
     if (!overview && zoom < READABLE_ZOOM && cy.nodes('.stage').nonempty()) {
       setOverview(true, 'fit');
       return;
     }
-    cy.animate({ fit: { eles: cy.elements(), padding: PADDING } }, { duration: DURATION, easing: 'ease-out' });
+    cy.animate({ fit: { eles, padding: PADDING } }, { duration: DURATION, easing: 'ease-out' });
   }
 
   // Clicks
@@ -865,6 +934,7 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
 
   cy.on('tap', 'node.stage', (evt) => {
     const node = evt.target;
+    if (node.data('upcoming')) return;
     const stage = node.data('stage');
     if (node.data('folded')) {
       if (overview) {
@@ -931,6 +1001,9 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     cy.resize();
     if (top !== null && lastTop !== null && top !== lastTop) cy.panBy({ x: 0, y: lastTop - top });
     lastTop = top;
+    // A resize clears the canvas until the next frame's draw: draw now, so a change of
+    // layout never shows an empty diagram for a frame.
+    try { cy.renderer()?.render?.(); } catch { /* the next frame draws anyway */ }
   }
   new ResizeObserver(settle).observe(container);
 
@@ -973,5 +1046,5 @@ export function mountGraphView(container, store, { fitButton, zoomIn, zoomOut, z
     sync(store.get(), { relayout: true });
   }
 
-  return { cy, fitAll, show, settle, capabilityRect, revealCapability, makeRoom };
+  return { cy, fitAll, show, settle, capabilityRect, revealCapability, makeRoom, restoreView };
 }

@@ -83,7 +83,7 @@ If the capability being shown is removed from the graph, the deep-dive panel SHA
 - **THEN** the panel closes
 
 ### Requirement: Deep dive sits under the graph on large screens
-On a window at least 1000 px wide and more than 720 px high, with the graph shown, the open deep dive SHALL take the lower part of the work area at its full width, and the graph SHALL stay in a band above it, no taller than 320 px. The capability being shown SHALL stay visible in that band. With the list shown, on a narrower screen or in a shorter window, the deep dive SHALL cover the active view until it is closed.
+On a window at least 1000 px wide and more than 720 px high, with the graph shown, the open deep dive SHALL take the lower part of the work area at its full width, and the graph SHALL stay in a band above it, no taller than 200 px. The capability being shown SHALL stay visible in that band. When the deep dive closes, the graph SHALL return to the view it had before the deep dive opened, or follow the journey if it changed meanwhile. With the list shown, on a narrower screen or in a shorter window, the deep dive SHALL cover the active view until it is closed.
 
 #### Scenario: Large screen
 - **WHEN** the user opens a deep dive from the graph in a window 1440 px wide and 900 px high
