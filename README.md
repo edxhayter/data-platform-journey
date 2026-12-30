@@ -2,7 +2,7 @@
 
 Answer a few questions about your data needs and watch a graph of the relevant Snowflake and Databricks capabilities grow. Click a capability to compare how each platform handles it.
 
-It's a static site with no build step and no backend, served by GitHub Pages.
+Load it here: <https://edxhayter.github.io/data-platform-journey/>
 
 ## Run it locally
 
